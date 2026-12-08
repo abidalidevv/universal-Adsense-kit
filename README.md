@@ -27,8 +27,28 @@ All-in-one 1-ZIP WordPress setup, content ops, SEO/AIO/LLM discovery, image opti
    - Built-in **Auto-WebP** on JPG/PNG uploads (`<= 100 KB`, `1200px` max, 2-pass adaptive quality via `wp_get_image_editor()`) and **Auto-ALT** fallback (upload, attachment attributes, and `the_content` with `1x1`/`data:image` exclusion).
    - Non-blocking WebSub & IndexNow pings on post publish (`'blocking' => false`) plus live **"Verify Key & Test Ping Now"** diagnostic button.
 5. **Staged Footprint Cleanup & Performance (`class-cleanup.php`, `universal-adsense-kit.php`)**
-   - Frontend visitor lazy-loading skips all 16 heavy admin/setup/AI/crawler/health modules pre-lockdown, with scoped `.wp-core-ui .uask-wrap` CSS & `filemtime()` cache-busting across Writer, Scanner, API Settings, SEO Settings, DeepScan Health, and Audit bottom cards (Setup Wizard & Contact Inbox untouched).
-   - Static per-post ad-guard word-count caching, O(1) normalized 301 map lookup, `autoload = false` on non-frontend options (`uask_indexnow_log`, `uask_404_log`, `uask_deepscan_*`), and 3-Stage Cleanup (Stage 1 deletes wizard/blueprints; Stage 2 deletes Audit/AI/DeepScan tools; Stage 3 deploys `<100 KB` `mu-plugins/uask-runtime.php` + physical `ads.txt`).
+   - Dynamic `UASK_Plugin::get_parent_menu_slug()` keeps Stage 2 admin pages (`AI Article Writer`, `AI Scanner`, `Content Ops`, `AI APIs`, `DeepScan Health`) accessible after Stage 1 removes Setup Wizard.
+   - Frontend visitor lazy-loading skips heavy admin/setup/AI/crawler/health modules pre-lockdown (`is_admin()` exact check without `wp-admin` URL substring false triggers), with scoped `.wp-core-ui .uask-wrap` CSS & `filemtime()` cache-busting across Writer, Scanner, API Settings, SEO Settings (`.uask-seo-col` + 2-col Safe Ad Slots), DeepScan Health, and Audit bottom cards (Setup Wizard & Contact Inbox untouched).
+   - Static per-post ad-guard word-count caching, single-pass Audit scanning, `no_found_rows` / skipped meta-term caches across Audit/Content Ops/DeepScan/Footer, O(1) normalized 301 map lookup, `autoload = false` on logs & scan state (`uask_indexnow_log`, `uask_404_log`, `uask_deepscan_*`), and 3-Stage Cleanup (Stage 1 deletes wizard/blueprints; Stage 2 purges Audit/AI/DeepScan files + cron/state; Stage 3 deploys `<= 100 KB` `mu-plugins/uask-runtime.php` + physical `ads.txt` while preserving `uask_pre_cleanup_snapshot`).
+
+---
+
+## Architecture & Module Map (`v2.2.0`)
+
+| Area | Files | Notes / Stage |
+|---|---|---|
+| Core Bootstrap & Runtime | `universal-adsense-kit.php`, `includes/class-adsense-seo.php`, `class-indexing.php`, `class-contact-form.php`, `class-languages.php`, `class-cleanup.php` | Kept through Stage 2; `uask-adsense-seo` + language stub inlined into `<100 KB` Stage 3 MU runtime (`100,164` bytes). |
+| 6-Step Setup Studio | `includes/class-setup-wizard.php`, `class-niche-blueprints.php`, `class-theme-installer.php`, `class-branding-generator.php`, `class-autopilot.php`, `class-similarity.php`, `class-hybrid-starters.php`, `data-icons.php`, `assets/admin.js` | Purged cleanly in Stage 1 (`stage1_paths()`). |
+| AI, Content Ops, Audit & DeepScan | `includes/class-ai-writer.php`, `class-ai-settings.php`, `class-article-writer.php`, `class-ai-scanner.php`, `class-content-ops.php`, `class-precheck-crawler.php`, `class-readiness-audit.php`, `class-deep-health.php`, `class-post-quality-metabox.php`, `assets/article-writer.js`, `assets/ai-scanner.js`, `assets/editor-check.js`, `assets/admin.css` | Purged cleanly in Stage 2 (`stage2_paths()` + cron/state cleanup). |
+| Bundled Editorial Theme | `src/theme/advantage-press/` (`AP_THEME_VERSION = 2.2.0`, `style.css`, `inc/design-engine.php`, `inc/performance.php`, `inc/template-tags.php`, `inc/customizer.php`) | Zero jQuery, inline SVGs, 6 skins x 4 layouts x 15 headers x 12 footers, `ap_standalone_seo` fallback post-Stage 3. |
+| Standalone 3-Model Detector | `uask-ai-detector/` (`app.py`, `Dockerfile`, `UASK_3Model_Detector_Colab.ipynb`, `requirements.txt`) | Optional FastAPI service running `desklib/ai-text-detector-v1.01`, `TrustSafeAI/RADAR-Vicuna-7B`, & `coai/roberta-ai-detector-v2`. |
+
+## v2.2.0 Highlights
+
+- Cleared built-in `default_api_keys()` defaults (keys configured cleanly inside WordPress **AI & Detector APIs**, `wp-config.php`, or env vars).
+- Updated headers to `v2.2.0` (`Abid Ali`, `https://abidalidev.com`, `https://github.com/abidalidevv/universal-Adsense-kit`).
+- Fixed Stage 1 submenu survival via `UASK_Plugin::get_parent_menu_slug()` and Stage 3 MU `settings_page_url()` for 404 Redirect/Clear actions.
+- Added `404` scanner-probe filtering (`phpmyadmin`, `wp-config`, `wlwmanifest`, `/wp-content/(plugins|themes)/`), **Clear 404 Log** button, Auto-WebP replacement notice, and `DeepScan Health` last submenu (`uask-deep-health`) with background WP-Cron continuation.
 
 ---
 

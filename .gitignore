@@ -4,11 +4,8 @@ dist/*.zip
 dist/universal-adsense-kit/
 src/plugin/universal-adsense-kit/bundled/*.zip
 
-# Internal dev/audit notes (keep local only, exclude from GitHub)
-AI-DETECTION-AND-HUMANIZER-RESEARCH.md
-PLUGIN_UPGRADE_TODO_MASTER.md
-PROJECT-AUDIT-FOR-CLAUDE.md
-WEEKLY-CHANGES-AUDIT-FOR-CLAUDE.md
+# Local raw archive & internal audit/research scratch folder
+raw/
 
 # Python / OS / temp noise
 __pycache__/
