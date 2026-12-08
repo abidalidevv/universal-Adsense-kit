@@ -26,12 +26,14 @@ class UASK_Setup_Wizard {
      * @return array<string,array<string,mixed>>
      */
     public static function get_recommended_plugins() {
+        $srv_sw = sanitize_text_field( wp_unslash( $_SERVER['SERVER_SOFTWARE'] ?? '' ) );
+        $is_ls  = ( false !== stripos( $srv_sw, 'LiteSpeed' ) ) || ! empty( $_SERVER['X-LSCACHE'] ) || ! empty( $_SERVER['LSWS_EDITION'] );
         return array(
             'litespeed-cache' => array(
                 'file'    => 'litespeed-cache/litespeed-cache.php',
-                'name'    => 'LiteSpeed Cache',
-                'desc'    => 'Fast HTML page cache for shared/LiteSpeed hosts (keep CSS/JS combine & WebP OFF inside LiteSpeed so AdSense/UASK stay conflict-free).',
-                'default' => true,
+                'name'    => 'LiteSpeed Cache' . ( $is_ls ? ' (LiteSpeed Host Detected)' : ' (LiteSpeed Hosts Only)' ),
+                'desc'    => 'Fast HTML page cache for LiteSpeed/OpenLiteSpeed hosts (auto-ticked only on LiteSpeed servers; keep CSS/JS combine, WebP, and /ads.txt caching OFF).',
+                'default' => $is_ls,
             ),
             'fluent-smtp' => array(
                 'file'    => 'fluent-smtp/fluent-smtp.php',

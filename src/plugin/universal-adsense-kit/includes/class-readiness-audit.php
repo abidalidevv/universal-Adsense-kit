@@ -251,16 +251,17 @@ class UASK_Readiness_Audit {
                 : "Consider adding {$cat_min}+ posts in: " . implode( ', ', $weak_cats ) . $nav_warn );
         $checks[] = self::item( 'Navigation & Structure', 'No Empty Categories Exposed in Navigation', $cat_ok, $cat_msg );
 
-        // 16. Published Articles Count (Manual Content Depth).
+        // 16. Published Articles Count (Manual Content Depth — ADVISORY on new sites).
         $post_counts = wp_count_posts( 'post' );
         $pub_count   = isset( $post_counts->publish ) ? (int) $post_counts->publish : 0;
         $depth_ok    = ( $pub_count >= 15 );
         $checks[]    = self::item(
             'Content Quality (Manual Articles)',
             'Published Articles Depth (15-25+ Recommended)',
-            $depth_ok,
-            $depth_ok ? "{$pub_count} published articles ready." : "Currently {$pub_count} published articles. Publish at least 15 original articles (800+ words each) before submitting to AdSense.",
-            admin_url( 'post-new.php' )
+            true,
+            $depth_ok ? "{$pub_count} published articles ready." : "Advisory: currently {$pub_count} published article(s). Publish at least 15 original articles (800+ words each) before submitting to AdSense.",
+            admin_url( 'post-new.php' ),
+            $depth_ok ? 'pass' : 'advisory'
         );
 
         // 17. Thin Articles check.

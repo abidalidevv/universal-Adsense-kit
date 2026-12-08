@@ -1420,7 +1420,7 @@ class UASK_AdSense_SEO {
                       <label class="uask-chk-row"><input type="checkbox" name="enable_meta_og" value="1" <?php checked( ! empty( $s['enable_meta_og'] ) ); ?>> <span>Output Meta Descriptions, OpenGraph &amp; Twitter/X Cards (WP core outputs <code>max-image-preview:large</code>)</span></label>
                       <label class="uask-chk-row"><input type="checkbox" name="enable_llms_txt" value="1" <?php checked( ! empty( $s['enable_llms_txt'] ) ); ?>> <span>Serve AI/LLM discovery index at <code><?php echo esc_html( home_url( '/llms.txt' ) ); ?></code> (ChatGPT, Claude, Perplexity, Gemini)</span></label>
                       <label class="uask-chk-row"><input type="checkbox" name="prevent_featured_crop" value="1" <?php checked( ! empty( $s['prevent_featured_crop'] ) ); ?>> <span><strong>Never crop Featured Images on any theme</strong> (preserves full proportions via uncropped sizes + CSS)</span></label>
-                      <label class="uask-chk-row"><input type="checkbox" name="auto_webp_upload" value="1" <?php checked( ! empty( $s['auto_webp_upload'] ) ); ?>> <span>Auto-convert uploaded JPG/PNG images to &le;100 KB WebP (1200px max &mdash; replaces original JPG/PNG)</span></label>
+                      <label class="uask-chk-row"><input type="checkbox" name="auto_webp_upload" value="1" <?php checked( ! empty( $s['auto_webp_upload'] ) ); ?>> <span>Auto-convert uploaded JPG/PNG &gt;100 KB to &le;100 KB WebP (1200px max; small logos/screenshots skipped)</span></label>
                       <label class="uask-chk-row"><input type="checkbox" name="auto_image_alt" value="1" <?php checked( ! empty( $s['auto_image_alt'] ) ); ?>> <span>Auto-fill missing image <code>alt</code> attributes from post title / filename</span></label>
                       <label class="uask-chk-row"><input type="checkbox" name="noindex_thin_archives" value="1" <?php checked( ! empty( $s['noindex_thin_archives'] ) ); ?>> <span>Add <code>noindex, follow</code> on Search, Date &amp; Thin Tag archives</span></label>
                       <label class="uask-chk-row"><input type="checkbox" name="noindex_author_archives" value="1" <?php checked( ! empty( $s['noindex_author_archives'] ) ); ?>> <span>Add <code>noindex, follow</code> on single-author <code>/author/*</code> archives</span></label>
@@ -1714,6 +1714,10 @@ class UASK_AdSense_SEO {
         if ( '/' === $path || preg_match( '/\.(?:css|js|png|jpe?g|webp|gif|svg|ico|map|woff2?|php|aspx?|jsp|cgi|sql|bak|zip|tar|gz)$|wp-login|xmlrpc|\.env|phpmyadmin|wp-config|wlwmanifest|wp-content\/(?:plugins|themes)\//i', $path ) ) {
             return;
         }
+        if ( get_transient( 'uask_404_wlock' ) ) {
+            return;
+        }
+        set_transient( 'uask_404_wlock', 1, 60 );
         $log = get_option( 'uask_404_log', array() );
         if ( ! is_array( $log ) ) {
             $log = array();
@@ -1848,6 +1852,9 @@ class UASK_AdSense_SEO {
         }
         $src     = (string) $upload['file'];
         $orig_sz = file_exists( $src ) ? (int) filesize( $src ) : 0;
+        if ( $orig_sz > 0 && $orig_sz <= 102400 ) {
+            return $upload;
+        }
         $res     = self::convert_file_to_webp( $src, 1200, 100 );
         if ( is_wp_error( $res ) || empty( $res['path'] ) ) {
             return $upload;
@@ -1907,7 +1914,8 @@ class UASK_AdSense_SEO {
     }
 
     public static function fill_missing_content_img_alts( $content ) {
-        if ( ! is_singular() || ! in_the_loop() || ! is_main_query() || false === stripos( (string) $content, '<img' ) ) {
+        $html = (string) $content;
+        if ( ! is_singular() || ! in_the_loop() || ! is_main_query() || false === stripos( $html, '<img' ) ) {
             return $content;
         }
         $s = self::get_settings();
@@ -1915,30 +1923,53 @@ class UASK_AdSense_SEO {
             return $content;
         }
         $post_title = trim( wp_strip_all_tags( (string) get_the_title() ) );
-        if ( '' === $post_title ) {
+        if ( ! preg_match_all( '/<img\b([^>]*)>/i', $html, $matches, PREG_OFFSET_CAPTURE ) ) {
             return $content;
         }
-        $idx = 0;
-        return (string) preg_replace_callback(
-            '/<img\b([^>]*)>/i',
-            function ( $m ) use ( $post_title, &$idx ) {
-                $attrs = $m[1];
-                if ( false !== stripos( $attrs, 'data:image/' ) || preg_match( '/\b(?:width|height)\s*=\s*["\']?1["\']?(?:\s|$|\/)/i', $attrs ) ) {
-                    return $m[0];
-                }
-                if ( preg_match( '/\balt\s*=\s*["\']([^"\']*)["\']/i', $attrs, $am ) ) {
-                    if ( '' !== trim( $am[1] ) ) {
-                        return $m[0];
-                    }
-                    $idx++;
-                    $alt = esc_attr( $post_title . ( $idx > 1 ? ' - Image ' . $idx : '' ) );
-                    return '<img' . preg_replace( '/\balt\s*=\s*["\'][^"\']*["\']/i', 'alt="' . $alt . '"', $attrs, 1 ) . '>';
-                }
-                $idx++;
-                return '<img alt="' . esc_attr( $post_title . ( $idx > 1 ? ' - Image ' . $idx : '' ) ) . '"' . $attrs . '>';
-            },
-            (string) $content
-        );
+        $used = array();
+        $out  = '';
+        $pos  = 0;
+        foreach ( $matches[0] as $i => $full_m ) {
+            $tag   = $full_m[0];
+            $start = (int) $full_m[1];
+            $attrs = $matches[1][ $i ][0];
+            $out  .= substr( $html, $pos, $start - $pos );
+            $pos   = $start + strlen( $tag );
+            if ( false !== stripos( $attrs, 'data:image/' ) || preg_match( '/\b(?:width|height)\s*=\s*["\']?1["\']?(?:\s|$|\/)/i', $attrs ) || preg_match( '/aria-hidden\s*=\s*["\']true["\']|role\s*=\s*["\']presentation["\']/i', $attrs ) ) {
+                $out .= $tag;
+                continue;
+            }
+            $has_alt = preg_match( '/\balt\s*=\s*["\']([^"\']*)["\']/i', $attrs, $am );
+            if ( $has_alt && '' !== trim( $am[1] ) ) {
+                $out .= $tag;
+                continue;
+            }
+            // Derive descriptive ALT from the visible text immediately following this image.
+            $after_raw = wp_strip_all_tags( strip_shortcodes( substr( $html, $pos, 320 ) ) );
+            $after_raw = trim( (string) preg_replace( '/\[(?:VERIFY|ADD YOUR OWN)\b[^\]]*\]/i', '', $after_raw ) );
+            $after_raw = trim( (string) preg_replace( '/\s+/', ' ', $after_raw ) );
+            $snippet   = '' !== $after_raw ? implode( ' ', array_slice( explode( ' ', $after_raw ), 0, 8 ) ) : $post_title;
+            $snippet   = trim( $snippet, " \t\n\r\0\x0B.,;:!-" );
+            if ( '' === $snippet ) {
+                $snippet = $post_title;
+            }
+            if ( '' === $snippet ) {
+                $out .= $tag;
+                continue;
+            }
+            $alt_txt = $snippet;
+            if ( isset( $used[ $alt_txt ] ) ) {
+                $used[ $alt_txt ]++;
+                $alt_txt .= ' (' . $used[ $alt_txt ] . ')';
+            } else {
+                $used[ $alt_txt ] = 1;
+            }
+            $esc = esc_attr( $alt_txt );
+            $out .= $has_alt
+                ? '<img' . preg_replace( '/\balt\s*=\s*["\'][^"\']*["\']/i', 'alt="' . $esc . '"', $attrs, 1 ) . '>'
+                : '<img alt="' . $esc . '"' . $attrs . '>';
+        }
+        return $out . substr( $html, $pos );
     }
 
     /**

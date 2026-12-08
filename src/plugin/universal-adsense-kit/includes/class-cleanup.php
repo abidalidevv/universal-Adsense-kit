@@ -91,6 +91,7 @@ class UASK_Cleanup {
         delete_transient( 'uask_deepscan_lock' );
         delete_transient( 'uask_ext_net_probe' );
         delete_transient( 'uask_mp_probe' );
+        delete_transient( 'uask_404_wlock' );
         if ( $full_uninstall ) {
             delete_option( 'uask_indexnow_log' );
             delete_option( 'uask_404_log' );
