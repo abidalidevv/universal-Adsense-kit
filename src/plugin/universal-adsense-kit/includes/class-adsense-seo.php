@@ -1945,7 +1945,8 @@ class UASK_AdSense_SEO {
                 continue;
             }
             // Derive descriptive ALT from the visible text immediately following this image.
-            $after_raw = wp_strip_all_tags( strip_shortcodes( substr( $html, $pos, 320 ) ) );
+            $after_seg = (string) preg_replace( '/<\/(?:p|figcaption|h[1-6]|li|div|blockquote)\s*>/i', ' ', substr( $html, $pos, 320 ) );
+            $after_raw = wp_strip_all_tags( strip_shortcodes( $after_seg ) );
             $after_raw = trim( (string) preg_replace( '/\[(?:VERIFY|ADD YOUR OWN)\b[^\]]*\]/i', '', $after_raw ) );
             $after_raw = trim( (string) preg_replace( '/\s+/', ' ', $after_raw ) );
             $snippet   = '' !== $after_raw ? implode( ' ', array_slice( explode( ' ', $after_raw ), 0, 8 ) ) : $post_title;
