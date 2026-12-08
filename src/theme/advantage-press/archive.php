@@ -1,0 +1,96 @@
+<?php
+if ( ! defined( 'ABSPATH' ) ) {
+    exit;
+}
+get_header();
+
+$d           = ap_get_design_settings();
+$has_sidebar = in_array( $d['home_layout'], array( 'magazine', 'list' ), true );
+?>
+
+<main id="main-content" class="ap-main">
+  <div class="ap-wrap">
+    <?php ap_render_breadcrumbs(); ?>
+
+    <?php if ( is_author() ) : ?>
+      <?php
+      $author_obj  = get_queried_object();
+      $a_id        = ( $author_obj && isset( $author_obj->ID ) ) ? (int) $author_obj->ID : (int) get_the_author_meta( 'ID' );
+      $a_name      = $author_obj && ! empty( $author_obj->display_name ) ? $author_obj->display_name : get_the_author();
+      $a_role      = $a_id ? get_user_meta( $a_id, 'uask_author_role', true ) : '';
+      $a_bio       = $a_id ? get_the_author_meta( 'description', $a_id ) : '';
+      $a_initials  = strtoupper( substr( preg_replace( '/[^a-zA-Z0-9]/', '', $a_name ), 0, 2 ) );
+      ?>
+      <section class="ap-hero">
+        <span class="ap-eyebrow"><?php echo esc_html( ap_t( __( 'Author Profile & Articles', 'advantage-press' ), 'by' ) ); ?></span>
+        <aside class="ap-author-box" style="margin-top:12px;">
+          <?php
+          if ( function_exists( 'ap_get_author_avatar_html' ) ) {
+              echo ap_get_author_avatar_html( $author_obj->ID, $a_initials ? $a_initials : 'ED', $a_name ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
+          } else {
+              echo '<div class="ap-author-avatar" aria-hidden="true">' . esc_html( $a_initials ? $a_initials : 'ED' ) . '</div>';
+          }
+          ?>
+          <div>
+            <h1 class="ap-author-name" style="margin:0 0 4px;font-size:1.75rem;"><?php echo esc_html( $a_name ); ?></h1>
+            <div class="ap-author-role"><?php echo esc_html( $a_role ? $a_role : __( 'Managing Editor', 'advantage-press' ) ); ?></div>
+            <?php if ( '' !== trim( (string) $a_bio ) ) : ?>
+              <p class="ap-author-bio"><?php echo esc_html( $a_bio ); ?></p>
+            <?php endif; ?>
+            <?php
+            if ( function_exists( 'ap_get_author_social_links_html' ) ) {
+                echo ap_get_author_social_links_html( $author_obj->ID ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
+            }
+            ?>
+          </div>
+        </aside>
+      </section>
+    <?php else : ?>
+      <section class="ap-hero">
+        <span class="ap-eyebrow"><?php echo esc_html( ap_t( __( 'Topic Archive', 'advantage-press' ), 'topic_archive' ) ); ?></span>
+        <h1><?php the_archive_title(); ?></h1>
+        <?php if ( get_the_archive_description() ) : ?>
+          <div><?php the_archive_description(); ?></div>
+        <?php endif; ?>
+      </section>
+    <?php endif; ?>
+
+    <div class="<?php echo $has_sidebar ? 'ap-layout-with-sidebar' : ''; ?>">
+      <div>
+        <?php if ( have_posts() ) : ?>
+          <div class="<?php echo $has_sidebar ? 'ap-grid-2' : 'ap-grid-3'; ?>">
+            <?php
+            $i = 0;
+            while ( have_posts() ) :
+                the_post();
+                ap_render_post_card( '', 0 === $i );
+                $i++;
+            endwhile;
+            ?>
+          </div>
+          <div class="ap-pagination">
+            <?php
+            echo wp_kses_post( paginate_links( array(
+                'mid_size'  => 2,
+                'prev_text' => __( '&larr; Previous', 'advantage-press' ),
+                'next_text' => __( 'Next &rarr;', 'advantage-press' ),
+            ) ) );
+            ?>
+          </div>
+        <?php else : ?>
+          <div class="ap-empty-box">
+            <h2><?php echo esc_html( ap_t( __( 'No articles published in this topic yet', 'advantage-press' ), 'empty_topic' ) ); ?></h2>
+            <p><?php echo esc_html( ap_t( __( 'Browse our homepage or search below to discover published guides.', 'advantage-press' ), 'empty_body' ) ); ?></p>
+            <a class="ap-btn" href="<?php echo esc_url( home_url( '/' ) ); ?>"><?php echo esc_html( ap_t( __( 'Return to Homepage', 'advantage-press' ), 'return_home' ) ); ?></a>
+          </div>
+        <?php endif; ?>
+      </div>
+
+      <?php if ( $has_sidebar ) : ?>
+        <?php get_sidebar(); ?>
+      <?php endif; ?>
+    </div>
+  </div>
+</main>
+
+<?php get_footer(); ?>

@@ -1,0 +1,509 @@
+(function () {
+  'use strict';
+
+  document.addEventListener('DOMContentLoaded', function () {
+    if (typeof UASKWriter === 'undefined') {
+      return;
+    }
+
+    var titleEl = document.getElementById('uask-aw-title');
+    if (!titleEl) {
+      return;
+    }
+
+    var cfg = UASKWriter;
+    var kwEl = document.getElementById('uask-aw-keyword');
+    var secKwEl = document.getElementById('uask-aw-sec-keywords');
+    var extUrlEl = document.getElementById('uask-aw-ext-urls');
+    var slugEl = document.getElementById('uask-aw-slug');
+    var imgAltEl = document.getElementById('uask-aw-img-alt');
+    var resumeBtn = document.getElementById('uask-aw-resume-btn');
+    var localEl = document.getElementById('uask-aw-local');
+    var titleLenEl = document.getElementById('uask-aw-title-len');
+    var descLenEl = document.getElementById('uask-aw-desc-len');
+    var seoAuditEl = document.getElementById('uask-aw-seo-audit');
+    var catSel = document.getElementById('uask-aw-cat');
+    var lenSel = document.getElementById('uask-aw-length');
+    var factsEl = document.getElementById('uask-aw-owner-facts');
+    var factsCntEl = document.getElementById('uask-aw-facts-count');
+    var realQEl = document.getElementById('uask-aw-real-questions');
+    var intentPill = document.getElementById('uask-aw-intent-pill');
+    var reviewBox = document.getElementById('uask-aw-review-box');
+    var needsEdEl = document.getElementById('uask-aw-needs-editor');
+    var imgSlotsEl = document.getElementById('uask-aw-image-slots');
+    var checkRepEl = document.getElementById('uask-aw-check-report');
+    var checkBtn = document.getElementById('uask-aw-check-btn');
+    var pubLockMsg = document.getElementById('uask-aw-pub-lock-msg');
+    var provSel = document.getElementById('uask-aw-provider');
+    var keyEl = document.getElementById('uask-aw-key');
+    var langSel = document.getElementById('uask-aw-lang');
+    var angleEl = document.getElementById('uask-aw-angle');
+
+    var progWrap = document.getElementById('uask-aw-progress-wrap');
+    var progText = document.getElementById('uask-aw-progress-text');
+    var progPct = document.getElementById('uask-aw-progress-pct');
+    var progBar = document.getElementById('uask-aw-progress-bar');
+
+    var excerptEl = document.getElementById('uask-aw-excerpt');
+    var outEl = document.getElementById('uask-aw-output');
+    var statsEl = document.getElementById('uask-aw-stats');
+    var stickyMsg = document.getElementById('uask-aw-sticky-msg');
+
+    var genBtn = document.getElementById('uask-aw-generate-btn');
+    var copyBtn = document.getElementById('uask-aw-copy-btn');
+    var draftBtn = document.getElementById('uask-aw-draft-btn');
+    var scanBtn = document.getElementById('uask-aw-scan-btn');
+    var pubBtn = document.getElementById('uask-aw-publish-btn');
+
+    function setProgress(pct, msg, color) {
+      if (progWrap) progWrap.style.display = 'block';
+      if (progBar) {
+        progBar.style.width = pct + '%';
+        progBar.style.background = color || '#1d4ed8';
+      }
+      if (progPct) progPct.textContent = Math.round(pct) + '%';
+      if (progText) progText.textContent = msg;
+      if (stickyMsg) stickyMsg.textContent = msg + ' (' + Math.round(pct) + '%)';
+    }
+
+    function slugify(s) {
+      return String(s || '').toLowerCase().replace(/[^a-z0-9\s-]/g, '').trim().replace(/\s+/g, '-').slice(0, 68);
+    }
+
+    function escapeHtml(s) {
+      return String(s || '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    function parseOwnerFacts(raw, minLen) {
+      minLen = minLen || 3;
+      var lines = String(raw || '').replace(/\r\n?/g, '\n').split(/\n+/);
+      var seen = {};
+      var out = [];
+      lines.forEach(function (line) {
+        var clean = line.trim().replace(/^(?:\d+[.)]\s*|[-*•]+\s*)/, '').trim();
+        if (clean.length >= minLen && !seen[clean]) {
+          seen[clean] = true;
+          out.push(clean);
+        }
+      });
+      return out;
+    }
+
+    function countPlaceholders(rawHtml) {
+      var combined = [
+        titleEl ? titleEl.value : '',
+        excerptEl ? excerptEl.value : '',
+        String(rawHtml || '').replace(/<[^>]*>/g, ' ')
+      ].join('\n');
+      var m = combined.match(/\[(?:VERIFY|ADD YOUR OWN)\b[^\]]*\]/gi);
+      return m ? m.length : 0;
+    }
+
+    function updateFactsCounter() {
+      if (!factsEl || !factsCntEl) return;
+      var cnt = parseOwnerFacts(factsEl.value, 3).length;
+      if (cnt >= 3) {
+        factsCntEl.textContent = cnt + ' / 3+ facts ready \u2713';
+        factsCntEl.style.color = '#15803d';
+      } else {
+        factsCntEl.textContent = cnt + ' / 3 facts entered (minimum 3 real facts required)';
+        factsCntEl.style.color = '#b45309';
+      }
+    }
+
+    function updatePublishLock(phCount) {
+      if (!pubBtn) return;
+      if (phCount > 0) {
+        pubBtn.disabled = true;
+        pubBtn.style.opacity = '0.55';
+        pubBtn.style.cursor = 'not-allowed';
+        pubBtn.textContent = '\uD83D\uDD12 Publish Locked (' + phCount + ')';
+        if (pubLockMsg) {
+          pubLockMsg.textContent = 'Publish locked: ' + phCount + ' [VERIFY] / [ADD YOUR OWN] placeholder(s) remaining \u2014 Save Draft & fill them first.';
+        }
+      } else {
+        pubBtn.disabled = false;
+        pubBtn.style.opacity = '1';
+        pubBtn.style.cursor = 'pointer';
+        pubBtn.textContent = '\uD83D\uDE80 Publish Post';
+        if (pubLockMsg) pubLockMsg.textContent = '';
+      }
+    }
+
+    function updateStats() {
+      var raw = outEl ? outEl.value : '';
+      var plain = raw.replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim();
+      var wordsArr = plain ? plain.split(/\s+/) : [];
+      var words = wordsArr.length;
+      var heads = (raw.match(/<h[23]\b/gi) || []).length;
+      var h1s = (raw.match(/<h1\b/gi) || []).length;
+      var h2s = (raw.match(/<h2\b/gi) || []).length;
+      var phCount = countPlaceholders(raw);
+      if (statsEl) {
+        statsEl.textContent = words + ' words \u00B7 ' + heads + ' H2/H3 \u00B7 ' + phCount + ' placeholders';
+      }
+      updatePublishLock(phCount);
+
+      var tLen = titleEl ? titleEl.value.trim().length : 0;
+      if (titleLenEl) {
+        titleLenEl.textContent = tLen + ' chars (target 50\u201360 chars)';
+        titleLenEl.style.color = (tLen >= 45 && tLen <= 65) ? '#15803d' : (tLen > 0 ? '#b45309' : '#64748b');
+      }
+      var dLen = excerptEl ? excerptEl.value.trim().length : 0;
+      if (descLenEl) {
+        descLenEl.textContent = dLen + ' chars (target 135\u2013155 chars)';
+        descLenEl.style.color = (dLen >= 130 && dLen <= 160) ? '#15803d' : (dLen > 0 ? '#b45309' : '#64748b');
+      }
+
+      if (seoAuditEl && words > 0) {
+        var kw = (kwEl && kwEl.value.trim()) ? kwEl.value.trim().toLowerCase() : '';
+        var host = window.location.hostname || '';
+        var linkMatches = raw.match(/<a\b[^>]+href=["']([^"']+)["']/gi) || [];
+        var intLinks = 0, extLinks = 0;
+        linkMatches.forEach(function (a) {
+          if (a.indexOf(host) !== -1 || /href=["']\//.test(a)) intLinks++;
+          else extLinks++;
+        });
+        var hasTable = /<table\b/i.test(raw);
+        var hasList = /<(?:ul|ol)\b/i.test(raw);
+        var hasFaq = /frequently asked|faq/i.test(raw) && /<h3\b/i.test(raw);
+        var kwIntro = kw ? (wordsArr.slice(0, 120).join(' ').toLowerCase().indexOf(kw) !== -1) : true;
+        seoAuditEl.innerHTML =
+          '<strong>SEO + Editorial Gate:</strong> '
+          + 'Title: <b>' + tLen + 'c</b> | Meta: <b>' + dLen + 'c</b> | Body H1: <b style="color:' + (h1s === 0 ? '#15803d' : '#b91c1c') + '">' + h1s + '</b> | '
+          + 'H2s: <b>' + h2s + '</b> | Internal Links: <b>' + intLinks + '</b> | External Links: <b>' + extLinks + '</b> | '
+          + 'Table: <b>' + (hasTable ? 'Yes' : 'No') + '</b> | Lists: <b>' + (hasList ? 'Yes' : 'No') + '</b> | FAQ: <b>' + (hasFaq ? 'Yes' : 'Skipped/None') + '</b> | '
+          + 'Placeholders: <b style="color:' + (phCount === 0 ? '#15803d' : '#b45309') + '">' + phCount + '</b>'
+          + (kw ? ' | Keyword in Intro: <b>' + (kwIntro ? 'Yes' : 'Add naturally') + '</b>' : '');
+      }
+    }
+
+    if (factsEl) {
+      factsEl.addEventListener('input', updateFactsCounter);
+      updateFactsCounter();
+    }
+
+    if (outEl) outEl.addEventListener('input', updateStats);
+    if (titleEl) {
+      titleEl.addEventListener('input', function () {
+        if (slugEl && !slugEl.dataset.manual) {
+          slugEl.value = slugify((kwEl && kwEl.value.trim()) ? kwEl.value.trim() : titleEl.value);
+        }
+        updateStats();
+      });
+    }
+    if (slugEl) {
+      slugEl.addEventListener('input', function () { slugEl.dataset.manual = '1'; });
+    }
+    if (excerptEl) excerptEl.addEventListener('input', updateStats);
+    if (kwEl) kwEl.addEventListener('input', updateStats);
+
+    function buildBasePayload() {
+      var opt = catSel && catSel.selectedIndex >= 0 ? catSel.options[catSel.selectedIndex] : null;
+      var catName = opt ? (opt.getAttribute('data-cat-name') || opt.textContent) : '';
+      return {
+        title: titleEl.value.trim(),
+        focus_keyword: kwEl ? kwEl.value.trim() : '',
+        secondary_keywords: secKwEl ? secKwEl.value.trim() : '',
+        external_links: extUrlEl ? extUrlEl.value.trim() : '',
+        local_override: localEl ? localEl.value.trim() : '',
+        category: catName,
+        owner_facts: factsEl ? factsEl.value.trim() : '',
+        real_questions: realQEl ? realQEl.value.trim() : '',
+        sections_count: lenSel ? Number(lenSel.value || 4) : 4,
+        provider: provSel ? provSel.value : 'cerebras',
+        api_key: keyEl ? keyEl.value.trim() : '',
+        language: langSel ? langSel.value : 'en',
+        angle_override: angleEl ? angleEl.value.trim() : ''
+      };
+    }
+
+    function callChunk(params, attempt) {
+      attempt = attempt || 1;
+      var fd = new FormData();
+      fd.append('action', 'uask_write_article_chunk');
+      fd.append('nonce', cfg.nonce);
+      Object.keys(params).forEach(function (k) {
+        fd.append(k, params[k]);
+      });
+      return fetch(cfg.ajaxUrl, { method: 'POST', credentials: 'same-origin', body: fd })
+        .then(function (r) { return r.json(); })
+        .then(function (res) {
+          if (!res || !res.success) {
+            var msg = (res && res.data && res.data.message) ? res.data.message : 'Generation step failed.';
+            if (attempt < 3 && !/API key|placeholder|Owner Facts|Minimum 3/i.test(msg)) {
+              return new Promise(function (resolve) { setTimeout(resolve, 2000 * attempt); }).then(function () {
+                return callChunk(params, attempt + 1);
+              });
+            }
+            throw new Error(msg);
+          }
+          return res.data;
+        }).catch(function (err) {
+          if (attempt < 3 && !/API key|placeholder|Owner Facts|Minimum 3/i.test(err.message || '')) {
+            return new Promise(function (resolve) { setTimeout(resolve, 2000 * attempt); }).then(function () {
+              return callChunk(params, attempt + 1);
+            });
+          }
+          throw err;
+        });
+    }
+
+    function renderPrePublishReport(chk) {
+      if (reviewBox) reviewBox.style.display = 'block';
+      if (checkRepEl) {
+        var header = 'Deterministic Scan: ' + (chk.verify_count || 0) + ' [VERIFY] + '
+          + (chk.add_your_own_count || 0) + ' [ADD YOUR OWN] remaining.\n\n';
+        checkRepEl.textContent = header + (chk.report || 'No issues reported.');
+      }
+      updateStats();
+    }
+
+    var pendingState = null;
+
+    function runWriterFlow(isResume) {
+      var title = titleEl.value.trim();
+      if (!title) {
+        alert('Please enter an Article Title first.');
+        titleEl.focus();
+        return;
+      }
+      var factsList = parseOwnerFacts(factsEl ? factsEl.value : '', 3);
+      if (factsList.length < 3) {
+        alert('Please enter at least 3 real Owner Facts (1 per line) so the AI never invents prices, measurements, or fake stories.');
+        if (factsEl) factsEl.focus();
+        return;
+      }
+
+      var base = buildBasePayload();
+      var secCount = base.sections_count;
+      var hasQuestions = parseOwnerFacts(base.real_questions, 5).length > 0;
+      var totalSteps = secCount + (hasQuestions ? 3 : 2);
+
+      genBtn.disabled = true;
+      if (resumeBtn) resumeBtn.style.display = 'none';
+      var pause = function (ms) { return new Promise(function (resolve) { setTimeout(resolve, ms); }); };
+
+      if (!isResume || !pendingState) {
+        outEl.value = '';
+        if (excerptEl) excerptEl.value = '';
+        if (imgAltEl) imgAltEl.value = '';
+        if (reviewBox) reviewBox.style.display = 'none';
+        if (needsEdEl) needsEdEl.innerHTML = '';
+        if (imgSlotsEl) imgSlotsEl.innerHTML = '';
+        if (checkRepEl) checkRepEl.textContent = '';
+        if (intentPill) intentPill.textContent = 'Intent: Classifying...';
+        pendingState = {
+          parts: [],
+          sections: [],
+          intent: '',
+          summaries: [],
+          nextSecIdx: 0,
+          didIntro: false,
+          didFaq: false,
+          didCheck: false
+        };
+      }
+
+      var stepPromise = pendingState.didIntro
+        ? Promise.resolve(null)
+        : (function () {
+            setProgress(8, 'Step 1/' + totalSteps + ': Classifying search intent, intro & editor needs...');
+            return callChunk(Object.assign({}, base, { step: 'intro_outline' })).then(function (introRes) {
+              if (excerptEl && introRes.excerpt) excerptEl.value = introRes.excerpt;
+              if (imgAltEl && introRes.image_alt) imgAltEl.value = introRes.image_alt;
+              if (introRes.seo_title && titleEl.value.trim().length > 65) titleEl.value = introRes.seo_title;
+              if (slugEl && !slugEl.dataset.manual && !slugEl.value.trim()) slugEl.value = slugify((kwEl && kwEl.value.trim()) ? kwEl.value.trim() : titleEl.value);
+              pendingState.intent = introRes.intent || 'explainer';
+              if (intentPill) intentPill.textContent = 'Intent: ' + pendingState.intent;
+              if (introRes.html) pendingState.parts.push(introRes.html);
+              pendingState.sections = introRes.sections || [];
+              pendingState.didIntro = true;
+
+              if (reviewBox && (introRes.needs_from_editor || (introRes.image_slots && introRes.image_slots.length))) {
+                reviewBox.style.display = 'block';
+                if (needsEdEl && introRes.needs_from_editor) {
+                  needsEdEl.innerHTML = '<strong>Needs From Editor:</strong><br>' + escapeHtml(introRes.needs_from_editor).replace(/\n/g, '<br>');
+                }
+                if (imgSlotsEl && introRes.image_slots && introRes.image_slots.length) {
+                  var baseImgSlug = (slugEl && slugEl.value.trim()) ? slugEl.value.trim() : slugify(titleEl ? titleEl.value : 'guide');
+                  imgSlotsEl.innerHTML = '<strong>Planned Image Slots (Recommended Filename &amp; ALT):</strong><ul style="margin:4px 0 0 18px;list-style:disc;">'
+                    + introRes.image_slots.map(function (s, idx) {
+                        var parts = String(s).split('|');
+                        var altTxt = (parts[2] || parts[1] || s).trim();
+                        var fname = (baseImgSlug || 'guide') + '-' + (idx + 1) + '.webp';
+                        return '<li>' + escapeHtml(s) + ' &mdash; <code>' + escapeHtml(fname) + '</code> (<code>alt="' + escapeHtml(altTxt) + '"</code>)</li>';
+                      }).join('')
+                    + '</ul>';
+                }
+              }
+
+              outEl.value = pendingState.parts.join('\n\n');
+              updateStats();
+            });
+          })();
+
+      stepPromise.then(function () {
+        var remaining = pendingState.sections.slice(pendingState.nextSecIdx);
+        var outlineStr = pendingState.sections.map(function (s, idx) { return (idx + 1) + '. ' + s; }).join('\n');
+        return remaining.reduce(function (chain, secTitle) {
+          return chain.then(function () {
+            var curIdx = pendingState.nextSecIdx;
+            var pct = Math.round(((curIdx + 2) / totalSteps) * 86);
+            setProgress(pct, 'Step ' + (curIdx + 2) + '/' + totalSteps + ': Writing "' + secTitle + '"...');
+            return pause(300).then(function () {
+              return callChunk(Object.assign({}, base, {
+                step: 'section',
+                section_title: secTitle,
+                section_index: curIdx + 1,
+                intent: pendingState.intent,
+                outline: outlineStr,
+                previous_summaries: pendingState.summaries.join('\n')
+              })).then(function (secRes) {
+                if (secRes.html) {
+                  pendingState.parts.push(secRes.html);
+                  outEl.value = pendingState.parts.join('\n\n');
+                  updateStats();
+                }
+                if (secRes.summary) {
+                  pendingState.summaries.push(secRes.summary);
+                } else {
+                  pendingState.summaries.push(secTitle + ': covered');
+                }
+                pendingState.nextSecIdx = curIdx + 1;
+              });
+            });
+          });
+        }, Promise.resolve());
+      }).then(function () {
+        if (pendingState.didFaq) return null;
+        if (!hasQuestions) {
+          pendingState.didFaq = true;
+          return null;
+        }
+        setProgress(89, 'Writing FAQs from your real reader questions...');
+        return pause(300).then(function () {
+          return callChunk(Object.assign({}, base, { step: 'faq_close' })).then(function (faqRes) {
+            if (faqRes.html) pendingState.parts.push(faqRes.html);
+            pendingState.didFaq = true;
+            outEl.value = pendingState.parts.join('\n\n');
+            updateStats();
+          });
+        });
+      }).then(function () {
+        if (pendingState.didCheck) return null;
+        setProgress(95, 'Running Pre-Publish Fact & Fluff Check...');
+        var outlineStr = pendingState.sections.map(function (s, idx) { return (idx + 1) + '. ' + s; }).join('\n');
+        return pause(250).then(function () {
+          return callChunk(Object.assign({}, base, {
+            step: 'pre_publish_check',
+            draft: outEl.value,
+            outline: outlineStr
+          })).then(function (chkRes) {
+            pendingState.didCheck = true;
+            renderPrePublishReport(chkRes);
+          });
+        });
+      }).then(function () {
+        genBtn.disabled = false;
+        pendingState = null;
+        var ph = countPlaceholders(outEl.value);
+        setProgress(100, ph > 0
+          ? 'Draft complete! Resolve ' + ph + ' placeholder(s) below before publishing.'
+          : 'Draft & Pre-Publish Check complete!', '#16a34a');
+      }).catch(function (err) {
+        genBtn.disabled = false;
+        if (resumeBtn && pendingState) resumeBtn.style.display = 'inline-block';
+        setProgress(100, 'Paused on error (previous chunks saved!): ' + (err.message || 'Unknown error'), '#dc2626');
+      });
+    }
+
+    if (genBtn) genBtn.addEventListener('click', function () { runWriterFlow(false); });
+    if (resumeBtn) resumeBtn.addEventListener('click', function () { runWriterFlow(true); });
+    if (checkBtn) {
+      checkBtn.addEventListener('click', function () {
+        if (!outEl || !outEl.value.trim()) {
+          alert('Generate or paste draft HTML before running Pre-Publish Check.');
+          return;
+        }
+        checkBtn.disabled = true;
+        checkBtn.textContent = 'Checking...';
+        callChunk(Object.assign({}, buildBasePayload(), {
+          step: 'pre_publish_check',
+          draft: outEl.value
+        })).then(function (chkRes) {
+          checkBtn.disabled = false;
+          checkBtn.textContent = '\uD83D\uDD0E Re-run Pre-Publish Check';
+          renderPrePublishReport(chkRes);
+        }).catch(function (err) {
+          checkBtn.disabled = false;
+          checkBtn.textContent = '\uD83D\uDD0E Re-run Pre-Publish Check';
+          alert(err.message || 'Pre-Publish Check failed.');
+        });
+      });
+    }
+
+    if (copyBtn) {
+      copyBtn.addEventListener('click', function () {
+        if (!outEl.value.trim()) return;
+        navigator.clipboard.writeText(outEl.value).then(function () {
+          copyBtn.textContent = 'Copied ✓';
+          setTimeout(function () { copyBtn.textContent = '📋 Copy HTML'; }, 1500);
+        });
+      });
+    }
+
+    function savePost(status, openInScanner) {
+      var title = titleEl.value.trim();
+      var html = outEl.value.trim();
+      if (!title || !html) {
+        alert('Generate or paste a title and article content first.');
+        return;
+      }
+      if ('publish' === status) {
+        var ph = countPlaceholders(html);
+        if (ph > 0) {
+          alert('Publish locked: ' + ph + ' [VERIFY] or [ADD YOUR OWN] placeholder(s) remain. Save as Draft first and replace every placeholder with verified info.');
+          updatePublishLock(ph);
+          return;
+        }
+      }
+      var fd = new FormData();
+      fd.append('action', 'uask_save_written_post');
+      fd.append('nonce', cfg.nonce);
+      fd.append('title', title);
+      fd.append('slug', slugEl ? slugEl.value.trim() : '');
+      fd.append('focus_keyword', kwEl ? kwEl.value.trim() : '');
+      fd.append('img_alt', imgAltEl ? imgAltEl.value.trim() : '');
+      fd.append('content', html);
+      fd.append('excerpt', excerptEl ? excerptEl.value.trim() : '');
+      fd.append('category_id', catSel ? catSel.value : '0');
+      fd.append('post_status', status);
+
+      fetch(cfg.ajaxUrl, { method: 'POST', credentials: 'same-origin', body: fd })
+        .then(function (r) { return r.json(); })
+        .then(function (res) {
+          if (res && res.success && res.data && res.data.edit_url) {
+            if (openInScanner && cfg.scannerUrl && res.data.post_id) {
+              var sep = cfg.scannerUrl.indexOf('?') === -1 ? '?' : '&';
+              window.location.href = cfg.scannerUrl + sep + 'post_id=' + encodeURIComponent(res.data.post_id);
+              return;
+            }
+            if (window.confirm('Saved (' + res.data.status + ')! Open post in WordPress editor?')) {
+              window.open(res.data.edit_url, '_blank');
+            }
+          } else {
+            alert((res && res.data && res.data.message) || 'Could not save post.');
+          }
+        });
+    }
+
+    if (draftBtn) draftBtn.addEventListener('click', function () { savePost('draft', false); });
+    if (scanBtn) scanBtn.addEventListener('click', function () { savePost('draft', true); });
+    if (pubBtn) pubBtn.addEventListener('click', function () { savePost('publish', false); });
+  });
+})();

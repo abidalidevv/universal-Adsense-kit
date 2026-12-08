@@ -1,0 +1,6 @@
+UNIVERSAL ADSENSE & SITE SETUP KIT - SINGLE FULL ZIP
+====================================================
+
+1. Log in to WordPress Admin > Plugins > Add New > Upload Plugin.
+2. Upload: dist/universal-adsense-kit-v2.zip and click "Activate Plugin".
+3. AdVantage Press Studio opens automatically to install the theme, configure branding, pages, categories, SEO & ads.txt.

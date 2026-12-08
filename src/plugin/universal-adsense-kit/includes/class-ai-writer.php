@@ -1,0 +1,1276 @@
+<?php
+if ( ! defined( 'ABSPATH' ) ) {
+    exit;
+}
+
+/**
+ * Generates unique non-article page copy (plus optional starter article)
+ * via Groq Free Tier (live /models discovery), Google Gemini, or OpenAI.
+ * Uses delimiter-tagged sections instead of strict response_format json_object
+ * so long HTML copy never hits Groq json_validate_failed errors.
+ */
+class UASK_AI_Writer {
+
+    /**
+     * Built-in default API keys (intentionally empty for clean distribution; set via API Settings, wp-config constants, or env vars).
+     *
+     * @return array<string,string>
+     */
+    public static function default_api_keys() {
+        return array(
+            'openrouter' => '',
+            'groq'       => '',
+            'cerebras'   => '',
+            'gemini'     => '',
+        );
+    }
+
+    /**
+     * Resolves the API key: arguments first, saved settings, wp-config/env, then built-in defaults.
+     *
+     * @param string $key Provided key from request.
+     * @param string $provider AI provider key.
+     * @return string
+     */
+    public static function resolve_api_key( $key = '', $provider = 'groq' ) {
+        $key = trim( (string) $key );
+        if ( '' === $key && function_exists( 'get_option' ) ) {
+            $saved = get_option( 'uask_api_settings', array() );
+            if ( is_array( $saved ) ) {
+                $opt_field = $provider . '_key';
+                if ( ! empty( $saved[ $opt_field ] ) ) {
+                    $key = trim( (string) $saved[ $opt_field ] );
+                }
+            }
+        }
+        if ( '' === $key ) {
+            if ( 'groq' === $provider && defined( 'UASK_GROQ_API_KEY' ) ) {
+                $key = trim( (string) UASK_GROQ_API_KEY );
+            } elseif ( 'gemini' === $provider && defined( 'UASK_GEMINI_API_KEY' ) ) {
+                $key = trim( (string) UASK_GEMINI_API_KEY );
+            } elseif ( 'openrouter' === $provider && defined( 'UASK_OPENROUTER_API_KEY' ) ) {
+                $key = trim( (string) UASK_OPENROUTER_API_KEY );
+            } elseif ( 'cerebras' === $provider && defined( 'UASK_CEREBRAS_API_KEY' ) ) {
+                $key = trim( (string) UASK_CEREBRAS_API_KEY );
+            } elseif ( 'openai' === $provider && defined( 'UASK_OPENAI_API_KEY' ) ) {
+                $key = trim( (string) UASK_OPENAI_API_KEY );
+            }
+        }
+        if ( '' === $key ) {
+            $env_map = array(
+                'groq'       => 'UASK_GROQ_API_KEY',
+                'gemini'     => 'UASK_GEMINI_API_KEY',
+                'openrouter' => 'UASK_OPENROUTER_API_KEY',
+                'cerebras'   => 'UASK_CEREBRAS_API_KEY',
+            );
+            if ( isset( $env_map[ $provider ] ) ) {
+                $env = getenv( $env_map[ $provider ] );
+                if ( $env ) {
+                    $key = trim( (string) $env );
+                }
+            }
+        }
+        if ( '' === $key ) {
+            $builtin = self::default_api_keys();
+            if ( isset( $builtin[ $provider ] ) ) {
+                $key = $builtin[ $provider ];
+            }
+        }
+        return $key;
+    }
+
+    /**
+     * Get user's saved default AI provider & optional model from API Settings.
+     */
+    public static function get_default_provider() {
+        $saved = function_exists( 'get_option' ) ? get_option( 'uask_api_settings', array() ) : array();
+        return sanitize_key( (string) ( $saved['default_provider'] ?? 'cerebras' ) ) ?: 'cerebras';
+    }
+
+    public static function get_default_model() {
+        $saved = function_exists( 'get_option' ) ? get_option( 'uask_api_settings', array() ) : array();
+        return sanitize_text_field( (string) ( $saved['default_model'] ?? '' ) );
+    }
+
+    /**
+     * Request unique page copy from selected AI provider.
+     *
+     * @param array $args Request context + credentials.
+     * @return array|WP_Error
+     */
+    public static function generate_unique_copy( $args ) {
+        $provider = sanitize_key( $args['provider'] ?? 'groq' );
+        $api_key  = self::resolve_api_key( $args['api_key'] ?? '', $provider );
+        $model    = sanitize_text_field( (string) ( $args['model'] ?? '' ) );
+
+        if ( '' === $api_key ) {
+            return new WP_Error( 'uask_no_key', __( 'Please enter an API key first (or define UASK_GROQ_API_KEY in wp-config.php).', 'universal-adsense-kit' ) );
+        }
+
+        $site      = sanitize_text_field( $args['site_name'] ?? get_bloginfo( 'name' ) );
+        $domain    = sanitize_text_field( $args['domain'] ?? wp_parse_url( home_url(), PHP_URL_HOST ) );
+        $email     = sanitize_email( $args['email'] ?? get_option( 'admin_email' ) );
+        $niche     = sanitize_text_field( $args['niche_label'] ?? '' );
+        $sub_angle = sanitize_text_field( $args['sub_angle'] ?? $niche );
+        $audience  = sanitize_text_field( $args['audience'] ?? 'everyday readers' );
+        $country   = sanitize_text_field( $args['country'] ?? 'global readers' );
+        $author    = sanitize_text_field( $args['author_name'] ?? 'Editorial Team' );
+        $role      = sanitize_text_field( $args['author_role'] ?? 'Managing Editor' );
+        $location  = sanitize_text_field( $args['publisher_location'] ?? '' );
+        $founded   = sanitize_text_field( $args['founded_year'] ?? '' );
+        $method    = sanitize_text_field( $args['research_method'] ?? '' );
+        $chunk     = sanitize_key( $args['chunk'] ?? 'all' );
+        $lang_code = sanitize_key( $args['language'] ?? 'en' );
+        $langs     = class_exists( 'UASK_Languages' ) ? UASK_Languages::get_supported_languages() : array();
+        $lang_name = $langs[ $lang_code ]['ai_name'] ?? 'English';
+        $cats      = array_map( 'sanitize_text_field', (array) ( $args['categories'] ?? array() ) );
+
+        $system = 'You are an experienced human editor writing plain, conversational, grounded copy for an independent niche website. '
+            . 'Write like a real person speaking clearly to real readers — avoid stiff corporate buzzwords and AI clichés ("delve", "tapestry", "realm", "seamless", "vibrant", "embark", "ever-evolving", "unlock", "game-changer", "cutting-edge", "testament", "elevate", "unleash", "in today\'s fast-paced world"). '
+            . "WRITE STRICTLY IN THIS TARGET LANGUAGE AND SCRIPT: {$lang_name}. "
+            . 'STRICT TRUTHFULNESS: Never invent fake PhD/medical review boards, awards, offices, years in business, or false statistics. Use only the supplied Site Facts. '
+            . 'Output ONLY the requested [[TAG]]...[[/TAG]] blocks cleanly (no markdown code fences).';
+
+        $cat_list    = implode( ', ', $cats );
+        $facts_lines = '';
+        if ( '' !== $location ) {
+            $facts_lines .= "- Based / Region Focus: {$location}\n";
+        }
+        if ( '' !== $founded ) {
+            $facts_lines .= "- Established / Active Since: {$founded}\n";
+        }
+        if ( '' !== $method ) {
+            $facts_lines .= "- Research / Sourcing Process: {$method}\n";
+        }
+
+        $ctx_header = "Site details (written naturally in {$lang_name}):\n"
+            . "- Website Name: {$site}\n"
+            . "- Domain: {$domain}\n"
+            . "- Contact Email: {$email}\n"
+            . "- Niche: {$niche}\n"
+            . "- Specific Sub-Angle: {$sub_angle}\n"
+            . "- Target Readers: {$audience}\n"
+            . "- Primary Region / Country: {$country}\n"
+            . "- Lead Author / Editor: {$author} ({$role})\n"
+            . $facts_lines
+            . "- Active Categories: {$cat_list}\n\n";
+
+        if ( 'meta' === $chunk ) {
+            $max_tokens  = 420;
+            $user_prompt = $ctx_header
+                . "Write concise, human-sounding brand copy. Return ONLY these blocks:\n"
+                . "[[TAGLINE]]2-5 word crisp tagline under 38 chars, no period[[/TAGLINE]]\n"
+                . "[[HERO_EYEBROW]]2-4 word crisp label[[/HERO_EYEBROW]]\n"
+                . "[[HERO_HEADING]]Compelling 5-9 word homepage headline[[/HERO_HEADING]]\n"
+                . "[[HERO_SUBTEXT]]1-2 plain sentences tailored to {$audience} in {$country}[[/HERO_SUBTEXT]]\n"
+                . "[[AUTHOR_BIO]]2 realistic sentences for {$author} ({$role}) focused on {$sub_angle} without fake degrees[[/AUTHOR_BIO]]";
+        } elseif ( 'about' === $chunk ) {
+            $max_tokens  = 650;
+            $user_prompt = $ctx_header
+                . "Write a genuine, natural human About Us page (220-290 words) using ONLY <h2>, <p>, <ul><li> tags tailored to {$audience} in {$country}, explaining why {$site} covers {$sub_angle}, how {$author} ({$role}) edits guides, and inviting reader feedback at <a href=\"mailto:{$email}\">{$email}</a>. Return ONLY:\n"
+                . "[[ABOUT_HTML]]<h2>...</h2><p>...</p>[[/ABOUT_HTML]]";
+        } elseif ( 'editorial' === $chunk ) {
+            $max_tokens  = 550;
+            $user_prompt = $ctx_header
+                . "Write a transparent Editorial & Fact-Checking Policy (170-230 words) using ONLY <h2>, <p>, <ul><li> tags explaining practical sourcing, honest corrections at <a href=\"mailto:{$email}\">{$email}</a>, and editorial independence for {$site}. Return ONLY:\n"
+                . "[[EDITORIAL_HTML]]<h2>...</h2><p>...</p>[[/EDITORIAL_HTML]]";
+        } elseif ( 'contact_cats' === $chunk ) {
+            $max_tokens  = 450;
+            $user_prompt = $ctx_header
+                . "Write a warm Contact intro and 1 clear sentence per active category. Return ONLY:\n"
+                . "[[CONTACT_HTML]]2 concise <p> paragraphs inviting questions and corrections at <a href=\"mailto:{$email}\">{$email}</a>[[/CONTACT_HTML]]\n"
+                . "[[CATEGORIES_LIST]]One line per category using EXACT names ({$cat_list}): Category Name | Clear 1-sentence description[[/CATEGORIES_LIST]]";
+        } else {
+            $max_tokens  = 1800;
+            $user_prompt = $ctx_header
+                . "Respond strictly using these exact section delimiters:\n"
+                . "[[TAGLINE]]Strictly 3 to 5 words short crisp slogan[[/TAGLINE]]\n"
+                . "[[HERO_EYEBROW]]2-4 word crisp eyebrow label[[/HERO_EYEBROW]]\n"
+                . "[[HERO_HEADING]]Compelling homepage headline (5-10 words)[[/HERO_HEADING]]\n"
+                . "[[HERO_SUBTEXT]]1-2 clear sentences explaining what readers learn here[[/HERO_SUBTEXT]]\n"
+                . "[[AUTHOR_BIO]]2-3 sentence realistic E-E-A-T bio for {$author} ({$role}) focused on {$sub_angle}[[/AUTHOR_BIO]]\n"
+                . "[[ABOUT_HTML]]220-290 word clean HTML using <h2>, <p>, <ul><li> mentioning {$site}, {$sub_angle}, {$audience}, {$author}, and <a href=\"mailto:{$email}\">{$email}</a>[[/ABOUT_HTML]]\n"
+                . "[[EDITORIAL_HTML]]170-230 word clean HTML Editorial & Fact-Checking Policy using <h2>, <p>, <ul><li> mentioning {$email}[[/EDITORIAL_HTML]]\n"
+                . "[[CONTACT_HTML]]2 concise <p> paragraphs inviting reader questions and corrections at <a href=\"mailto:{$email}\">{$email}</a>[[/CONTACT_HTML]]\n"
+                . "[[CATEGORIES_LIST]]One line per category using the EXACT category names ({$cat_list}): Category Name | Clear 1-sentence description[[/CATEGORIES_LIST]]";
+        }
+
+        $raw = self::dispatch_with_fallback( $provider, (string) ( $args['api_key'] ?? '' ), $model, $system, $user_prompt, 25, $max_tokens );
+        if ( is_wp_error( $raw ) ) {
+            return $raw;
+        }
+
+        return self::parse_structured_response( $raw, $chunk );
+    }
+
+    /**
+     * Optional: generate 1 niche + language-matched starter article showcase using Groq/Gemini/OpenAI.
+     *
+     * @param array $args Request context + credentials.
+     * @return array|WP_Error
+     */
+    public static function generate_starter_article( $args ) {
+        $provider = sanitize_key( $args['provider'] ?? 'groq' );
+        $api_key  = self::resolve_api_key( $args['api_key'] ?? '', $provider );
+        $model    = sanitize_text_field( (string) ( $args['model'] ?? '' ) );
+        if ( '' === $api_key ) {
+            return new WP_Error( 'uask_no_key', 'No API key' );
+        }
+
+        $site      = sanitize_text_field( $args['site_name'] ?? get_bloginfo( 'name' ) );
+        $niche     = sanitize_text_field( $args['niche_label'] ?? '' );
+        $sub_angle = sanitize_text_field( $args['sub_angle'] ?? $niche );
+        $cat       = sanitize_text_field( $args['primary_cat'] ?? $niche );
+        $lang_code = sanitize_key( $args['language'] ?? 'en' );
+        $langs     = class_exists( 'UASK_Languages' ) ? UASK_Languages::get_supported_languages() : array();
+        $lang_name = $langs[ $lang_code ]['ai_name'] ?? 'English';
+
+        $system = "You are a senior editor writing strictly in {$lang_name}. Never include <h1> tags inside body HTML (use <h2>, <h3>, <h4>). Output ONLY the requested [[TAG]]...[[/TAG]] blocks.";
+        $prompt = "Write 1 comprehensive starter guide article in {$lang_name} for {$site} under category '{$cat}' focused on '{$sub_angle}'.\n"
+            . "Include: opening direct answer, <blockquote> summary, 3+ <h2> sections with <h3>/<h4> subsections, 1 HTML <table> comparison, <ul> and <ol> lists, and an FAQ section.\n\n"
+            . "Respond strictly using:\n"
+            . "[[TITLE]]Article Headline Here[[/TITLE]]\n"
+            . "[[EXCERPT]]1-2 sentence meta summary[[/EXCERPT]]\n"
+            . "[[CONTENT_HTML]]<p>Full formatted HTML article...</p>[[/CONTENT_HTML]]";
+
+        $raw = self::dispatch_with_fallback( $provider, (string) ( $args['api_key'] ?? '' ), $model, $system, $prompt, 25, 2200 );
+        if ( is_wp_error( $raw ) ) {
+            return $raw;
+        }
+
+        $clean  = self::strip_thinking_and_fences( $raw );
+        $title  = self::extract_tag( $clean, 'TITLE' );
+        $exc    = self::extract_tag( $clean, 'EXCERPT' );
+        $body   = self::extract_tag( $clean, 'CONTENT_HTML' );
+
+        if ( '' === $title || '' === $body ) {
+            $json = self::decode_json_loose( $clean );
+            if ( is_array( $json ) ) {
+                $title = (string) ( $json['title'] ?? $title );
+                $exc   = (string) ( $json['excerpt'] ?? $exc );
+                $body  = (string) ( $json['content'] ?? $body );
+            }
+        }
+
+        if ( '' === trim( $title ) || '' === trim( $body ) ) {
+            return new WP_Error( 'uask_ai_article_parse', 'Could not parse AI starter article output.' );
+        }
+
+        return array(
+            'title'   => sanitize_text_field( $title ),
+            'slug'    => sanitize_title( $title ),
+            'excerpt' => sanitize_text_field( $exc ),
+            'content' => wp_kses_post( $body ),
+        );
+    }
+
+    /**
+     * Raw text completion backed by the safe deadline-budget dispatcher.
+     *
+     * @param string $provider    AI provider key ('groq', 'gemini', 'openai').
+     * @param string $api_key     API key.
+     * @param string $model       Model name.
+     * @param string $system      System prompt.
+     * @param string $user_prompt User prompt.
+     * @param int    $budget_sec  Max seconds before timing out.
+     * @param int    $max_tokens  Max output tokens limit.
+     * @return string|WP_Error
+     */
+    public static function chat_raw( $provider, $api_key, $model, $system, $user_prompt, $budget_sec = 25, $max_tokens = 4096 ) {
+        return self::dispatch_completion( $provider, $api_key, $model, $system, $user_prompt, $budget_sec, $max_tokens );
+    }
+
+    /**
+     * Request JSON object from AI provider with markdown and JSON unwrapping.
+     *
+     * @param string $provider    AI provider key.
+     * @param string $api_key     API key.
+     * @param string $model       Model name.
+     * @param string $system      System prompt.
+     * @param string $user_prompt User prompt.
+     * @param int    $max_tokens  Max tokens limit.
+     * @param int    $budget_sec  Max seconds before timing out.
+     * @return array|WP_Error
+     */
+    public static function chat_json( $provider, $api_key, $model, $system, $user_prompt, $max_tokens = 3000, $budget_sec = 25 ) {
+        $raw = self::chat_raw( $provider, $api_key, $model, $system, $user_prompt, $budget_sec, $max_tokens );
+        if ( is_wp_error( $raw ) ) {
+            return $raw;
+        }
+        $clean = trim( (string) $raw );
+        $clean = preg_replace( '/<think>.*?<\/think>/s', '', $clean );
+        $clean = preg_replace( '/^```(?:json)?\s*/i', '', trim( $clean ) );
+        $clean = preg_replace( '/\s*```$/', '', $clean );
+        $data  = json_decode( $clean, true );
+        if ( ! is_array( $data ) ) {
+            $start = strpos( $clean, '{' );
+            $end   = strrpos( $clean, '}' );
+            if ( false !== $start && false !== $end && $end > $start ) {
+                $data = json_decode( substr( $clean, $start, $end - $start + 1 ), true );
+            }
+        }
+        if ( ! is_array( $data ) ) {
+            return new WP_Error( 'uask_ai_parse', __( 'AI output could not be parsed as JSON.', 'universal-adsense-kit' ) );
+        }
+        return $data;
+    }
+
+    /**
+     * Route completion cleanly within a strict wall-clock time budget (default 25s) across Groq, Gemini, and OpenAI.
+     */
+    private static function dispatch_completion( $provider, $api_key, $model, $system, $prompt, $budget_sec = 25, $max_tokens = 4096 ) {
+        $deadline   = microtime( true ) + max( 5, (int) $budget_sec );
+        $max_tokens = max( 64, min( 8192, (int) $max_tokens ) );
+        $time_left  = function () use ( $deadline ) {
+            return (int) floor( $deadline - microtime( true ) );
+        };
+
+        if ( 'gemini' === $provider ) {
+            $candidates = '' !== $model
+                ? array( $model )
+                : array( 'gemini-2.5-flash', 'gemini-flash-latest', 'gemini-2.0-flash', 'gemini-2.5-flash-lite' );
+
+            $last_err = null;
+            foreach ( $candidates as $cand ) {
+                $rem = $time_left();
+                if ( $rem < 4 ) {
+                    return new WP_Error( 'uask_ai_budget', __( 'AI time budget reached (25s limit) to prevent host timeout. Please retry or use Offline Blueprint.', 'universal-adsense-kit' ) );
+                }
+                $res = self::call_gemini( $api_key, $cand, $system, $prompt, min( 18, $rem ), $max_tokens );
+                if ( ! is_wp_error( $res ) ) {
+                    return $res;
+                }
+                $last_err = $res;
+                if ( '' !== $model || ! self::is_model_unavailable_error( $res->get_error_message() ) ) {
+                    break;
+                }
+            }
+            return $last_err ?: new WP_Error( 'uask_gemini_fail', 'Gemini request failed.' );
+        }
+
+        if ( 'openai' === $provider ) {
+            $chosen = '' !== $model ? $model : 'gpt-4o-mini';
+            return self::call_openai_compatible( 'https://api.openai.com/v1/chat/completions', $api_key, $chosen, $system, $prompt, min( 22, max( 5, $time_left() ) ), $max_tokens );
+        }
+
+        if ( 'cerebras' === $provider ) {
+            // Active Cerebras free models (gpt-oss-120b, qwen-3.8-27b) are reasoning models; provide token headroom.
+            $pref_cerebras = array( 'gpt-oss-120b', 'llama-3.3-70b', 'llama3.1-8b', 'qwen-3.8-27b', 'qwen-3-32b' );
+            $avail_cer     = self::fetch_accessible_models( 'https://api.cerebras.ai/v1/models', $api_key, min( 5, max( 3, $time_left() ) ), 'uask_cerebras_models_' );
+            $cands_cer     = self::build_candidate_models( $model, $pref_cerebras, $avail_cer );
+            $last_err      = null;
+            foreach ( $cands_cer as $cand ) {
+                $rem = $time_left();
+                if ( $rem < 4 ) {
+                    return new WP_Error( 'uask_ai_budget', __( 'AI time budget reached (25s limit).', 'universal-adsense-kit' ) );
+                }
+                $is_reason  = (bool) preg_match( '/qwen|gpt-oss|deepseek|nemotron/i', $cand );
+                $tok_budget = $is_reason ? min( 3000, max( (int) $max_tokens + 900, 1600 ) ) : $max_tokens;
+                $res        = self::call_openai_compatible( 'https://api.cerebras.ai/v1/chat/completions', $api_key, $cand, $system, $prompt, min( 18, $rem ), $tok_budget );
+                if ( ! is_wp_error( $res ) ) {
+                    return $res;
+                }
+                $last_err = $res;
+                $err_data = $res->get_error_data();
+                $status   = is_array( $err_data ) ? (int) ( $err_data['status'] ?? 0 ) : 0;
+                if ( 401 === $status || 403 === $status ) {
+                    break;
+                }
+                $retry_next = self::is_model_unavailable_error( $res->get_error_message() )
+                    || self::is_model_limit_error( $res->get_error_message(), $status )
+                    || 'uask_ai_empty' === $res->get_error_code();
+                if ( '' !== $model || ! $retry_next ) {
+                    break;
+                }
+            }
+            return $last_err ?: new WP_Error( 'uask_cerebras_fail', 'Cerebras request failed.' );
+        }
+
+        if ( 'openrouter' === $provider ) {
+            // Start with openrouter/free official router so expired :free slugs never stall requests.
+            $candidates = '' !== $model
+                ? array( $model )
+                : array(
+                    'openrouter/free',
+                    'meta-llama/llama-3.3-70b-instruct:free',
+                    'deepseek/deepseek-chat-v3:free',
+                );
+            $last_err = null;
+            foreach ( $candidates as $cand ) {
+                $rem = $time_left();
+                if ( $rem < 4 ) {
+                    return new WP_Error( 'uask_ai_budget', __( 'AI time budget reached (25s limit).', 'universal-adsense-kit' ) );
+                }
+                $tok_budget = ( 'openrouter/free' === $cand || preg_match( '/deepseek|nemotron|qwen|thinking/i', $cand ) )
+                    ? min( 2800, max( (int) $max_tokens + 700, 1500 ) )
+                    : $max_tokens;
+                $res = self::call_openai_compatible( 'https://openrouter.ai/api/v1/chat/completions', $api_key, $cand, $system, $prompt, min( 18, $rem ), $tok_budget );
+                if ( ! is_wp_error( $res ) ) {
+                    return $res;
+                }
+                $last_err = $res;
+                $err_data = $res->get_error_data();
+                $status   = is_array( $err_data ) ? (int) ( $err_data['status'] ?? 0 ) : 0;
+                if ( 401 === $status || 403 === $status ) {
+                    break;
+                }
+                $retryable_or = in_array( $status, array( 404, 429, 502, 503 ), true )
+                    || self::is_model_unavailable_error( $res->get_error_message() )
+                    || self::is_model_limit_error( $res->get_error_message(), $status )
+                    || 'uask_ai_empty' === $res->get_error_code();
+                if ( '' !== $model || ! $retryable_or ) {
+                    break;
+                }
+            }
+            return $last_err ?: new WP_Error( 'uask_or_fail', 'OpenRouter request failed.' );
+        }
+
+        // Groq: auto-discover accessible chat models (fast Llama & gpt-oss first, tiny-OTPM Qwen models last).
+        $preferred = array(
+            'llama-3.3-70b-versatile',
+            'llama-3.1-8b-instant',
+            'openai/gpt-oss-120b',
+            'openai/gpt-oss-20b',
+            'meta-llama/llama-4-scout-17b-16e-instruct',
+            'qwen/qwen3.8-27b',
+        );
+
+        $available  = self::fetch_accessible_models( 'https://api.groq.com/openai/v1/models', $api_key, min( 5, max( 3, $time_left() ) ), 'uask_groq_models_' );
+        $candidates = self::build_candidate_models( $model, $preferred, $available );
+
+        $candidates = array_slice( array_values( array_unique( $candidates ) ), 0, 4 );
+        $last_err   = null;
+
+        foreach ( $candidates as $cand ) {
+            $rem = $time_left();
+            if ( $rem < 4 ) {
+                return new WP_Error( 'uask_ai_budget', __( 'AI time budget reached (25s limit) to prevent host timeout. Please retry or use Offline Blueprint.', 'universal-adsense-kit' ) );
+            }
+            $is_reason  = (bool) preg_match( '/qwen|gpt-oss/i', $cand );
+            $tok_budget = $is_reason ? min( 2400, max( (int) $max_tokens + 700, 1500 ) ) : $max_tokens;
+            $res = self::call_openai_compatible( 'https://api.groq.com/openai/v1/chat/completions', $api_key, $cand, $system, $prompt, min( 16, $rem ), $tok_budget );
+            if ( ! is_wp_error( $res ) ) {
+                return $res;
+            }
+            $last_err = $res;
+            $err_data = $res->get_error_data();
+            $status   = is_array( $err_data ) ? (int) ( $err_data['status'] ?? 0 ) : 0;
+            if ( 401 === $status || 403 === $status ) {
+                // Invalid auth: stop immediately, don't retry other models.
+                break;
+            }
+            $can_try_next = self::is_model_unavailable_error( $res->get_error_message() )
+                || self::is_model_limit_error( $res->get_error_message(), $status )
+                || 'uask_ai_empty' === $res->get_error_code();
+            if ( ! $can_try_next ) {
+                break;
+            }
+            if ( '' !== $model && ! empty( $available ) && count( $candidates ) === 1 ) {
+                foreach ( array_slice( $available, 0, 2 ) as $alt ) {
+                    $rem2 = $time_left();
+                    if ( $rem2 < 4 ) {
+                        break;
+                    }
+                    $retry = self::call_openai_compatible( 'https://api.groq.com/openai/v1/chat/completions', $api_key, $alt, $system, $prompt, min( 14, $rem2 ), $max_tokens );
+                    if ( ! is_wp_error( $retry ) ) {
+                        return $retry;
+                    }
+                    $last_err = $retry;
+                }
+                break;
+            }
+        }
+
+        if ( $last_err && ! empty( $available ) && self::is_model_unavailable_error( $last_err->get_error_message() ) ) {
+            return new WP_Error(
+                'uask_groq_models',
+                $last_err->get_error_message() . ' | Accessible models on your Groq key: ' . implode( ', ', array_slice( $available, 0, 8 ) )
+            );
+        }
+
+        return $last_err ?: new WP_Error( 'uask_groq_fail', 'Groq request failed.' );
+    }
+
+    /**
+     * Quick connection test for any saved/pasted API key from AI & Detector APIs Settings.
+     *
+     * @return string|WP_Error
+     */
+    public static function test_provider_key( $provider, $api_key, $model = '' ) {
+        $provider = sanitize_key( $provider );
+        $api_key  = self::resolve_api_key( $api_key, $provider );
+        if ( '' === $api_key ) {
+            return new WP_Error( 'uask_no_key', __( 'Enter an API key first.', 'universal-adsense-kit' ) );
+        }
+        if ( false !== strpos( $api_key, '*' ) ) {
+            return new WP_Error( 'uask_masked_key', __( 'API key still contains placeholder "*" characters. Replace "*" with the full key first.', 'universal-adsense-kit' ) );
+        }
+        return self::dispatch_completion(
+            $provider,
+            $api_key,
+            sanitize_text_field( (string) $model ),
+            'Reply in 4 words or fewer.',
+            'Say connection verified.',
+            16,
+            320
+        );
+    }
+
+    /**
+     * Order model candidates cleanly from preferred defaults + live /v1/models discovery.
+     */
+    private static function build_candidate_models( $model, $preferred, $available ) {
+        if ( '' !== $model ) {
+            return array( $model );
+        }
+        $candidates = array();
+        if ( ! empty( $available ) ) {
+            foreach ( $preferred as $pm ) {
+                if ( in_array( $pm, $available, true ) ) {
+                    $candidates[] = $pm;
+                }
+            }
+            foreach ( $available as $am ) {
+                if ( false === stripos( $am, 'qwen' ) && ! in_array( $am, $candidates, true ) ) {
+                    $candidates[] = $am;
+                }
+            }
+            foreach ( $available as $am ) {
+                if ( ! in_array( $am, $candidates, true ) ) {
+                    $candidates[] = $am;
+                }
+            }
+        }
+        return ! empty( $candidates ) ? $candidates : $preferred;
+    }
+
+    /**
+     * Fetch active chat completion models enabled for a Bearer OpenAI-compatible key (Groq / Cerebras).
+     */
+    private static function fetch_accessible_models( $models_url, $api_key, $timeout = 5, $transient_prefix = 'uask_models_' ) {
+        $cache_key = $transient_prefix . md5( $api_key );
+        $cached    = get_transient( $cache_key );
+        if ( is_array( $cached ) && ! empty( $cached ) ) {
+            return $cached;
+        }
+        $resp = wp_remote_get(
+            $models_url,
+            array(
+                'timeout' => max( 3, (int) $timeout ),
+                'headers' => array(
+                    'Authorization' => 'Bearer ' . $api_key,
+                ),
+            )
+        );
+        if ( is_wp_error( $resp ) || 200 !== (int) wp_remote_retrieve_response_code( $resp ) ) {
+            return array();
+        }
+        $body = json_decode( wp_remote_retrieve_body( $resp ), true );
+        if ( empty( $body['data'] ) || ! is_array( $body['data'] ) ) {
+            return array();
+        }
+        $models = array();
+        foreach ( $body['data'] as $m ) {
+            $id = (string) ( $m['id'] ?? '' );
+            if ( '' === $id || ( isset( $m['active'] ) && false === $m['active'] ) ) {
+                continue;
+            }
+            if ( preg_match( '/(whisper|guard|tts|playai|orpheus|safeguard|embed)/i', $id ) ) {
+                continue;
+            }
+            $models[] = $id;
+        }
+        if ( ! empty( $models ) ) {
+            set_transient( $cache_key, $models, 10 * MINUTE_IN_SECONDS );
+        }
+        return $models;
+    }
+
+    /**
+     * Detect whether an API error indicates missing/deprecated/unpermitted model access.
+     *
+     * @param string $msg Error message.
+     * @return bool
+     */
+    private static function is_model_unavailable_error( $msg ) {
+        return (bool) preg_match( '/does not exist|do not have access|decommissioned|not found|unsupported model|permission denied for model/i', (string) $msg );
+    }
+
+    /**
+     * Detect per-model OTPM/TPM/size errors so we automatically fall back to a higher-limit model.
+     */
+    private static function is_model_limit_error( $msg, $status = 0 ) {
+        if ( 413 === (int) $status ) {
+            return true;
+        }
+        return (bool) preg_match( '/request too large|output tokens|OTPM|TPM|exceed the enforced limit|context_length_exceeded/i', (string) $msg );
+    }
+
+    /**
+     * Call Groq or OpenAI chat completions endpoint without strict grammar-mode traps.
+     */
+    private static function call_openai_compatible( $endpoint, $api_key, $model, $system, $user_prompt, $timeout = 18, $max_tokens = 4096 ) {
+        $payload = array(
+            'model'       => $model,
+            'temperature' => 0.7,
+            'max_tokens'  => max( 64, min( 8192, (int) $max_tokens ) ),
+            'messages'    => array(
+                array( 'role' => 'system', 'content' => $system ),
+                array( 'role' => 'user', 'content' => $user_prompt ),
+            ),
+        );
+        // Cap reasoning budget on gpt-oss models so reasoning tokens do not starve article/test content.
+        if ( false !== stripos( (string) $model, 'gpt-oss' ) ) {
+            $payload['reasoning_effort'] = 'low';
+        }
+
+        $headers = array(
+            'Content-Type'  => 'application/json',
+            'Authorization' => 'Bearer ' . $api_key,
+        );
+        if ( false !== strpos( $endpoint, 'openrouter.ai' ) ) {
+            $headers['HTTP-Referer'] = function_exists( 'home_url' ) ? home_url( '/' ) : 'https://localhost/';
+            $headers['X-Title']      = function_exists( 'get_bloginfo' ) ? ( wp_specialchars_decode( (string) get_bloginfo( 'name' ), ENT_QUOTES ) ?: 'Universal AdSense Kit' ) : 'Universal AdSense Kit';
+        }
+
+        $resp = wp_remote_post(
+            $endpoint,
+            array(
+                'timeout' => max( 4, (int) $timeout ),
+                'headers' => $headers,
+                'body'    => wp_json_encode( $payload ),
+            )
+        );
+
+        if ( is_wp_error( $resp ) ) {
+            return $resp;
+        }
+
+        $code     = (int) wp_remote_retrieve_response_code( $resp );
+        $raw_body = wp_remote_retrieve_body( $resp );
+        $body     = json_decode( $raw_body, true );
+
+        if ( $code < 200 || $code >= 300 ) {
+            $msg = $body['error']['message'] ?? ( 'API returned HTTP ' . $code );
+            return new WP_Error( 'uask_ai_http_err', $msg, array( 'status' => $code ) );
+        }
+
+        $text = $body['choices'][0]['message']['content'] ?? '';
+        if ( '' === trim( (string) $text ) ) {
+            return new WP_Error( 'uask_ai_empty', __( 'AI provider returned an empty response.', 'universal-adsense-kit' ) );
+        }
+
+        return $text;
+    }
+
+    /**
+     * Call Google Gemini REST API cleanly.
+     */
+    private static function call_gemini( $api_key, $model, $system, $user_prompt, $timeout = 18, $max_tokens = 4096 ) {
+        $url  = sprintf(
+            'https://generativelanguage.googleapis.com/v1beta/models/%s:generateContent',
+            rawurlencode( $model )
+        );
+        $resp = wp_remote_post(
+            $url,
+            array(
+                'timeout' => max( 4, (int) $timeout ),
+                'headers' => array(
+                    'Content-Type'   => 'application/json',
+                    'X-goog-api-key' => $api_key,
+                ),
+                'body'    => wp_json_encode( array(
+                    'systemInstruction' => array(
+                        'parts' => array( array( 'text' => $system ) ),
+                    ),
+                    'contents'          => array(
+                        array(
+                            'role'  => 'user',
+                            'parts' => array( array( 'text' => $user_prompt ) ),
+                        ),
+                    ),
+                    'generationConfig'  => array(
+                        'temperature'     => 0.7,
+                        'maxOutputTokens' => max( 64, min( 8192, (int) $max_tokens ) ),
+                    ),
+                ) ),
+            )
+        );
+
+        if ( is_wp_error( $resp ) ) {
+            return $resp;
+        }
+
+        $code = (int) wp_remote_retrieve_response_code( $resp );
+        $body = json_decode( wp_remote_retrieve_body( $resp ), true );
+
+        if ( $code < 200 || $code >= 300 ) {
+            $msg = $body['error']['message'] ?? ( 'Gemini API returned HTTP ' . $code );
+            return new WP_Error( 'uask_gemini_err', $msg );
+        }
+
+        $text = $body['candidates'][0]['content']['parts'][0]['text'] ?? '';
+        if ( '' === trim( (string) $text ) ) {
+            return new WP_Error( 'uask_gemini_empty', __( 'Gemini returned an empty response.', 'universal-adsense-kit' ) );
+        }
+
+        return $text;
+    }
+
+    /**
+     * Strip <think>...</think> reasoning blocks and outer code fences cleanly.
+     */
+    private static function strip_thinking_and_fences( $raw ) {
+        $clean = trim( (string) $raw );
+        $clean = preg_replace( '/<think>.*?<\/think>/is', '', $clean );
+        $clean = preg_replace( '/<think>.*$/is', '', (string) $clean );
+        $clean = trim( (string) $clean );
+        $clean = preg_replace( '/^```(?:html|json|txt)?\s*/i', '', $clean );
+        $clean = preg_replace( '/\s*```$/', '', $clean );
+        return trim( (string) $clean );
+    }
+
+    /**
+     * Extract text cleanly between [[TAG]] and [[/TAG]].
+     */
+    private static function extract_tag( $text, $tag ) {
+        if ( preg_match( '/\[\[' . preg_quote( $tag, '/' ) . '\]\](.*?)\[\[\/' . preg_quote( $tag, '/' ) . '\]\]/is', $text, $m ) ) {
+            $val = trim( $m[1] );
+            $val = preg_replace( '/^```(?:html)?\s*/i', '', $val );
+            $val = preg_replace( '/\s*```$/', '', $val );
+            return trim( (string) $val );
+        }
+        return '';
+    }
+
+    /**
+     * Loose JSON decode fallback if a model returned JSON instead of tags.
+     */
+    private static function decode_json_loose( $clean ) {
+        $data = json_decode( $clean, true );
+        if ( is_array( $data ) ) {
+            return $data;
+        }
+        $start = strpos( $clean, '{' );
+        $end   = strrpos( $clean, '}' );
+        if ( false !== $start && false !== $end && $end > $start ) {
+            $data = json_decode( substr( $clean, $start, $end - $start + 1 ), true );
+            if ( is_array( $data ) ) {
+                return $data;
+            }
+        }
+        return null;
+    }
+
+    /**
+     * Extract and sanitize structured copy from either [[TAG]] blocks or JSON fallback.
+     *
+     * @param string $raw Raw model output.
+     * @return array|WP_Error
+     */
+    public static function parse_structured_response( $raw, $chunk = 'all' ) {
+        $clean = self::strip_thinking_and_fences( $raw );
+
+        $tagline   = self::extract_tag( $clean, 'TAGLINE' );
+        $eyebrow   = self::extract_tag( $clean, 'HERO_EYEBROW' );
+        $heading   = self::extract_tag( $clean, 'HERO_HEADING' );
+        $subtext   = self::extract_tag( $clean, 'HERO_SUBTEXT' );
+        $bio       = self::extract_tag( $clean, 'AUTHOR_BIO' );
+        $about     = self::extract_tag( $clean, 'ABOUT_HTML' );
+        $editorial = self::extract_tag( $clean, 'EDITORIAL_HTML' );
+        $contact   = self::extract_tag( $clean, 'CONTACT_HTML' );
+        $cats_blk  = self::extract_tag( $clean, 'CATEGORIES_LIST' );
+
+        $cat_descs = array();
+        if ( '' !== $cats_blk ) {
+            foreach ( preg_split( '/\r?\n/', $cats_blk ) as $line ) {
+                $line = trim( preg_replace( '/^[-*•\d.]+\s*/', '', trim( $line ) ) );
+                if ( '' === $line || false === strpos( $line, '|' ) ) {
+                    continue;
+                }
+                list( $cname, $cdesc ) = array_map( 'trim', explode( '|', $line, 2 ) );
+                if ( '' !== $cname && '' !== $cdesc ) {
+                    $cat_descs[ sanitize_text_field( $cname ) ] = sanitize_text_field( $cdesc );
+                }
+            }
+        }
+
+        // JSON fallback if tags were missing.
+        if ( '' === $about && '' === $heading && '' === $editorial && '' === $contact && empty( $cat_descs ) ) {
+            $data = self::decode_json_loose( $clean );
+            if ( ! is_array( $data ) ) {
+                return new WP_Error( 'uask_ai_parse', __( 'AI response format could not be parsed cleanly. Offline template remains active as fallback.', 'universal-adsense-kit' ) );
+            }
+            $tagline   = (string) ( $data['tagline'] ?? $tagline );
+            $eyebrow   = (string) ( $data['hero_eyebrow'] ?? $eyebrow );
+            $heading   = (string) ( $data['hero_heading'] ?? $heading );
+            $subtext   = (string) ( $data['hero_subtext'] ?? $subtext );
+            $bio       = (string) ( $data['author_bio'] ?? $bio );
+            $about     = (string) ( $data['about_html'] ?? $about );
+            $editorial = (string) ( $data['editorial_html'] ?? $editorial );
+            $contact   = (string) ( $data['contact_intro_html'] ?? $contact );
+            if ( ! empty( $data['category_descriptions'] ) && is_array( $data['category_descriptions'] ) ) {
+                foreach ( $data['category_descriptions'] as $k => $v ) {
+                    $cat_descs[ sanitize_text_field( (string) $k ) ] = sanitize_text_field( (string) $v );
+                }
+            }
+        }
+
+        $has_any = ( '' !== trim( $about ) || '' !== trim( $editorial ) || '' !== trim( $heading ) || '' !== trim( $tagline ) || '' !== trim( $contact ) || ! empty( $cat_descs ) );
+        if ( ! $has_any ) {
+            return new WP_Error( 'uask_ai_parse', __( 'AI output missed expected sections (' . $chunk . '). Offline blueprint remains active.', 'universal-adsense-kit' ) );
+        }
+
+        return array(
+            'tagline'               => sanitize_text_field( $tagline ),
+            'hero_eyebrow'          => sanitize_text_field( $eyebrow ),
+            'hero_heading'          => sanitize_text_field( $heading ),
+            'hero_subtext'          => sanitize_text_field( $subtext ),
+            'author_bio'            => sanitize_textarea_field( $bio ),
+            'about_html'            => wp_kses_post( $about ),
+            'editorial_html'        => wp_kses_post( $editorial ),
+            'contact_intro_html'    => wp_kses_post( $contact ),
+            'category_descriptions' => $cat_descs,
+        );
+    }
+
+    /**
+     * Rewrite an article section chunk into natural, varied-burstiness, genuinely helpful human prose.
+     * Supports Google Gemini Free, OpenRouter Free, Cerebras Free, Groq, and OpenAI within <= 900 max_tokens.
+     *
+     * @param array $args Text chunk, tone, provider, api_key, model, language.
+     * @return string|WP_Error
+     */
+    public static function humanize_chunk( $args ) {
+        $provider = sanitize_key( $args['provider'] ?? 'gemini' );
+        $api_key  = self::resolve_api_key( $args['api_key'] ?? '', $provider );
+        $model    = sanitize_text_field( (string) ( $args['model'] ?? '' ) );
+        $text     = trim( (string) ( $args['text'] ?? '' ) );
+        $tone     = sanitize_key( $args['tone'] ?? 'conversational' );
+        $lang_c   = sanitize_key( $args['language'] ?? 'en' );
+        $langs    = class_exists( 'UASK_Languages' ) ? UASK_Languages::get_supported_languages() : array();
+        $lang_nm  = $langs[ $lang_c ]['ai_name'] ?? 'English';
+
+        if ( false !== strpos( $api_key, '*' ) ) {
+            return new WP_Error( 'uask_masked_key', __( 'Your API key contains placeholder "*" characters. Open Universal Kit -> AI & Detector APIs and paste the complete key.', 'universal-adsense-kit' ) );
+        }
+        if ( '' === $text ) {
+            return new WP_Error( 'uask_empty_text', __( 'Article chunk cannot be empty.', 'universal-adsense-kit' ) );
+        }
+
+        $tone_rules = array(
+            'conversational' => 'Write like a knowledgeable, helpful human blogger talking plainly to a friend. Use natural contractions (don\'t, it\'s, you\'ll) where natural in English.',
+            'practical'      => 'Write like a hands-on specialist giving clear, direct, step-by-step advice. Lead with actionable specifics and cut vague throat-clearing.',
+            'editorial'      => 'Write like a clean magazine feature editor: calm, lucid, trustworthy, zero fluff, zero hype.',
+        );
+        $tone_desc = $tone_rules[ $tone ] ?? $tone_rules['conversational'];
+
+        $system = "You are a skilled human editor rewriting stiff or AI-drafted text so it reads genuinely human, helpful, useful, and knowledgeable in {$lang_nm}.\n"
+            . "RULES YOU MUST OBEY:\n"
+            . "1. {$tone_desc}\n"
+            . "2. BURSTINESS & RHYTHM: Deliberately mix short punchy sentences (4-9 words) with medium (12-16 words) and occasional deeper sentences (20-26 words). Never write 3+ consecutive sentences of identical length.\n"
+            . "3. BANNED AI PHRASES: NEVER use delve, tapestry, realm, seamless, vibrant, embark, ever-evolving, unlock, unleash, game-changer, cutting-edge, testament, elevate, landscape, paramount, furthermore, moreover, additionally, \"it is important to note\", \"in today's fast-paced\", \"in conclusion\".\n"
+            . "4. NO FAKE FACTS & PLACEHOLDER SAFETY: Do NOT invent fake statistics, fake personal stories, or fake credentials. Preserve any existing [VERIFY: ...] or [ADD YOUR OWN: ...] placeholders verbatim.\n"
+            . "5. STRUCTURE: Preserve existing HTML tags (<h2>, <h3>, <p>, <ul>, <ol>, <li>, <strong>, <table>) or clean paragraphs cleanly. Never wrap in markdown code fences.\n"
+            . "6. Output ONLY the rewritten content wrapped in [[HUMANIZED]]...[[/HUMANIZED]].";
+
+        $prompt = "Rewrite the following passage in {$lang_nm} to remove all robotic phrasing, improve sentence rhythm variety, preserve any existing <a> links/HTML and placeholders, and make every paragraph clearer and more helpful for readers:\n\n" . $text;
+
+        $hum_tokens = ( 'groq' === $provider ) ? 1050 : 1400;
+        $raw = self::dispatch_with_fallback( $provider, (string) ( $args['api_key'] ?? '' ), $model, $system, $prompt, 25, $hum_tokens );
+        if ( is_wp_error( $raw ) ) {
+            return $raw;
+        }
+
+        $clean = self::strip_thinking_and_fences( $raw );
+        $out   = self::extract_tag( $clean, 'HUMANIZED' );
+        if ( '' === $out ) {
+            $out = $clean;
+        }
+        return wp_kses_post( trim( (string) $out ) );
+    }
+
+    /**
+     * Dispatch completion cleanly with automatic failover across other saved free keys
+     * when auto_fallback is enabled in API Settings (keeps multi-chunk long articles resilient).
+     */
+    private static function dispatch_with_fallback( $primary_provider, $direct_key, $model, $system, $prompt, $budget_sec = 25, $max_tokens = 900 ) {
+        $primary_key = self::resolve_api_key( $direct_key, $primary_provider );
+        if ( false !== strpos( $primary_key, '*' ) ) {
+            return new WP_Error( 'uask_masked_key', __( 'Saved API key contains "*" characters. Please complete it in Universal Kit -> AI & Detector APIs.', 'universal-adsense-kit' ) );
+        }
+        // Single shared wall-clock deadline across primary + fallbacks prevents 100s PHP max_execution_time hangs.
+        $deadline  = microtime( true ) + max( 8, (int) $budget_sec );
+        $last_err  = null;
+        if ( '' !== $primary_key ) {
+            $rem = max( 4, min( 16, (int) floor( $deadline - microtime( true ) ) ) );
+            $res = self::dispatch_completion( $primary_provider, $primary_key, $model, $system, $prompt, $rem, $max_tokens );
+            if ( ! is_wp_error( $res ) ) {
+                return $res;
+            }
+            $last_err = $res;
+        }
+
+        // Fail over only when user did not pass a one-off explicit inline key override and auto_fallback is active.
+        $saved = function_exists( 'get_option' ) ? get_option( 'uask_api_settings', array() ) : array();
+        $allow_fb = empty( $direct_key ) && ( ! isset( $saved['auto_fallback'] ) || ! empty( $saved['auto_fallback'] ) );
+        if ( $allow_fb ) {
+            foreach ( array( 'cerebras', 'openrouter', 'groq', 'gemini' ) as $fb_prov ) {
+                if ( $fb_prov === $primary_provider ) {
+                    continue;
+                }
+                $rem = (int) floor( $deadline - microtime( true ) );
+                if ( $rem < 5 ) {
+                    break;
+                }
+                $fb_key = self::resolve_api_key( '', $fb_prov );
+                if ( '' === $fb_key || false !== strpos( $fb_key, '*' ) ) {
+                    continue;
+                }
+                $fb_res = self::dispatch_completion( $fb_prov, $fb_key, '', $system, $prompt, min( 15, $rem ), $max_tokens );
+                if ( ! is_wp_error( $fb_res ) ) {
+                    return $fb_res;
+                }
+                $last_err = $fb_res;
+            }
+        }
+
+        return $last_err ?: new WP_Error( 'uask_no_key', __( 'No working API key available. Add your free key in Universal Kit -> AI & Detector APIs.', 'universal-adsense-kit' ) );
+    }
+
+    /**
+     * Parse clean non-empty lines (stripping bullet/number prefixes) from user textarea input.
+     *
+     * @param string $raw      Raw textarea value.
+     * @param int    $min_len  Minimum cleaned length per line.
+     * @return array
+     */
+    public static function parse_clean_lines( $raw, $min_len = 3 ) {
+        $lines = preg_split( '/\r?\n+/', str_replace( array( "\r\n", "\r" ), "\n", (string) $raw ) );
+        $out   = array();
+        foreach ( (array) $lines as $line ) {
+            $clean = trim( (string) preg_replace( '/^(?:\d+[.)]\s*|[-*•]+\s*)/u', '', trim( (string) $line ) ) );
+            if ( strlen( $clean ) >= (int) $min_len ) {
+                $out[] = sanitize_text_field( $clean );
+            }
+        }
+        return array_values( array_unique( $out ) );
+    }
+
+    /**
+     * Detect remaining [VERIFY: ...] or [ADD YOUR OWN: ...] editor placeholders.
+     *
+     * @param string $content Article HTML or plain text.
+     * @return array
+     */
+    public static function find_editor_placeholders( $content ) {
+        $text        = html_entity_decode( wp_strip_all_tags( (string) $content ), ENT_QUOTES, 'UTF-8' );
+        $verify      = array();
+        $add_your    = array();
+        if ( preg_match_all( '/\[VERIFY\b[^\]]*\]/i', $text, $m1 ) ) {
+            $verify = $m1[0];
+        }
+        if ( preg_match_all( '/\[ADD YOUR OWN\b[^\]]*\]/i', $text, $m2 ) ) {
+            $add_your = $m2[0];
+        }
+        $all = array_values( array_unique( array_merge( $verify, $add_your ) ) );
+        return array(
+            'verify_count'       => count( $verify ),
+            'add_your_own_count' => count( $add_your ),
+            'total'              => count( $verify ) + count( $add_your ),
+            'matches'            => array_slice( $all, 0, 20 ),
+        );
+    }
+
+    /**
+     * Generate one human-editor-first article draft chunk (A-E prompts).
+     *
+     * Supports steps: 'intro_outline', 'section', 'faq_close', 'pre_publish_check'.
+     *
+     * @param array $args Step + prompt + API parameters.
+     * @return array|WP_Error
+     */
+    public static function write_article_chunk( $args ) {
+        $step       = sanitize_key( $args['step'] ?? 'intro_outline' );
+        $raw_facts  = sanitize_textarea_field( (string) ( $args['owner_facts'] ?? $args['notes'] ?? '' ) );
+        $facts_list = self::parse_clean_lines( $raw_facts, 3 );
+        if ( count( $facts_list ) < 3 && in_array( $step, array( 'intro_outline', 'section', 'faq_close' ), true ) ) {
+            return new WP_Error(
+                'uask_need_owner_facts',
+                __( 'Minimum 3 real Owner Facts are required (one per line: actual measurements, prices checked, tool versions, firsthand results, or local details) before generating.', 'universal-adsense-kit' )
+            );
+        }
+
+        $real_questions = sanitize_textarea_field( (string) ( $args['real_questions'] ?? '' ) );
+        $questions_list = self::parse_clean_lines( $real_questions, 5 );
+        if ( 'faq_close' === $step && empty( $questions_list ) ) {
+            return array(
+                'html'    => '',
+                'skipped' => true,
+                'message' => __( 'No owner-supplied real questions provided — FAQ step skipped cleanly without inventing FAQs.', 'universal-adsense-kit' ),
+            );
+        }
+
+        $provider = sanitize_key( $args['provider'] ?? self::get_default_provider() );
+        $raw_key  = (string) ( $args['api_key'] ?? '' );
+        $api_key  = self::resolve_api_key( $raw_key, $provider );
+        $model    = sanitize_text_field( (string) ( $args['model'] ?? self::get_default_model() ) );
+        if ( false !== strpos( $api_key, '*' ) ) {
+            return new WP_Error( 'uask_masked_key', __( 'API key contains placeholder "*" characters. Please save the complete key in Universal Kit -> AI & Detector APIs.', 'universal-adsense-kit' ) );
+        }
+
+        $title     = sanitize_text_field( (string) ( $args['title'] ?? '' ) );
+        $focus_kw  = sanitize_text_field( (string) ( $args['focus_keyword'] ?? '' ) );
+        $sec_kws   = sanitize_text_field( (string) ( $args['secondary_keywords'] ?? '' ) );
+        $category  = sanitize_text_field( (string) ( $args['category'] ?? '' ) );
+        $ext_urls  = sanitize_textarea_field( (string) ( $args['external_links'] ?? '' ) );
+        $int_links = is_array( $args['internal_links'] ?? null ) ? $args['internal_links'] : array();
+        $site_name = sanitize_text_field( (string) ( $args['site_name'] ?? get_bloginfo( 'name' ) ) );
+        $niche     = sanitize_text_field( (string) ( $args['niche_label'] ?? '' ) );
+        $audience  = sanitize_text_field( (string) ( $args['audience'] ?? 'everyday readers' ) );
+        $country   = sanitize_text_field( (string) ( $args['country'] ?? 'global readers' ) );
+        $lang_c    = sanitize_key( $args['language'] ?? 'en' );
+        $langs     = class_exists( 'UASK_Languages' ) ? UASK_Languages::get_supported_languages() : array();
+        $lang_nm   = $langs[ $lang_c ]['ai_name'] ?? 'English';
+        $sec_count = max( 3, min( 8, absint( $args['sections_count'] ?? 4 ) ) );
+
+        $owner_facts_block = ! empty( $facts_list )
+            ? '- ' . implode( "\n- ", $facts_list )
+            : '(None provided — flag every specific price, number, date, or local rule with [VERIFY: what is needed])';
+
+        // Prompt A: Strict editorial draft system prompt sent on writing calls.
+        $system = "You are a careful editorial writer drafting an article for {$site_name}, a {$niche} site for {$audience} in {$country}. Write in {$lang_nm}. You are producing a DRAFT for a human editor who will add first-hand experience before publishing.\n\n"
+            . "RULES\n"
+            . "1. Ground every factual claim in OWNER FACTS (below) or in widely established general knowledge. If a claim needs a specific price, number, date, law, or local rule that is NOT in OWNER FACTS, do not guess. Write [VERIFY: what is needed] instead.\n"
+            . "2. Never write first-person experience (\"I tested\", \"in my experience\", \"we visited\"). Never invent anecdotes, customers, quotes, studies, statistics or credentials. Where first-hand detail would strengthen a section, insert exactly one placeholder: [ADD YOUR OWN: the specific photo, price paid, result or example].\n"
+            . "3. Answer first: each section opens with the direct answer in 1-2 sentences, then explains.\n"
+            . "4. Be specific: concrete steps, criteria, trade-offs, costs, common mistakes, who each option suits. Cut anything any site could say. No filler, no hype.\n"
+            . "5. Natural plain language. Avoid stock phrases (delve, tapestry, seamless, unlock, game-changer, cutting-edge, in today's fast-paced world, in conclusion).\n"
+            . "6. HTML only: <h2>, <h3>, <p>, <ul>, <ol>, <li>, <strong>. Use <table> only to compare 3+ items on 2+ attributes. Never <h1>.\n"
+            . "7. Use only URLs supplied in the prompt, with natural anchor text. Never invent URLs.\n"
+            . "8. Never mention AI, prompts or these rules.\n\n"
+            . "OWNER FACTS (true, use them, add nothing beyond them):\n"
+            . $owner_facts_block;
+
+        if ( 'intro_outline' === $step ) {
+            $max_tok = ( 'groq' === $provider ) ? 1000 : 1250;
+            $sec_ln  = '' !== $sec_kws ? " | Related terms: {$sec_kws}" : '';
+            $prompt  = "Title: {$title} | Category: {$category} | Primary keyword: {$focus_kw}{$sec_ln}\n"
+                . "First classify the title's search intent as one of: how-to, comparison, troubleshooting, cost/price, checklist, explainer. Build the outline for THAT intent (not a generic template):\n"
+                . "- how-to: prerequisites & tools -> numbered steps -> verification & common mistakes\n"
+                . "- comparison: decision criteria -> side-by-side table (only if 3+ options on 2+ attributes) -> best option by scenario & trade-offs\n"
+                . "- troubleshooting: quick safety triage -> diagnostic causes in order -> verified fixes & prevention\n"
+                . "- cost/price: realistic ranges & cost drivers -> hidden fees & quote checks -> when to pay more vs save\n"
+                . "- checklist: prep & timing -> prioritized actionable checklist -> mandatory vs optional trade-offs\n"
+                . "- explainer: core mechanism plainly explained -> real constraints & misconceptions -> practical next decision\n\n"
+                . "Return ONLY these tagged blocks:\n"
+                . "[[INTENT]]one of: how-to | comparison | troubleshooting | cost/price | checklist | explainer[[/INTENT]]\n"
+                . "[[SEO_TITLE]]Clean search title 50-60 chars matching keyword naturally[[/SEO_TITLE]]\n"
+                . "[[EXCERPT]]Meta description strictly 135-155 chars summarizing real reader value[[/EXCERPT]]\n"
+                . "[[IMAGE_ALT]]Descriptive 8-14 word Featured Image ALT text matching topic + keyword[[/IMAGE_ALT]]\n"
+                . "[[INTRO_HTML]]40-60 word <p> direct answer answering the core query cleanly, plus one 1-2 sentence <p> who this guide is for and what decision it helps make (NO <h1>, NO fluff)[[/INTRO_HTML]]\n"
+                . "[[OUTLINE]]Exactly {$sec_count} concrete <h2> headings tailored to that intent, one per line, no <h2> tags[[/OUTLINE]]\n"
+                . "[[IMAGE_SLOTS]]3-5 lines formatted as: after section N | what photo/screenshot | alt text[[/IMAGE_SLOTS]]\n"
+                . "[[NEEDS_FROM_EDITOR]]Bullet list of exact first-hand photos, prices, dates, local rules, or test results the human editor must fill in before publishing[[/NEEDS_FROM_EDITOR]]";
+
+            $raw = self::dispatch_with_fallback( $provider, $raw_key, $model, $system, $prompt, 28, $max_tok );
+            if ( is_wp_error( $raw ) ) {
+                return $raw;
+            }
+            $clean       = self::strip_thinking_and_fences( $raw );
+            $allowed_int = array( 'how-to', 'comparison', 'troubleshooting', 'cost/price', 'checklist', 'explainer' );
+            $raw_intent  = strtolower( trim( self::extract_tag( $clean, 'INTENT' ) ) );
+            $intent      = 'explainer';
+            foreach ( $allowed_int as $cand ) {
+                if ( false !== strpos( $raw_intent, $cand ) ) {
+                    $intent = $cand;
+                    break;
+                }
+            }
+            $seo_title = self::extract_tag( $clean, 'SEO_TITLE' );
+            $excerpt   = self::extract_tag( $clean, 'EXCERPT' ) ?: self::extract_tag( $clean, 'META_DESCRIPTION' );
+            $img_alt   = self::extract_tag( $clean, 'IMAGE_ALT' );
+            $intro     = self::extract_tag( $clean, 'INTRO_HTML' );
+            if ( '' === $excerpt && '' !== $intro ) {
+                $excerpt = wp_trim_words( wp_strip_all_tags( $intro ), 22, '...' );
+            }
+            $titles    = self::parse_clean_lines( self::extract_tag( $clean, 'OUTLINE' ), 4 );
+            if ( empty( $titles ) ) {
+                $titles = array( 'Prerequisites & Key Criteria', 'Step-by-Step Options & Trade-Offs', 'Cost Factors & Edge Cases', 'Common Mistakes & Quick Verification' );
+            }
+            $image_slots = self::parse_clean_lines( self::extract_tag( $clean, 'IMAGE_SLOTS' ), 6 );
+            $needs_raw   = self::extract_tag( $clean, 'NEEDS_FROM_EDITOR' );
+            $needs_lines = self::parse_clean_lines( $needs_raw, 4 );
+
+            return array(
+                'intent'            => $intent,
+                'seo_title'         => sanitize_text_field( $seo_title ),
+                'excerpt'           => sanitize_text_field( $excerpt ),
+                'image_alt'         => sanitize_text_field( $img_alt ),
+                'html'              => preg_replace( '#</?h1[^>]*>#i', '', wp_kses_post( $intro ) ),
+                'sections'          => array_slice( $titles, 0, $sec_count ),
+                'image_slots'       => array_slice( $image_slots, 0, 5 ),
+                'needs_from_editor' => ! empty( $needs_lines ) ? implode( "\n", $needs_lines ) : sanitize_textarea_field( $needs_raw ),
+            );
+        }
+
+        if ( 'section' === $step ) {
+            $sec_title = sanitize_text_field( (string) ( $args['section_title'] ?? 'Practical Walkthrough' ) );
+            $sec_idx   = max( 1, absint( $args['section_index'] ?? 1 ) );
+            $intent    = sanitize_text_field( (string) ( $args['intent'] ?? 'explainer' ) );
+
+            $raw_outline = $args['outline'] ?? array();
+            if ( is_array( $raw_outline ) ) {
+                $outline_lines = array();
+                foreach ( $raw_outline as $oi => $ot ) {
+                    $outline_lines[] = ( $oi + 1 ) . '. ' . sanitize_text_field( (string) $ot );
+                }
+                $outline_text = implode( "\n", $outline_lines );
+            } else {
+                $outline_text = sanitize_textarea_field( (string) $raw_outline );
+            }
+
+            $raw_prev = $args['previous_summaries'] ?? array();
+            if ( is_array( $raw_prev ) ) {
+                $prev_clean = array();
+                foreach ( $raw_prev as $ps ) {
+                    $t = sanitize_text_field( (string) $ps );
+                    if ( '' !== $t ) {
+                        $prev_clean[] = '- ' . $t;
+                    }
+                }
+                $prev_text = ! empty( $prev_clean ) ? implode( "\n", $prev_clean ) : '(This is the first body section after the intro)';
+            } else {
+                $prev_text = '' !== trim( (string) $raw_prev ) ? sanitize_textarea_field( (string) $raw_prev ) : '(This is the first body section after the intro)';
+            }
+
+            // Up to 6 internal link candidates supplied so model chooses 0-2 truly relevant ones (or 0).
+            $int_block = '';
+            if ( ! empty( $int_links ) ) {
+                $pool      = array_slice( $int_links, 0, 6 );
+                $int_lines = array();
+                foreach ( $pool as $il ) {
+                    if ( ! empty( $il['url'] ) && ! empty( $il['title'] ) ) {
+                        $int_lines[] = '  * ' . sanitize_text_field( $il['title'] ) . ' => ' . esc_url_raw( $il['url'] );
+                    }
+                }
+                if ( ! empty( $int_lines ) ) {
+                    $int_block = "\n- Internal Links available (choose 0-2 that genuinely fit this section with natural anchor text; 0 is completely fine if none fit):\n" . implode( "\n", $int_lines );
+                }
+            }
+
+            $ext_block = '';
+            if ( '' !== trim( $ext_urls ) ) {
+                $ext_block = "\n- Owner-supplied External Sources (use ONLY if directly relevant using <a href=\"URL\" target=\"_blank\" rel=\"noopener noreferrer\">source name</a>; never invent URLs):\n" . $ext_urls;
+            }
+
+            $max_tok = ( 'groq' === $provider ) ? 860 : 980;
+            $prompt  = "Article Title: {$title} | Category: {$category} | Intent: {$intent} | Primary keyword: {$focus_kw}\n"
+                . "Full Outline:\n{$outline_text}\n\n"
+                . "Already Covered in Earlier Sections (DO NOT repeat these points):\n{$prev_text}\n\n"
+                . "Now write ONLY section #{$sec_idx}: <h2>{$sec_title}</h2> (250-350 words).\n"
+                . "- Start immediately with <h2>{$sec_title}</h2> followed by a direct 1-2 sentence answer <p>, then concrete steps, criteria, trade-offs, costs/parameters (use [VERIFY: what is needed] if unknown), or common mistakes.\n"
+                . "- Insert at most ONE [ADD YOUR OWN: ...] placeholder if first-hand photo/price/result helps.\n"
+                . "- Use <table> ONLY if comparing 3+ items on 2+ attributes.{$int_block}{$ext_block}\n\n"
+                . "Return ONLY:\n"
+                . "[[SECTION_HTML]]<h2>{$sec_title}</h2>...[[/SECTION_HTML]]\n"
+                . "[[SECTION_SUMMARY]]One factual line (max 25 words) summarizing this section's main takeaway so later sections do not repeat it.[[/SECTION_SUMMARY]]";
+
+            $raw = self::dispatch_with_fallback( $provider, $raw_key, $model, $system, $prompt, 26, $max_tok );
+            if ( is_wp_error( $raw ) ) {
+                return $raw;
+            }
+            $clean = self::strip_thinking_and_fences( $raw );
+            $html  = self::extract_tag( $clean, 'SECTION_HTML' );
+            if ( '' === $html ) {
+                $html = trim( (string) preg_replace( '/\[\[SECTION_SUMMARY\]\].*?\[\[\/SECTION_SUMMARY\]\]/is', '', $clean ) );
+            }
+            $clean_html = preg_replace( '#</?h1[^>]*>#i', '', wp_kses_post( $html ) );
+            $summary    = sanitize_text_field( self::extract_tag( $clean, 'SECTION_SUMMARY' ) );
+            if ( '' === $summary ) {
+                $plain_sec = trim( (string) wp_strip_all_tags( preg_replace( '/<h2\b[^>]*>.*?<\/h2>/is', '', $clean_html, 1 ) ) );
+                $summary   = $sec_title . ': ' . wp_trim_words( $plain_sec, 18, '...' );
+            }
+            return array(
+                'html'    => $clean_html,
+                'summary' => $summary,
+            );
+        }
+
+        if ( 'faq_close' === $step ) {
+            $q_block = '';
+            foreach ( $questions_list as $qi => $qv ) {
+                $q_block .= ( $qi + 1 ) . '. ' . $qv . "\n";
+            }
+            $max_tok = ( 'groq' === $provider ) ? 780 : 880;
+            $prompt  = "Article Title: {$title} | Primary keyword: {$focus_kw}\n"
+                . "Write <h2>Frequently Asked Questions</h2> answering ONLY the owner-supplied real questions listed below (do NOT add extra questions, and do NOT write a conclusion or \"Final Takeaway\" section).\n"
+                . "Format each question strictly as:\n"
+                . "<h3>Exact Question?</h3>\n"
+                . "<p>Direct 40-55 word plain answer opening cleanly with the core fact (write [VERIFY: what is needed] for any unknown price, date, number, or local rule).</p>\n\n"
+                . "Owner Questions:\n{$q_block}\n"
+                . "Return ONLY:\n[[FAQ_HTML]]<h2>Frequently Asked Questions</h2>...[[/FAQ_HTML]]";
+
+            $raw = self::dispatch_with_fallback( $provider, $raw_key, $model, $system, $prompt, 25, $max_tok );
+            if ( is_wp_error( $raw ) ) {
+                return $raw;
+            }
+            $clean = self::strip_thinking_and_fences( $raw );
+            $html  = self::extract_tag( $clean, 'FAQ_HTML' );
+            if ( '' === $html ) {
+                $html = $clean;
+            }
+            return array(
+                'html'    => preg_replace( '#</?h1[^>]*>#i', '', wp_kses_post( $html ) ),
+                'skipped' => false,
+            );
+        }
+
+        // 'pre_publish_check' (Prompt E) — factual + repetition + fluff audit checklist only.
+        $draft = (string) ( $args['draft'] ?? '' );
+        if ( '' === trim( wp_strip_all_tags( $draft ) ) ) {
+            return new WP_Error( 'uask_empty_draft', __( 'Generate or paste draft HTML before running Pre-Publish Check.', 'universal-adsense-kit' ) );
+        }
+        $ph         = self::find_editor_placeholders( $draft );
+        $draft_text = html_entity_decode(
+            wp_strip_all_tags( str_replace( array( '</h2>', '</h3>', '</p>', '</li>', '</tr>' ), "\n", $draft ) ),
+            ENT_QUOTES,
+            'UTF-8'
+        );
+        if ( function_exists( 'mb_substr' ) ) {
+            $draft_text = mb_substr( trim( $draft_text ), 0, 10500 );
+        } else {
+            $draft_text = substr( trim( $draft_text ), 0, 10500 );
+        }
+
+        $chk_sys = "You are a strict editorial fact-checker reviewing an article DRAFT for {$site_name} ({$niche}, language: {$lang_nm}). "
+            . "Compare DRAFT strictly against OWNER FACTS. Never rewrite paragraphs — output ONLY the requested structured checklist.";
+        $max_tok = ( 'groq' === $provider ) ? 800 : 1000;
+        $prompt  = "OWNER FACTS (ground truth):\n{$owner_facts_block}\n\n"
+            . "Inspect the DRAFT below and return CHECKLIST ONLY inside [[CHECK_REPORT]]...[[/CHECK_REPORT]]:\n"
+            . "1. Placeholders Remaining: verify {$ph['verify_count']} [VERIFY] and {$ph['add_your_own_count']} [ADD YOUR OWN] placeholders needing editor action.\n"
+            . "2. Unbacked Specific Claims: list every price, number, percentage, date, study, quote, law, or local claim NOT backed by OWNER FACTS and NOT already marked [VERIFY: ...]. Write 'None found' if clean.\n"
+            . "3. Repeated Points Across Sections: list any point repeated between sections. Write 'None found' if clean.\n"
+            . "4. Vague Filler Sentences: quote any generic sentence any random site could say so editor can cut or make specific. Write 'None found' if clean.\n\n"
+            . "DRAFT:\n{$draft_text}\n\n"
+            . "Return ONLY:\n[[CHECK_REPORT]]...[[/CHECK_REPORT]]";
+
+        $raw = self::dispatch_with_fallback( $provider, $raw_key, $model, $chk_sys, $prompt, 25, $max_tok );
+        if ( is_wp_error( $raw ) ) {
+            return $raw;
+        }
+        $clean  = self::strip_thinking_and_fences( $raw );
+        $report = self::extract_tag( $clean, 'CHECK_REPORT' );
+        if ( '' === $report ) {
+            $report = $clean;
+        }
+
+        return array(
+            'report'             => sanitize_textarea_field( $report ),
+            'verify_count'       => $ph['verify_count'],
+            'add_your_own_count' => $ph['add_your_own_count'],
+            'placeholder_count'  => $ph['total'],
+            'placeholders'       => $ph['matches'],
+        );
+    }
+}

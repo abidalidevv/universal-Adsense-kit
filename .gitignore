@@ -1,0 +1,12 @@
+# Build archives & extracted staging copies (generate locally with `php build-zips.php`)
+dist.zip
+dist/*.zip
+dist/universal-adsense-kit/
+src/plugin/universal-adsense-kit/bundled/*.zip
+
+# Python / OS / temp noise
+__pycache__/
+*.pyc
+.DS_Store
+Thumbs.db
+*.log
