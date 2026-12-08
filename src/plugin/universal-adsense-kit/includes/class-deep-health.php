@@ -26,9 +26,7 @@ class UASK_Deep_Health {
      * Register as the last submenu under Universal Kit.
      */
     public static function register_submenu() {
-        $top_slug = class_exists( 'UASK_Setup_Wizard' )
-            ? 'universal-adsense-kit'
-            : ( class_exists( 'UASK_Readiness_Audit' ) ? 'uask-audit' : 'uask-settings' );
+        $top_slug = class_exists( 'UASK_Plugin' ) ? UASK_Plugin::get_parent_menu_slug() : 'universal-adsense-kit';
 
         add_submenu_page(
             $top_slug,
@@ -118,6 +116,12 @@ class UASK_Deep_Health {
      */
     private static function push_issue( &$state, $severity, $area, $title, $detail, $fix_url = '' ) {
         $key = md5( $area . '|' . $title );
+        if ( ! isset( $state['major_issues'] ) || ! is_array( $state['major_issues'] ) ) {
+            $state['major_issues'] = array();
+        }
+        if ( ! isset( $state['major_issues'][ $key ] ) && count( $state['major_issues'] ) >= 45 ) {
+            return;
+        }
         $state['major_issues'][ $key ] = array(
             'severity' => $severity,
             'area'     => $area,
@@ -175,7 +179,7 @@ class UASK_Deep_Health {
             $state['status_text']  = 'Auditing Google Bot Parity, /ads.txt & /llms.txt...';
             self::append_log( $state, "Phase 1/4 Core Audit: {$pass} PASS, {$adv} ADVISORY, {$fix} FIX (Score {$audit_score}%)." );
         } elseif ( 'bots' === $phase ) {
-            $parity = class_exists( 'UASK_Precheck_Crawler' ) ? UASK_Precheck_Crawler::probe_bot_parity_and_supply_chain( true ) : array();
+            $parity = class_exists( 'UASK_Precheck_Crawler' ) ? UASK_Precheck_Crawler::probe_bot_parity_and_supply_chain( false ) : array();
             $net    = class_exists( 'UASK_Precheck_Crawler' ) ? UASK_Precheck_Crawler::collect_extended_audit_checks() : array();
             $ttfb   = (int) ( $parity['ttfb_ms'] ?? 0 );
             $mp_ok  = ( ! empty( $parity['mediapartners_ok'] ) || ! empty( $parity['adsbot_ok'] ) );
@@ -221,12 +225,15 @@ class UASK_Deep_Health {
             $offset = (int) ( $state['offset'] ?? 0 );
             $batch  = 15;
             $items  = get_posts( array(
-                'post_type'      => array( 'post', 'page' ),
-                'post_status'    => 'publish',
-                'posts_per_page' => $batch,
-                'offset'         => $offset,
-                'orderby'        => 'ID',
-                'order'          => 'ASC',
+                'post_type'              => array( 'post', 'page' ),
+                'post_status'            => 'publish',
+                'posts_per_page'         => $batch,
+                'offset'                 => $offset,
+                'orderby'                => 'ID',
+                'order'                  => 'ASC',
+                'no_found_rows'          => true,
+                'update_post_meta_cache' => false,
+                'update_post_term_cache' => false,
             ) );
 
             $batch_flags = 0;

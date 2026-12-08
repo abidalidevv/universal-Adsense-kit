@@ -1010,6 +1010,13 @@ class UASK_AdSense_SEO {
         return (string) ob_get_clean();
     }
 
+    private static function settings_page_url( $extra_query = array() ) {
+        $base = class_exists( 'UASK_Plugin' )
+            ? admin_url( 'admin.php?page=uask-settings' )
+            : admin_url( 'options-general.php?page=uask-settings' );
+        return ! empty( $extra_query ) ? add_query_arg( $extra_query, $base ) : $base;
+    }
+
     /**
      * Save settings from SEO, Ads & Indexing admin screen.
      */
@@ -1094,14 +1101,11 @@ class UASK_AdSense_SEO {
         $idx_enabled = ! empty( $_POST['indexnow_enabled'] ) ? 1 : 0;
         update_option( 'uask_indexnow_enabled', $idx_enabled );
 
-        $base_url = class_exists( 'UASK_Plugin' )
-            ? admin_url( 'admin.php?page=uask-settings' )
-            : admin_url( 'options-general.php?page=uask-settings' );
-        $redir = add_query_arg( 'saved', '1', $base_url );
+        $args = array( 'saved' => '1' );
         if ( $pub_warn ) {
-            $redir = add_query_arg( 'pub_warn', '1', $redir );
+            $args['pub_warn'] = '1';
         }
-        wp_safe_redirect( $redir );
+        wp_safe_redirect( self::settings_page_url( $args ) );
         exit;
     }
 
@@ -1749,7 +1753,7 @@ class UASK_AdSense_SEO {
                 update_option( 'uask_404_log', $log, false );
             }
         }
-        wp_safe_redirect( add_query_arg( 'saved', '1', admin_url( 'admin.php?page=uask-settings' ) ) );
+        wp_safe_redirect( self::settings_page_url( array( 'saved' => '1' ) ) );
         exit;
     }
 
@@ -1759,7 +1763,7 @@ class UASK_AdSense_SEO {
         }
         check_admin_referer( 'uask_clear_404_log' );
         delete_option( 'uask_404_log' );
-        wp_safe_redirect( add_query_arg( 'saved', '1', admin_url( 'admin.php?page=uask-settings' ) ) );
+        wp_safe_redirect( self::settings_page_url( array( 'saved' => '1' ) ) );
         exit;
     }
 

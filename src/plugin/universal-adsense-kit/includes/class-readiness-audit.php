@@ -158,8 +158,9 @@ class UASK_Readiness_Audit {
         $dummy_links = array();
         $mixed_imgs  = array();
         $no_dim_imgs = array();
-        $pub_posts   = array();
-        $total_words = 0;
+        $pub_posts     = array();
+        $roman_flagged = array();
+        $total_words   = 0;
 
         foreach ( $all_pub as $item ) {
             $raw_html = (string) $item->post_content;
@@ -191,6 +192,9 @@ class UASK_Readiness_Audit {
                 $total_words += $wc;
                 if ( $wc < 400 ) {
                     $thin_posts[] = $item->post_title . " ({$wc}w)";
+                }
+                if ( preg_match_all( '/\b(kya|hai|hain|nahi|karna|kaise|aur|mein|apko|chahye|milega|krna|hoga)\b/i', strtolower( $plain ), $rm ) && count( $rm[0] ) >= 4 ) {
+                    $roman_flagged[] = $item->post_title;
                 }
                 if ( ! has_post_thumbnail( $item->ID ) ) {
                     $no_thumb[] = $item->post_title;
@@ -318,20 +322,9 @@ class UASK_Readiness_Audit {
             . ' | Uncropped Featured Images: ' . ( $uncrop_on ? 'Protected on any theme' : 'Off' );
         $checks[] = self::item( 'Technical & Crawl', 'Search Console, AIO /llms.txt & Uncropped Images', $aio_ok, $aio_msg, admin_url( 'admin.php?page=uask-settings' ), $aio_stat );
 
-        // 24. AdSense Supported Language & Roman Urdu Policy Guard.
-        $lang_code     = UASK_Languages::current_lang();
-        $roman_flagged = array();
-        foreach ( $all_pub as $item ) {
-            if ( 'post' !== $item->post_type ) {
-                continue;
-            }
-            $plain = strtolower( wp_strip_all_tags( strip_shortcodes( (string) $item->post_content ) ) );
-            preg_match_all( '/\b(kya|hai|hain|nahi|karna|kaise|aur|mein|apko|chahye|milega|krna|hoga)\b/i', $plain, $rm );
-            if ( ! empty( $rm[0] ) && count( $rm[0] ) >= 4 ) {
-                $roman_flagged[] = $item->post_title;
-            }
-        }
-        $lang_ok  = empty( $roman_flagged );
+        // 24. AdSense Supported Language & Roman Urdu Policy Guard (reuses single-pass $roman_flagged scan).
+        $lang_code = UASK_Languages::current_lang();
+        $lang_ok   = empty( $roman_flagged );
         $lang_msg = $lang_ok
             ? "Configured language ({$lang_code}) is officially supported by Google AdSense and no Roman Urdu patterns were detected."
             : 'WARNING: Possible Roman Urdu detected in: ' . implode( ', ', array_slice( $roman_flagged, 0, 4 ) ) . '. Google AdSense does NOT officially support Roman Urdu — use native Urdu script or English/Spanish/French/Italian/etc.';

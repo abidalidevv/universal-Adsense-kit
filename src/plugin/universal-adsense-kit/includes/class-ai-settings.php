@@ -49,8 +49,9 @@ class UASK_AI_Settings {
      * Add "AI & Detector APIs" submenu under Universal Kit.
      */
     public static function register_submenu() {
+        $parent = class_exists( 'UASK_Plugin' ) ? UASK_Plugin::get_parent_menu_slug() : 'universal-adsense-kit';
         add_submenu_page(
-            'universal-adsense-kit',
+            $parent,
             __( 'AI & Detector APIs', 'universal-adsense-kit' ),
             __( 'AI & Detector APIs', 'universal-adsense-kit' ),
             'manage_options',

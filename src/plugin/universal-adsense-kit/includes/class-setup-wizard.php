@@ -259,7 +259,7 @@ class UASK_Setup_Wizard {
             $provider = sanitize_key( wp_unslash( $_POST['ai_provider'] ?? ( $_POST['provider'] ?? 'groq' ) ) );
             $api_key  = class_exists( 'UASK_AI_Writer' ) ? UASK_AI_Writer::resolve_api_key( wp_unslash( $_POST['ai_key'] ?? '' ), $provider ) : trim( (string) wp_unslash( $_POST['ai_key'] ?? '' ) );
             if ( '' === $api_key ) {
-                wp_send_json_error( array( 'message' => __( 'Please paste your Groq, Gemini, or OpenAI API key first (or define UASK_GROQ_API_KEY in wp-config.php).', 'universal-adsense-kit' ) ) );
+                wp_send_json_error( array( 'message' => sprintf( __( 'Please paste or save your %s API key first under Universal Kit -> AI & Detector APIs (or define it in wp-config.php).', 'universal-adsense-kit' ), strtoupper( $provider ) ) ) );
             }
 
             $niches      = UASK_Niche_Blueprints::get_niches();

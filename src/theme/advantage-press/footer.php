@@ -12,12 +12,22 @@ $cats         = get_categories( array(
     'order'      => 'DESC',
 ) );
 
-$contact_pg   = get_page_by_path( 'contact-us' );
-$contact_url  = ( $contact_pg && 'publish' === $contact_pg->post_status ) ? get_permalink( $contact_pg->ID ) : home_url( '/' );
-$about_pg     = get_page_by_path( 'about-us' );
-$about_url    = ( $about_pg && 'publish' === $about_pg->post_status ) ? get_permalink( $about_pg->ID ) : home_url( '/' );
-$editorial_pg = get_page_by_path( 'editorial-policy' );
-$ed_url       = ( $editorial_pg && 'publish' === $editorial_pg->post_status ) ? get_permalink( $editorial_pg->ID ) : $about_url;
+$ftr_pages = get_posts( array(
+    'post_type'              => 'page',
+    'post_status'            => 'publish',
+    'post_name__in'          => array( 'contact-us', 'about-us', 'editorial-policy' ),
+    'posts_per_page'         => 3,
+    'no_found_rows'          => true,
+    'update_post_meta_cache' => false,
+    'update_post_term_cache' => false,
+) );
+$ftr_links = array();
+foreach ( (array) $ftr_pages as $fpg ) {
+    $ftr_links[ $fpg->post_name ] = get_permalink( $fpg->ID );
+}
+$contact_url = $ftr_links['contact-us'] ?? home_url( '/' );
+$about_url   = $ftr_links['about-us'] ?? home_url( '/' );
+$ed_url      = $ftr_links['editorial-policy'] ?? $about_url;
 
 $render_legal_ul = function ( $cls = 'ap-footer-menu' ) {
     if ( has_nav_menu( 'footer' ) ) {

@@ -188,6 +188,18 @@ final class UASK_Plugin {
     }
 
     /**
+     * Resolve current top-level plugin menu slug dynamically (survives Stage 1 Wizard deletion).
+     *
+     * @return string
+     */
+    public static function get_parent_menu_slug() {
+        if ( class_exists( 'UASK_Setup_Wizard' ) ) {
+            return 'universal-adsense-kit';
+        }
+        return class_exists( 'UASK_Readiness_Audit' ) ? 'uask-audit' : 'uask-settings';
+    }
+
+    /**
      * Register admin menus dynamically based on which setup/audit stages are still present.
      */
     public function register_admin_menus() {
@@ -198,16 +210,14 @@ final class UASK_Plugin {
 
         $has_wizard = class_exists( 'UASK_Setup_Wizard' );
         $has_audit  = class_exists( 'UASK_Readiness_Audit' );
+        $top_slug   = self::get_parent_menu_slug();
 
         if ( $has_wizard ) {
-            $top_slug = 'universal-adsense-kit';
-            $top_cb   = array( 'UASK_Setup_Wizard', 'render_page' );
+            $top_cb = array( 'UASK_Setup_Wizard', 'render_page' );
         } elseif ( $has_audit ) {
-            $top_slug = 'uask-audit';
-            $top_cb   = array( 'UASK_Readiness_Audit', 'render_page' );
+            $top_cb = array( 'UASK_Readiness_Audit', 'render_page' );
         } else {
-            $top_slug = 'uask-settings';
-            $top_cb   = array( 'UASK_AdSense_SEO', 'render_settings_page' );
+            $top_cb = array( 'UASK_AdSense_SEO', 'render_settings_page' );
         }
 
         add_menu_page(

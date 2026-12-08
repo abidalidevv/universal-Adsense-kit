@@ -25,8 +25,9 @@ class UASK_Article_Writer {
      * Register submenu page under Universal Kit.
      */
     public static function register_submenu() {
+        $parent = class_exists( 'UASK_Plugin' ) ? UASK_Plugin::get_parent_menu_slug() : 'universal-adsense-kit';
         add_submenu_page(
-            'universal-adsense-kit',
+            $parent,
             __( 'AI Article Writer', 'universal-adsense-kit' ),
             __( 'AI Article Writer', 'universal-adsense-kit' ),
             'manage_options',

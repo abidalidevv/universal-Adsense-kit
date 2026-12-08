@@ -104,7 +104,7 @@ class UASK_AI_Writer {
         $model    = sanitize_text_field( (string) ( $args['model'] ?? '' ) );
 
         if ( '' === $api_key ) {
-            return new WP_Error( 'uask_no_key', __( 'Please enter an API key first (or define UASK_GROQ_API_KEY in wp-config.php).', 'universal-adsense-kit' ) );
+            return new WP_Error( 'uask_no_key', sprintf( __( 'Please enter or save your %s API key first under Universal Kit -> AI & Detector APIs (or define it in wp-config.php).', 'universal-adsense-kit' ), strtoupper( $provider ) ) );
         }
 
         $site      = sanitize_text_field( $args['site_name'] ?? get_bloginfo( 'name' ) );

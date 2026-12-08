@@ -32,8 +32,9 @@ class UASK_Content_Ops {
      * Register Stage 2 Content Ops & Stagger screen under Universal Kit.
      */
     public static function register_submenu() {
+        $parent = class_exists( 'UASK_Plugin' ) ? UASK_Plugin::get_parent_menu_slug() : 'universal-adsense-kit';
         add_submenu_page(
-            'universal-adsense-kit',
+            $parent,
             __( 'Content Ops, Stagger & Merge', 'universal-adsense-kit' ),
             __( 'Content Ops & Stagger', 'universal-adsense-kit' ),
             'manage_options',
@@ -355,8 +356,8 @@ class UASK_Content_Ops {
         }
         $tier      = self::evaluate_niche_risk_tier( $niche_key, (string) ( $profile['sub_angle'] ?? '' ) );
         $velocity  = self::detect_velocity_spike();
-        $drafts    = get_posts( array( 'post_type' => 'post', 'post_status' => 'draft', 'numberposts' => 40 ) );
-        $published = get_posts( array( 'post_type' => 'post', 'post_status' => 'publish', 'numberposts' => 80 ) );
+        $drafts    = get_posts( array( 'post_type' => 'post', 'post_status' => 'draft', 'numberposts' => 40, 'no_found_rows' => true, 'update_post_meta_cache' => false, 'update_post_term_cache' => false ) );
+        $published = get_posts( array( 'post_type' => 'post', 'post_status' => 'publish', 'numberposts' => 80, 'no_found_rows' => true, 'update_post_meta_cache' => false, 'update_post_term_cache' => false ) );
         $thin_list = array();
         foreach ( $published as $pp ) {
             $wc = str_word_count( wp_strip_all_tags( strip_shortcodes( (string) $pp->post_content ) ) );
