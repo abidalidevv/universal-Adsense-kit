@@ -617,3 +617,15 @@ Is discussion record ka deliverable yeh file aur [roadmap.md](roadmap.md) hain. 
 **Delivery ka nateeja** — Is record mein 35 discussion topics, original 15 points ki mapping, 60 adaptive questions, 22 audit findings aur 10 cleanup risks hain. Roadmap mein 14 planning rows, file references, test examples, release checks, six-person procedure aur restart instructions hain. Implementation pending hai. Kisi API key ko use nahi kiya. Existing project source, theme, distribution aur backups ke contents unchanged verify hue.
 
 **Agla kaam** — P0 mein v2.3.0 backup verify karna, phir P1 mein isolated WordPress par safe cleanup. Multilingual repair ke liye separate ML work unit rakha hai. Agar owner pehle ML choose kare to P0 ke baad isi se start kar sakte hain. Antigravity se migration ki koi zaroorat nahi. Is folder aur dono documents se Codex development continue kar sakta hai.
+
+### Interruption ke baad dobara verification
+
+**Aapka sawal** — Pichla task beech mein stop hua tha. Kya koi point miss hua? GitHub ka link dena hai ya version control isi folder mein ho sakta hai? Kitne phases hain?
+
+**Jawab** — Dono original MD files ke full SHA-256 pehle record kiye gaye values se match hue. 35 sections, Q01–Q60, A01–A22 aur C01–C10 present the. Design, fast local fonts, native categories aur RTL, in-post media, optional watermark, useful graphs, 6 independent operators aur safe deletion ki requests mil gayin. Yeh detailed record hai. Har chat message ka lafz-ba-lafz transcript ya private API values ismein shamil nahi hain.
+
+**Jo cheez pending thi** — Current working source aur installer v2.3.0 hain. Local main branch ka latest commit `426cc52` abhi v2.2.0 dikhata hai. GitHub origin pehle se configured hai. Koi naya link, personal token, login ya push is local checkpoint ke liye required nahi. Live remote ka status verify nahi kiya gaya.
+
+**Local decision** — Versioned ZIP installer ke liye hai. Offline Git bundle source, tests, review reports aur dono planning documents ke liye hai. Usmein plan update se pehle aur baad ki copies milengi. Main branch aur pehle se maujood edits intact rahenge. Restore hamesha ek nayi directory mein karein. Site ka live database, uploads aur contact messages in dono artifacts mein nahi hain.
+
+**Phase count** — 12 planned units mein P0 preparation aur 11 implementation units hain. ML ko separate gina hai. P11 optional aur F future mila kar roadmap mein 14 rows hain. P0 ka installer aur local source checkpoint step complete hai. Isolated WordPress baseline, restore rehearsal aur code fixes abhi baqi hain. Current progress aur recovery instructions [roadmap.md](roadmap.md) mein dekhein.

@@ -22,11 +22,24 @@
 
 ### Status aur target order
 
+**Kitna kaam hai?** 14 planning rows ka matlab 14 compulsory releases nahi. P0 preparation hai. Uske baad 11 implementation units hain, phir optional aur deferred work.
+
+| Group | IDs | Count |
+|---|---|---:|
+| Preparation | P0 | 1 |
+| Cleanup, accurate audit and language repair | P1, P2, ML | 3 |
+| Per-post quality, niche profiles, trust and design | P3, P4, P5, P6 | 4 |
+| AI, links and media, readiness, ongoing publishing | P7, P8, P9, P10 | 4 |
+| Optional after pilot | P11 | 1 |
+| Deferred backlog | F | 1 |
+
+**Resume point** — P0 partial. Versioned installer and offline source checkpoint are preserved. Continue with disposable WordPress baseline and restore testing before P1. No plugin feature release is marked complete by this planning update.
+
 Version numbers planning labels hain. P1 aur ML ko alag release candidates mein rakhein. ML ko v2.3.3 ka suggested patch label diya hai taake language bugs full design work ka wait na karein. Actual tag release ke waqt baseline se decide ho.
 
 | ID | Proposed target | Deliverable | Depends on | Current state |
 |---|---|---|---|---|
-| P0 | v2.3.0 baseline | Verified rollback copy, fixtures, baseline audit | Existing project | Read-only measurements recorded, backup still pending |
+| P0 | v2.3.0 baseline | Verified rollback copy, fixtures, baseline audit | Existing project | ZIP + local Git bundle saved. WordPress baseline and restore rehearsal pending |
 | P1 | v2.3.1 | Safe cleanup, failure recovery, publication after removal | P0 | Planned first |
 | P2 | v2.3.2 | Truthful audit, starter protection, useful hosting checks | P0, P1 | Planned |
 | ML | v2.3.3 | Fix localized categories and language direction | P0, retest P1 | Requested, defect reproduced |
@@ -88,11 +101,32 @@ Paths neeche project root ke relative hain. **P** means `src/plugin/universal-ad
 
 - [ ] Read [original handover](raw/CHATGPT-HANDOVER-BRIEF.md) and both update reports. Read actual target files and call sites. Older brief includes historical file names. Use current package inventory.
 - [ ] Inspect Git status and diff first. Existing worktree contains tracked modifications and untracked test/report files. Do not reset, overwrite, or fold unrelated work into the patch. Separate current working source from last Git commit.
-- [ ] Before source edits create **one ZIP-only backup** `dist/universal-adsense-kit-v2.3.0-backup.zip` from verified current distribution. If already present compare contents and preserve the existing copy. For future versions use the version being replaced. SHA-256 equality required.
-- [ ] Keep `universal-adsense-kit-v2-BACKUP.zip`, `universal-adsense-kit-v2.2.0-backup-2026-12-20.zip` and `universal-adsense-kit-v2.2.1-backup.zip` untouched. Git ignores ZIP files. A tag alone will not preserve them.
+- [x] Before source edits create **one ZIP-only backup** `dist/universal-adsense-kit-v2.3.0-backup.zip` from verified current distribution. If already present compare contents and preserve the existing copy. For future versions use the version being replaced. SHA-256 equality required.
+- [x] Keep `universal-adsense-kit-v2-BACKUP.zip`, `universal-adsense-kit-v2.2.0-backup-2026-12-20.zip` and `universal-adsense-kit-v2.2.1-backup.zip` untouched. Git ignores ZIP files. A tag alone will not preserve them.
 - [ ] Preserve source checkpoint, current theme ZIP hash, settings fixture and rollback notes separately. Review local Git changes by file. No remote push or public upload implicitly authorized.
 - [ ] Prepare disposable WordPress with synthetic data, blocked real provider calls and local mail capture. Only an isolated install can execute destructive cleanup tests. Do not use the owner's site, real inbox, publisher tags or ad clicks.
 - [ ] Record fresh/upgrade state for all 6 wizard steps, 9 admin areas, theme and current release tests. Capture desktop and mobile screenshots as private evidence.
+
+### Local version control and recovery
+
+The checkout already has a GitHub origin. No GitHub link, password, token or remote write is needed for local history. Last observed local main commit `426cc52` is v2.2.0. The working package is v2.3.0. Existing unstaged work remains the owner's working tree. No remote status is implied.
+
+| Local path | What it recovers |
+|---|---|
+| `dist/universal-adsense-kit-v2.3.0-backup.zip` | Exact installable plugin and bundled theme. 365,575 bytes. SHA-256 equals the v2.3.0 distribution hash in section 2. |
+| `raw/versions/uask-v2.3.0.bundle` | Standalone local Git history of the working source, tests, the two update reports, original handover brief and both Markdown files. The tag `uask-v2.3.0` preserves the pre-recheck plan. The tag `plan-verified` contains the revised plan. |
+| Existing project Git history | Remains separate and unchanged. The local bundle is a private recovery copy, not a replacement for existing history. |
+
+**Verify or recover from the project root in PowerShell.** Choose a fresh target. Never clone over the working project. The offline clone reads only the local bundle. Generated ZIPs stay separate. Original source does not contain a live site's database, media, configuration or inbox.
+
+```powershell
+git bundle verify .\raw\versions\uask-v2.3.0.bundle
+git bundle list-heads .\raw\versions\uask-v2.3.0.bundle
+git -c core.autocrlf=false clone .\raw\versions\uask-v2.3.0.bundle .\raw\versions\restore-v2.3.0
+git -C .\raw\versions\restore-v2.3.0 log --oneline --decorate -2
+```
+
+On future phases, record baseline ZIP hash, changed paths, new checkpoint/tag, actual tests and next actions. Preserve the previous bundle. If continuing offline history, clone the last bundle privately, transfer reviewed changes, inspect any deletions, commit the next phase there, then export a new versioned bundle and test it in a separate folder. Keep the existing GitHub repository untouched unless owner explicitly requests synchronization. Never push a private archive or raw brief automatically. A second copy on another disk protects against losing the development PC.
 
 **Done when** a second disposable installation can be reconstructed from baseline source, archived ZIP and its own fixture DB/files, hashes match and old backups remain unchanged. Recheck credentials exclusion before sharing any fixture.
 
@@ -379,6 +413,6 @@ Get-FileHash -Algorithm SHA256 -LiteralPath 'src\plugin\universal-adsense-kit\bu
 
 ### Next session
 
-Owner confirmed that this turn is for two MD files and the detailed plan. Code starts in the next phase. Begin with P0 and P1 unless owner selects ML first. Read the most recent owner instruction before touching any source. Do not assume a backup exists until verified. Keep each release independently reversible. If switching between Codex and Antigravity, use the same reviewed source checkpoint and have only one tool edit a given release at a time.
+Owner confirmed documentation first and local version control. The interruption recheck preserved both plans. Next finish the open P0 items, then implement P1 unless the owner selects ML first. Read the most recent owner instruction before touching any source. Do not assume a backup exists until verified. Keep each release independently reversible. If switching between Codex and Antigravity, use the same reviewed source checkpoint and have only one tool edit a given release at a time.
 
 **Phase log template** — Phase ID · scope · starting ZIP hash · backup path/hash · baseline Git state · approved decisions · changed files/symbols · tests and failing cases · MU size · artifacts · remaining live verification · rollback instructions · next phase.
