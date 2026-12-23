@@ -3,7 +3,7 @@ if ( ! defined( 'ABSPATH' ) ) {
     exit;
 }
 
-define( 'AP_THEME_VERSION', '2.3.0' );
+define( 'AP_THEME_VERSION', '2.3.1' );
 
 require_once get_template_directory() . '/inc/design-engine.php';
 require_once get_template_directory() . '/inc/performance.php';

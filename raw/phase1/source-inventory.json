@@ -1,0 +1,755 @@
+[
+  {
+    "file": "src/plugin/universal-adsense-kit/assets/admin.css",
+    "lines": 2016,
+    "sha256": "543b9a06a4af727e9e7b895551c883826d90becd189f797733dd391ba861545b",
+    "signals": {
+      "runtime": 320,
+      "rules": 616,
+      "cleanup": 10
+    }
+  },
+  {
+    "file": "src/plugin/universal-adsense-kit/assets/admin.js",
+    "lines": 2307,
+    "sha256": "400f39af6975c99800d1b3ea6bb51bac634d921dea72f005a3b068f947fe319c",
+    "signals": {
+      "rules": 1022,
+      "client": 96,
+      "runtime": 204,
+      "declaration": 69,
+      "cleanup": 26,
+      "request": 5
+    }
+  },
+  {
+    "file": "src/plugin/universal-adsense-kit/assets/ai-scanner.js",
+    "lines": 692,
+    "sha256": "b33f6117a6ab4344d2bdf927d751c21a118c9dda295314b5ea9a4d70b80dcd8b",
+    "signals": {
+      "rules": 280,
+      "client": 16,
+      "runtime": 41,
+      "declaration": 12,
+      "cleanup": 3,
+      "request": 3
+    }
+  },
+  {
+    "file": "src/plugin/universal-adsense-kit/assets/article-writer.js",
+    "lines": 656,
+    "sha256": "71e00edf24cda3e0feeab5f968694cb49db7ebabe94ab4b587831f2a5f2976ad",
+    "signals": {
+      "rules": 245,
+      "client": 21,
+      "runtime": 48,
+      "declaration": 19,
+      "request": 2,
+      "cleanup": 41
+    }
+  },
+  {
+    "file": "src/plugin/universal-adsense-kit/assets/editor-check.js",
+    "lines": 48,
+    "sha256": "efe11f68dd9eb4acf7007cefedef689845ae9bb5945d1574226610536362b40d",
+    "signals": {
+      "rules": 19,
+      "declaration": 1,
+      "runtime": 4,
+      "client": 1
+    }
+  },
+  {
+    "file": "src/plugin/universal-adsense-kit/includes/class-adsense-seo.php",
+    "lines": 2222,
+    "sha256": "0f3726bba7df9cbe4f3b082aa2c2072b0c770d3cce1997c30bfe3f852496ff3a",
+    "signals": {
+      "rules": 705,
+      "cleanup": 29,
+      "declaration": 59,
+      "runtime": 204,
+      "hook": 29,
+      "read": 47,
+      "access": 26,
+      "request": 10,
+      "write": 23,
+      "file": 11,
+      "client": 1
+    }
+  },
+  {
+    "file": "src/plugin/universal-adsense-kit/includes/class-ai-scanner.php",
+    "lines": 431,
+    "sha256": "1ccc5f7958d291e05291ee263225b814daa7719a541d3cf0a738d9105ebdc5c1",
+    "signals": {
+      "rules": 73,
+      "runtime": 84,
+      "cleanup": 4,
+      "declaration": 8,
+      "hook": 5,
+      "access": 12,
+      "request": 8,
+      "write": 3,
+      "read": 2
+    }
+  },
+  {
+    "file": "src/plugin/universal-adsense-kit/includes/class-ai-settings.php",
+    "lines": 354,
+    "sha256": "c708ed388f51543470edf735d75564b86421ca17a4ec2a9c810e2d8d46d2cccd",
+    "signals": {
+      "rules": 82,
+      "runtime": 42,
+      "declaration": 9,
+      "hook": 3,
+      "access": 8,
+      "read": 2,
+      "write": 3,
+      "request": 5,
+      "client": 6,
+      "cleanup": 1
+    }
+  },
+  {
+    "file": "src/plugin/universal-adsense-kit/includes/class-ai-writer.php",
+    "lines": 1435,
+    "sha256": "51471781cfa3af16aa70dfe7cee0fe64e03fc3dc44a4d6006ff6c9caf4afc3c0",
+    "signals": {
+      "rules": 477,
+      "file": 1,
+      "declaration": 32,
+      "runtime": 69,
+      "read": 6,
+      "cleanup": 9,
+      "request": 9,
+      "write": 1
+    }
+  },
+  {
+    "file": "src/plugin/universal-adsense-kit/includes/class-article-writer.php",
+    "lines": 656,
+    "sha256": "5fb634d8dab397f93f3c7a9e5cb3bcbf61ede774b5af0d1b19b80062c63bdfc0",
+    "signals": {
+      "rules": 140,
+      "declaration": 11,
+      "runtime": 134,
+      "hook": 4,
+      "request": 5,
+      "access": 8,
+      "read": 8,
+      "cleanup": 17,
+      "write": 5
+    }
+  },
+  {
+    "file": "src/plugin/universal-adsense-kit/includes/class-autopilot.php",
+    "lines": 539,
+    "sha256": "6d7ecfe0055920518c01fc4e797866fae5def9530d32e66731ce31225e1608ba",
+    "signals": {
+      "rules": 152,
+      "declaration": 16,
+      "runtime": 43,
+      "hook": 2,
+      "access": 2,
+      "write": 1,
+      "read": 1
+    }
+  },
+  {
+    "file": "src/plugin/universal-adsense-kit/includes/class-branding-generator.php",
+    "lines": 341,
+    "sha256": "ea4644e6b0d665019199d7ad9f05297b90bc5dc5a1a7098d12461b86e9521b33",
+    "signals": {
+      "rules": 75,
+      "declaration": 11,
+      "runtime": 9,
+      "write": 6,
+      "read": 2
+    }
+  },
+  {
+    "file": "src/plugin/universal-adsense-kit/includes/class-cleanup.php",
+    "lines": 673,
+    "sha256": "670bcc038c89cd46bcd07ee2480f167fee9faae7d2dfaf3795d1b4e06c9de873",
+    "signals": {
+      "rules": 192,
+      "cleanup": 82,
+      "declaration": 24,
+      "runtime": 130,
+      "hook": 10,
+      "write": 36,
+      "access": 20,
+      "read": 12,
+      "request": 14,
+      "file": 13
+    }
+  },
+  {
+    "file": "src/plugin/universal-adsense-kit/includes/class-contact-form.php",
+    "lines": 338,
+    "sha256": "34591bdf5c5718f10f9befcc1cc6274cb72df9ffcd2ef2f2e31cfbbc3375ee12",
+    "signals": {
+      "rules": 70,
+      "declaration": 10,
+      "runtime": 74,
+      "cleanup": 14,
+      "hook": 3,
+      "read": 5,
+      "write": 9,
+      "access": 13,
+      "request": 4
+    }
+  },
+  {
+    "file": "src/plugin/universal-adsense-kit/includes/class-content-ops.php",
+    "lines": 1039,
+    "sha256": "74f02e0ade230cac1d27241d10f19d7ab156c9839b153ca7b92259f93763282e",
+    "signals": {
+      "rules": 301,
+      "runtime": 115,
+      "declaration": 24,
+      "hook": 8,
+      "access": 26,
+      "read": 24,
+      "request": 14,
+      "write": 12,
+      "cleanup": 17,
+      "client": 7
+    }
+  },
+  {
+    "file": "src/plugin/universal-adsense-kit/includes/class-deep-health.php",
+    "lines": 646,
+    "sha256": "de16d48f39261b1fc5928a8d46c6b538c0d937ed83ee778f1c7116187cd2d6ca",
+    "signals": {
+      "rules": 173,
+      "declaration": 19,
+      "runtime": 71,
+      "hook": 4,
+      "read": 9,
+      "cleanup": 12,
+      "write": 9,
+      "request": 10,
+      "access": 4,
+      "client": 2
+    }
+  },
+  {
+    "file": "src/plugin/universal-adsense-kit/includes/class-hybrid-starters.php",
+    "lines": 121,
+    "sha256": "9a5df414e26b5efb9f2d60567327671054308fa6288e9c81ee928ce4a45e973f",
+    "signals": {
+      "rules": 20,
+      "cleanup": 1,
+      "declaration": 5,
+      "runtime": 14,
+      "hook": 1,
+      "client": 3,
+      "access": 3,
+      "write": 2,
+      "request": 1
+    }
+  },
+  {
+    "file": "src/plugin/universal-adsense-kit/includes/class-indexing.php",
+    "lines": 208,
+    "sha256": "a8d0c1a62511d5cbad2de77584ff6094b053271fbc3cc53d60c9a2a6276559dd",
+    "signals": {
+      "rules": 60,
+      "cleanup": 7,
+      "declaration": 10,
+      "runtime": 12,
+      "hook": 6,
+      "read": 6,
+      "write": 3,
+      "request": 6,
+      "access": 3
+    }
+  },
+  {
+    "file": "src/plugin/universal-adsense-kit/includes/class-languages.php",
+    "lines": 1094,
+    "sha256": "4968be8e46a875e2d1910cfa5630a41841d2fc02b6b94af328ef79d220ce18ac",
+    "signals": {
+      "rules": 160,
+      "declaration": 15,
+      "runtime": 12,
+      "hook": 2,
+      "read": 1,
+      "cleanup": 33
+    }
+  },
+  {
+    "file": "src/plugin/universal-adsense-kit/includes/class-niche-blueprints.php",
+    "lines": 764,
+    "sha256": "aa00bf535ac1f4a630f5d6d29d89405d10c61e976e6d6d18c427052c258d93d6",
+    "signals": {
+      "rules": 34,
+      "declaration": 5,
+      "runtime": 12,
+      "cleanup": 14,
+      "read": 2
+    }
+  },
+  {
+    "file": "src/plugin/universal-adsense-kit/includes/class-post-quality-metabox.php",
+    "lines": 278,
+    "sha256": "0b92e659682f1e27d88a683496a056ad99f9e278d6e08e1402e2733a87268b2d",
+    "signals": {
+      "rules": 58,
+      "declaration": 9,
+      "runtime": 38,
+      "hook": 6,
+      "cleanup": 6,
+      "write": 10,
+      "read": 10,
+      "access": 3
+    }
+  },
+  {
+    "file": "src/plugin/universal-adsense-kit/includes/class-precheck-crawler.php",
+    "lines": 844,
+    "sha256": "54750b4b1f625f3b5560b5c7b1eb7e654404129d9b3738b94c3d7dc9b1006f39",
+    "signals": {
+      "rules": 260,
+      "cleanup": 21,
+      "declaration": 11,
+      "runtime": 57,
+      "hook": 3,
+      "read": 10,
+      "request": 27,
+      "file": 1,
+      "write": 8,
+      "access": 7,
+      "client": 3
+    }
+  },
+  {
+    "file": "src/plugin/universal-adsense-kit/includes/class-readiness-audit.php",
+    "lines": 744,
+    "sha256": "cada2f67b90734fa91cf9f134176b982a2985ea241055c84b0bf448e6f4e6539",
+    "signals": {
+      "rules": 187,
+      "declaration": 8,
+      "runtime": 59,
+      "read": 22,
+      "request": 24,
+      "cleanup": 16,
+      "write": 5,
+      "access": 1
+    }
+  },
+  {
+    "file": "src/plugin/universal-adsense-kit/includes/class-setup-wizard.php",
+    "lines": 2292,
+    "sha256": "fc7438fddce677bf08bddbec4613fb083a1945e3209560a1a55df9235d9a9cc9",
+    "signals": {
+      "rules": 333,
+      "declaration": 22,
+      "runtime": 453,
+      "hook": 5,
+      "access": 18,
+      "file": 4,
+      "read": 18,
+      "cleanup": 25,
+      "write": 31,
+      "request": 8
+    }
+  },
+  {
+    "file": "src/plugin/universal-adsense-kit/includes/class-similarity.php",
+    "lines": 302,
+    "sha256": "19b4b30734c52f5053aa72255dfd550b9493918d058921cddb3e324d90cee3cd",
+    "signals": {
+      "rules": 109,
+      "declaration": 14,
+      "runtime": 12,
+      "hook": 2,
+      "read": 5,
+      "request": 3,
+      "write": 1
+    }
+  },
+  {
+    "file": "src/plugin/universal-adsense-kit/includes/class-theme-installer.php",
+    "lines": 297,
+    "sha256": "50fca5a802050933d680f9072dcabbc6ae7d7ac3194559be90aa79cfa42b06ff",
+    "signals": {
+      "rules": 89,
+      "declaration": 13,
+      "runtime": 25,
+      "hook": 5,
+      "access": 15,
+      "request": 2,
+      "file": 6,
+      "read": 2,
+      "write": 1
+    }
+  },
+  {
+    "file": "src/plugin/universal-adsense-kit/includes/data-icons.php",
+    "lines": 162,
+    "sha256": "ddf7bcf0b307ac9fc33b6bd72b044c8fe467dbc0925eef0ee8008c3c225558d4",
+    "signals": {
+      "rules": 2
+    }
+  },
+  {
+    "file": "src/plugin/universal-adsense-kit/universal-adsense-kit.php",
+    "lines": 379,
+    "sha256": "f55a897a2dddfbcddeb648695a906ccc20f99e3b5ac6626cccc2304637422909",
+    "signals": {
+      "runtime": 117,
+      "cleanup": 19,
+      "rules": 110,
+      "hook": 7,
+      "access": 4,
+      "declaration": 10,
+      "read": 3,
+      "write": 3,
+      "file": 1,
+      "request": 5
+    }
+  },
+  {
+    "file": "src/theme/advantage-press/404.php",
+    "lines": 36,
+    "sha256": "2339d4e8acf62b8221d326710af1b7fa8409ed6529787ac4fe658655d8e69076",
+    "signals": {
+      "rules": 2
+    }
+  },
+  {
+    "file": "src/theme/advantage-press/archive.php",
+    "lines": 96,
+    "sha256": "4c2f7374a2a54d71d558e964fe345b78f8a633408cd50f85c688a702370c3e7d",
+    "signals": {
+      "rules": 7,
+      "runtime": 6,
+      "read": 3
+    }
+  },
+  {
+    "file": "src/theme/advantage-press/assets/js/main.js",
+    "lines": 111,
+    "sha256": "0949f5a804163c62e2446aad72aefa72f20cb6f95cb2980c50633eaff4baa753",
+    "signals": {
+      "rules": 52,
+      "client": 15,
+      "declaration": 2
+    }
+  },
+  {
+    "file": "src/theme/advantage-press/comments.php",
+    "lines": 33,
+    "sha256": "d34e574a9f93f6a5ce1da46a68984ab8a02058de61350875c7e6e1e456887cd1",
+    "signals": {
+      "rules": 4
+    }
+  },
+  {
+    "file": "src/theme/advantage-press/footer.php",
+    "lines": 380,
+    "sha256": "92ba7fcef5156485bfc137b01fac6d1b30f960ea8b4678f6f02365485de20f8c",
+    "signals": {
+      "rules": 31,
+      "runtime": 8,
+      "read": 3,
+      "cleanup": 1
+    }
+  },
+  {
+    "file": "src/theme/advantage-press/functions.php",
+    "lines": 170,
+    "sha256": "915dbe5559f2e5747a8919f84710c807f31a5218f62c4ae60004f4417de33f49",
+    "signals": {
+      "rules": 42,
+      "runtime": 2,
+      "declaration": 7,
+      "hook": 7,
+      "read": 1
+    }
+  },
+  {
+    "file": "src/theme/advantage-press/header.php",
+    "lines": 276,
+    "sha256": "d37d64697ca3a4cd03833bfb844dfdf7e0142c21f5ad8aa39dd6fe8856166b5f",
+    "signals": {
+      "rules": 2,
+      "runtime": 2,
+      "read": 4
+    }
+  },
+  {
+    "file": "src/theme/advantage-press/inc/customizer.php",
+    "lines": 112,
+    "sha256": "9e966c84bc411ac4021a7ccb55308d1f144d07fcde23c8e0e4e8ec100b13c193",
+    "signals": {
+      "rules": 8,
+      "runtime": 18,
+      "declaration": 1,
+      "hook": 1
+    }
+  },
+  {
+    "file": "src/theme/advantage-press/inc/design-engine.php",
+    "lines": 385,
+    "sha256": "66b607895a4d1dc5aa11fb6171537b6ca23735da382a0d3a3fbe57508aa13899",
+    "signals": {
+      "rules": 58,
+      "declaration": 17,
+      "runtime": 15,
+      "read": 10,
+      "hook": 1
+    }
+  },
+  {
+    "file": "src/theme/advantage-press/inc/performance.php",
+    "lines": 152,
+    "sha256": "c89596bc53ee8a134b2521b00cab29dce9f73da3b0d1c4dc8f99502286f3788d",
+    "signals": {
+      "rules": 62,
+      "declaration": 5,
+      "hook": 6,
+      "cleanup": 3,
+      "read": 5,
+      "runtime": 15,
+      "access": 1
+    }
+  },
+  {
+    "file": "src/theme/advantage-press/inc/template-tags.php",
+    "lines": 725,
+    "sha256": "32ff13bcaa9d9ce7c0839a0bb84c26150eb900347891c994b6e23953f783df52",
+    "signals": {
+      "rules": 162,
+      "declaration": 27,
+      "runtime": 23,
+      "read": 23,
+      "hook": 1,
+      "cleanup": 7
+    }
+  },
+  {
+    "file": "src/theme/advantage-press/index.php",
+    "lines": 161,
+    "sha256": "faea7c6953677e8a077e39f274c6ffe5dd12079287efa97b788cf28e0324e3ff",
+    "signals": {
+      "rules": 11,
+      "runtime": 1,
+      "cleanup": 1,
+      "access": 1,
+      "request": 2
+    }
+  },
+  {
+    "file": "src/theme/advantage-press/page.php",
+    "lines": 29,
+    "sha256": "4bf5a93bc003b520b77e0308138e65d3acf1ea3493311e8966e0d45eb0761600",
+    "signals": {
+      "rules": 2
+    }
+  },
+  {
+    "file": "src/theme/advantage-press/readme.txt",
+    "lines": 10,
+    "sha256": "11ec003e06cdbb2640d0af40a738c4cd24ae9af2890e1e40b94508a7b2a94514",
+    "signals": {
+      "runtime": 1
+    }
+  },
+  {
+    "file": "src/theme/advantage-press/search.php",
+    "lines": 45,
+    "sha256": "030eeddbd91868e3fe7651c7b72ca0e8c03f89c76049509551a216abf9eecc91",
+    "signals": {
+      "rules": 2
+    }
+  },
+  {
+    "file": "src/theme/advantage-press/sidebar.php",
+    "lines": 67,
+    "sha256": "460ba8f37f78981fef68948dbb98c805e17914e3fff62aeece168cb4335dc8ac",
+    "signals": {
+      "rules": 2
+    }
+  },
+  {
+    "file": "src/theme/advantage-press/single.php",
+    "lines": 119,
+    "sha256": "14110706282e08334f1f9499ce184263bbe1787f7443c2a31100d17aced0197b",
+    "signals": {
+      "rules": 5
+    }
+  },
+  {
+    "file": "src/theme/advantage-press/style.css",
+    "lines": 2489,
+    "sha256": "9db1e40f8f68c517bbbcb340aad4750180a53f5adc54860953d5a2da1235c416",
+    "signals": {
+      "runtime": 1,
+      "rules": 756
+    }
+  },
+  {
+    "file": "tests/smoke-test.php",
+    "lines": 743,
+    "sha256": "f1e24c2f7d0d74bf51ea332174433a0a52ccd7cf6339ad5c826a7deee5f8aedf",
+    "signals": {
+      "runtime": 182,
+      "declaration": 47,
+      "rules": 168,
+      "read": 3,
+      "write": 6,
+      "hook": 3,
+      "cleanup": 36,
+      "file": 53,
+      "request": 1,
+      "client": 1
+    }
+  },
+  {
+    "file": "tests/sprint1-browser.py",
+    "lines": 134,
+    "sha256": "529278d6c71af0b426372352297b8164a8bf9a781d8f0c2b4c8d7a1729beb1a6",
+    "signals": {
+      "runtime": 16,
+      "rules": 16,
+      "client": 5,
+      "declaration": 3,
+      "cleanup": 1
+    }
+  },
+  {
+    "file": "tests/sprint1-wordpress.php",
+    "lines": 199,
+    "sha256": "f3d12d06dbebd563a6e90000fb9bb4bb18a6469ab287bdbdce3b7a6ffecb067f",
+    "signals": {
+      "runtime": 46,
+      "rules": 48,
+      "request": 1,
+      "access": 3,
+      "declaration": 2,
+      "hook": 6,
+      "file": 3,
+      "cleanup": 16,
+      "read": 9,
+      "write": 4
+    }
+  },
+  {
+    "file": "uask-ai-detector/app.py",
+    "lines": 104,
+    "sha256": "8714146518df9369cecdb1b2c0cded4b9a47efb96cd9b212d3e95009c900f898",
+    "signals": {
+      "declaration": 9,
+      "rules": 6,
+      "cleanup": 1
+    }
+  },
+  {
+    "file": "uask-ai-detector/Dockerfile",
+    "lines": 7,
+    "sha256": "abcc8c9dbebe9c5e1ff5ab550be2881cc0a9cd4e0e1fa17a23bd698fb495be72",
+    "signals": {}
+  },
+  {
+    "file": "uask-ai-detector/README.md",
+    "lines": 25,
+    "sha256": "ecc2f0221aef65e2a59d995348facdfe7e48279e8ca062631ea10f2bb7afb5d8",
+    "signals": {
+      "runtime": 5
+    }
+  },
+  {
+    "file": "uask-ai-detector/requirements.txt",
+    "lines": 7,
+    "sha256": "e3e8bc583b0ebbd3b7508517f5f7946f1161e3a91ebe9674bf83b7c038ff8332",
+    "signals": {}
+  },
+  {
+    "file": "uask-ai-detector/UASK_3Model_Detector_Colab.ipynb",
+    "lines": 182,
+    "sha256": "0a687d994f3983af372f054ee5a3611d798b7ecbed75ff3c1cb70d4750d78f0a",
+    "signals": {
+      "rules": 25,
+      "runtime": 5,
+      "declaration": 9,
+      "cleanup": 2
+    }
+  },
+  {
+    "file": "build-zips.php",
+    "lines": 144,
+    "sha256": "521974e285dfd3968d2be2001c912a25b62a4270a105b66f1bdadaa73471bc41",
+    "signals": {
+      "declaration": 2,
+      "rules": 30,
+      "cleanup": 1,
+      "runtime": 2,
+      "file": 2
+    }
+  },
+  {
+    "file": "raw/CHATGPT-HANDOVER-BRIEF.md",
+    "lines": 163,
+    "sha256": "9d86fa5cd8a1fd11ecd88424282aa39e777e6b956ac33f5a939fdb9c08bc48ac",
+    "signals": {
+      "runtime": 46,
+      "rules": 2,
+      "cleanup": 14,
+      "write": 1,
+      "declaration": 1
+    }
+  },
+  {
+    "file": "dist/PHASE-0-REPORT.md",
+    "lines": 106,
+    "sha256": "d3fc7d78a0ebdb3868091818ad43473c6f96ed7daf652529d2bad5006ae0c880",
+    "signals": {
+      "cleanup": 11,
+      "runtime": 10
+    }
+  },
+  {
+    "file": "roadmap.md",
+    "lines": 430,
+    "sha256": "bee7c280b301e8080615320b06775e63abbba797017e3439d1923e7be74e8c95",
+    "signals": {
+      "runtime": 27,
+      "cleanup": 60,
+      "rules": 8
+    }
+  },
+  {
+    "file": "UASK-DISCUSSION-2026-12-23.md",
+    "lines": 639,
+    "sha256": "de5535211f5007476074704053f277112df80a096d3fe0e85f34dfd62d02d3ec",
+    "signals": {
+      "cleanup": 49,
+      "runtime": 26,
+      "declaration": 3
+    }
+  },
+  {
+    "file": "README.md",
+    "lines": 69,
+    "sha256": "3871f82170c379cc568a9f09bf522dd6b154aba6f8fc4ce03395eb6e562b1cab",
+    "signals": {
+      "runtime": 14,
+      "cleanup": 8,
+      "rules": 3
+    }
+  },
+  {
+    "file": "documentation.html",
+    "lines": 282,
+    "sha256": "3226997cc9b380b38c53eb4836a69a8cea24dbe2eb5abc50221163605e5b8a3f",
+    "signals": {
+      "rules": 38,
+      "runtime": 19,
+      "cleanup": 16,
+      "write": 1
+    }
+  }
+]

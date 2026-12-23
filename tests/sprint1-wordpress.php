@@ -21,7 +21,7 @@ if ( ! is_plugin_active( $plugin ) ) {
     $active = activate_plugin( $plugin );
     assert( ! is_wp_error( $active ), is_wp_error( $active ) ? $active->get_error_message() : '' );
 }
-assert( '2.3.0' === UASK_VERSION && current_user_can( 'manage_options' ) );
+assert( '2.3.1' === UASK_VERSION && current_user_can( 'manage_options' ) );
 $log = array( "WordPress {$wp_version} / MariaDB " . $wpdb->db_server_info() . ' / UASK ' . UASK_VERSION );
 class Uask_Test_Stop extends Exception {}
 add_filter( 'wp_die_ajax_handler', function () {
@@ -189,7 +189,19 @@ foreach ( array( 'writer' => 'UASK_Article_Writer', 'scanner' => 'UASK_AI_Scanne
 }
 $purge = new ReflectionMethod( 'UASK_Cleanup', 'purge_cleanup_state' );
 $purge->setAccessible( true );
-$purge->invoke( null, false );
+$reserved = get_option( 'uask_writer_pending' );
+assert( $reserved );
+try {
+    $purge->invoke( null, false );
+    assert( false, 'Cleanup cleared an unconfirmed writer save.' );
+} catch ( RuntimeException $e ) {
+    assert( false !== strpos( $e->getMessage(), 'pending draft' ) && get_option( 'uask_writer_pending' ) === $reserved );
+}
+$test_draft = (int) $wpdb->get_var( $wpdb->prepare( "SELECT ID FROM {$wpdb->posts} WHERE post_title=%s AND post_type='post'", $lost['title'] ) );
+assert( $test_draft && 'Retain original' === get_post_field( 'post_content', $test_draft ) );
+$purge->invoke( null, false, hash( 'sha256', serialize( $reserved ) ) );
+assert( 'Retain original' === get_post_field( 'post_content', $test_draft ) );
+$log[] = 'PASS unconfirmed draft held until review, content preserved across purge';
 assert( ! get_option( 'uask_writer_pending' ) && '' === get_post_meta( $id, '_uask_writer_session', true ) && 3 === count( get_option( 'uask_redirects_301' ) ) );
 $mu = UASK_Cleanup::build_mu_runtime_code();
 file_put_contents( $argv[2] . '/uask-runtime.php', $mu );

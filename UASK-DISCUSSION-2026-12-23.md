@@ -637,3 +637,13 @@ Is discussion record ka deliverable yeh file aur [roadmap.md](roadmap.md) hain. 
 **Kya verify hua** — Local WordPress par fresh v2.3.0 setup, configured v2.2.1 se upgrade aur alag installation par backup restore test hua. Database aur 3,391 files match hui. Wizard ke 6 steps aur 9 admin areas desktop aur mobile width par dekhe. Screenshots, settings, checks aur rollback ka record [Phase 0 report](dist/PHASE-0-REPORT.md) mein hai.
 
 **Kya baqi hai** — Existing Privacy Policy draft ko review kiye baghair site ko ready na samjhein. Mobile Inbox ki table wide hai. Single-page feed ki pagination PHP deprecation deti hai. Plugin upgrade ke baad installed theme apni purani version par rahi. Production code aur locked CSS abhi unchanged hain. Agla phase P1 cleanup safety aur recovery hai. P7 mein current models par safeguards test honge. Model comparison 12 units ke baad hoga.
+
+### Phase 1 · Cleanup aur recovery
+
+**Owner ki hidayat** — Phase 0 verify karna, plugin ki tamam files pehle parhna aur deliverables isi project mein rakhna. Is dafa sirf Phase 1.
+
+**Nateeja** — Starting source ki 46 text files aur 27,274 lines par automated scan kiya. Cleanup aur us se jure code ki focused manual review ki. [Phase 1 report](dist/UPDATE-REPORT-v2.3.1.md) mein C01–C10 ka result, commands, recovery aur live checks ki limits hain. Direct Stage 3 aur Stage 1 → 2 → 3 disposable WordPress par test hue. Stage 3 ki JSON receipt mein inventory aur runtime hashes match hue. Private test message aur API setting ki test value receipt mein nahi aayin.
+
+**Owner ke liye decision** — Writer chahiye ho to Stage 1 par rukna hai. Built-in contact form, Inbox ya IndexNow chahiye hon to Stage 2 par rukna hai. Stage 3 mein MU active rehta hai. Regular plugin delete karne se pehle files aur database ka restore point aur independent contact delivery verify karein. Privacy Policy draft ko khud review karke publish karein. Ordinary Plugins → Delete se ye handoff nahi chalta.
+
+**Agla kaam** — P2 audit aur hosting checks abhi shuru nahi kiye. Writer models aur final tuning 12 units ke baad.

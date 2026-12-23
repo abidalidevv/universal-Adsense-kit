@@ -1005,6 +1005,9 @@ class UASK_AdSense_SEO {
             <?php
             $pages = get_pages( array( 'sort_column' => 'post_title', 'post_status' => 'publish', 'number' => 200 ) );
             foreach ( $pages as $p ) {
+                    if ( '' !== (string) $p->post_password ) {
+                        continue;
+                    }
                 echo '<li><a href="' . esc_url( get_permalink( $p->ID ) ) . '">' . esc_html( $p->post_title ) . '</a></li>';
             }
             ?>
@@ -1027,7 +1030,7 @@ class UASK_AdSense_SEO {
           <h2><?php echo esc_html( apply_filters( 'uask_translate_ui', __( 'Recent Articles', 'universal-adsense-kit' ), 'sm_posts' ) ); ?></h2>
           <ul>
             <?php
-            $posts = get_posts( array( 'post_type' => 'post', 'post_status' => 'publish', 'numberposts' => 50 ) );
+            $posts = get_posts( array( 'post_type' => 'post', 'post_status' => 'publish', 'has_password' => false, 'numberposts' => 50 ) );
             if ( empty( $posts ) ) {
                 echo '<li>' . esc_html__( 'Articles will appear here once published.', 'universal-adsense-kit' ) . '</li>';
             } else {

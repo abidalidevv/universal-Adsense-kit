@@ -106,6 +106,10 @@ class UASK_Languages {
      * @return string
      */
     public static function filter_language_attributes( $output ) {
+        // The WordPress admin bar and sidebar follow the current user's admin locale.
+        if ( is_admin() ) {
+            return $output;
+        }
         $lang = self::current_lang();
         if ( 'en' === $lang ) {
             return $output;

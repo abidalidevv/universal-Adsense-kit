@@ -3,7 +3,7 @@
  * Plugin Name: Universal AdSense & Site Setup Kit
  * Plugin URI: https://github.com/abidalidevv/universal-Adsense-kit
  * Description: All-in-one WordPress setup kit for niche content & AdSense-ready sites. Includes staged post-setup cleanup so setup blueprints and bundled archives can be removed once configuration is finished.
- * Version: 2.3.0
+ * Version: 2.3.1
  * Author: Abid Ali
  * Author URI: https://abidalidev.com
  * Requires at least: 6.0
@@ -18,7 +18,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 }
 
 if ( ! defined( 'UASK_VERSION' ) ) {
-    define( 'UASK_VERSION', '2.3.0' );
+    define( 'UASK_VERSION', '2.3.1' );
 }
 define( 'UASK_FILE', __FILE__ );
 define( 'UASK_PATH', plugin_dir_path( __FILE__ ) );
@@ -57,6 +57,11 @@ if ( ! method_exists( 'UASK_AdSense_SEO', 'claim_lease' ) ) {
             echo '<div class="notice notice-warning"><p>Universal Kit detected an earlier Stage 3 runtime. Keep the regular plugin active, back up the old mu-plugins/uask-runtime.php, move that file outside mu-plugins and reload to enable setup and audit tools.</p></div>';
         }
     } );
+}
+
+// A stopped Stage 1/2 move may have only some of its dependencies. Keep recovery available.
+if ( $uask_load_admin && is_dir( UASK_PATH . '.uask-pending' ) ) {
+    $uask_load_admin = false;
 }
 
 // Setup & Audit modules (lazy-loaded on Admin/Cron/REST/CLI; skipped on live frontend & after Stage 2 Cleanup).
@@ -314,7 +319,7 @@ final class UASK_Plugin {
                 wp_enqueue_style( 'uask-admin', UASK_URL . 'assets/admin.css', array(), $css_ver );
             } else {
                 add_action( 'admin_head', function () {
-                    echo '<style>.uask-wrap{max-width:1140px}.uask-card,.uask-cleanup-card{background:#fff;border:1px solid #cbd5e1;border-radius:12px;padding:20px 22px;margin-top:16px}.uask-card h2{margin:0 0 12px;padding-bottom:10px;border-bottom:1px solid #e2e8f0;font-size:16px}.uask-grid-2{display:grid;grid-template-columns:1fr 1fr;gap:20px;align-items:start}.uask-seo-col{display:flex;flex-direction:column;gap:20px}.uask-seo-page .uask-grid-2 .form-table tr,.uask-seo-page .uask-grid-2 .form-table th,.uask-seo-page .uask-grid-2 .form-table td{display:block;width:100%;padding:0}.uask-seo-page .uask-grid-2 .form-table th{margin-bottom:6px}.uask-seo-page .uask-grid-2 .form-table tr{padding-bottom:12px;margin-bottom:12px;border-bottom:1px solid #f1f5f9}.uask-chk-row{display:flex;align-items:flex-start;gap:8px;padding:4px 0}.uask-seo-subgrid,.uask-seo-slot-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:8px}.uask-cmp-callout{background:#eff6ff;border:1px solid #bfdbfe;color:#1e3a8a;border-radius:8px;padding:10px 12px}.uask-pill{display:inline-block;padding:2px 9px;border-radius:999px;font-size:11px;font-weight:700}.uask-pill-ok{background:#dcfce7;color:#166534}.uask-pill-warn{background:#fef3c7;color:#92400e}.uask-seo-page .regular-text,.uask-seo-page .large-text,.uask-cleanup-card textarea{width:100%;max-width:100%;box-sizing:border-box;border:1px solid #cbd5e1;border-radius:8px;padding:7px 11px}.uask-tools-btn-row,.uask-seo-actions{display:flex;gap:10px;flex-wrap:wrap;margin:12px 0}.uask-cleanup-stage3-row{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}.uask-snapshot-box{background:#f8fafc;border:1px solid #e2e8f0;border-radius:10px;padding:14px 16px}</style>';
+                    echo '<style>.uask-wrap{max-width:1140px}.uask-card,.uask-cleanup-card{background:#fff;border:1px solid #cbd5e1;border-radius:12px;padding:20px 22px;margin-top:16px}.uask-card h2{margin:0 0 12px;padding-bottom:10px;border-bottom:1px solid #e2e8f0;font-size:16px}.uask-grid-2{display:grid;grid-template-columns:1fr 1fr;gap:20px;align-items:start}.uask-seo-col{display:flex;flex-direction:column;gap:20px}.uask-seo-page .uask-grid-2 .form-table tr,.uask-seo-page .uask-grid-2 .form-table th,.uask-seo-page .uask-grid-2 .form-table td{display:block;width:100%;padding:0}.uask-seo-page .uask-grid-2 .form-table th{margin-bottom:6px}.uask-seo-page .uask-grid-2 .form-table tr{padding-bottom:12px;margin-bottom:12px;border-bottom:1px solid #f1f5f9}.uask-chk-row{display:flex;align-items:flex-start;gap:8px;padding:4px 0}.uask-seo-subgrid,.uask-seo-slot-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:8px}.uask-cmp-callout{background:#eff6ff;border:1px solid #bfdbfe;color:#1e3a8a;border-radius:8px;padding:10px 12px}.uask-pill{display:inline-block;padding:2px 9px;border-radius:999px;font-size:11px;font-weight:700}.uask-pill-ok{background:#dcfce7;color:#166534}.uask-pill-warn{background:#fef3c7;color:#92400e}.uask-seo-page .regular-text,.uask-seo-page .large-text,.uask-cleanup-card textarea{width:100%;max-width:100%;box-sizing:border-box;border:1px solid #cbd5e1;border-radius:8px;padding:7px 11px}.uask-tools-btn-row,.uask-seo-actions{display:flex;gap:10px;flex-wrap:wrap;margin:12px 0}.uask-cleanup-stage3-row{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}.uask-snapshot-box{background:#f8fafc;border:1px solid #e2e8f0;border-radius:10px;padding:14px 16px}.uask-seo-page :is(.uask-seo-col,.uask-card,.uask-grid-2>*,.uask-seo-subgrid>*,.uask-seo-slot-grid>*){min-width:0;overflow-wrap:anywhere}.uask-seo-page :is(input,textarea,select,.button){max-width:100%;box-sizing:border-box}.uask-seo-page .button{white-space:normal;height:auto}.uask-seo-page .widefat form{flex-wrap:wrap}@media(max-width:960px){.uask-seo-page :is(.uask-grid-2,.uask-seo-subgrid,.uask-seo-slot-grid){grid-template-columns:minmax(0,1fr)}.uask-seo-page .uask-card{padding:14px}}</style>';
                 } );
             }
             if ( file_exists( UASK_PATH . 'assets/admin.js' ) && class_exists( 'UASK_Niche_Blueprints' ) ) {

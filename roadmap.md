@@ -1,9 +1,10 @@
 # Universal AdSense Kit • Development roadmap
 
-**Abid Kit | 23 December 2026 | Baseline v2.3.0**  
+**Abid Kit | 23 December 2026 | Current v2.3.1 · P0 baseline v2.3.0**
+
 [Detailed discussion, owner corrections aur Q01–Q60](UASK-DISCUSSION-2026-12-23.md) · [v2.3.0 evidence](dist/UPDATE-REPORT-v2.3.0.md) · [v2.2.1 history](dist/UPDATE-REPORT-v2.2.1.md)
 
-**Start here.** Project root `C:\Users\Ali\Desktop\abc`. [Phase 0 verification](dist/PHASE-0-REPORT.md) complete. Agla implementation scope P1 hai. Har patch ko alag test aur restore karein. Purana chat ya checkbox akela execution ka proof nahi.
+**Start here.** Project root `C:\Users\Ali\Desktop\abc`. [Phase 0 verification](dist/PHASE-0-REPORT.md) complete. [Phase 1 cleanup](dist/UPDATE-REPORT-v2.3.1.md) locally tested. Agla implementation scope P2 hai. Har patch ko alag test aur restore karein. Purana chat ya checkbox akela execution ka proof nahi.
 
 ## 1. Decisions jo har release mein follow karne hain
 
@@ -33,15 +34,15 @@
 | Optional after pilot | P11 | 1 |
 | Deferred backlog | F | 1 |
 
-**Resume point** — P0 complete, 1 of 12 planned units. P1 safe cleanup and recovery is next. Writer model choices, experiments and final tuning follow all 12 units. Optional P11 and future integrations remain separate decisions.
+**Resume point** — P0 and P1 complete locally, 2 of 12 planned units. P2 audit correctness is next. Writer model choices, experiments and final tuning follow all 12 units. Optional P11 and future integrations remain separate decisions.
 
 Version numbers planning labels hain. P1 aur ML ko alag release candidates mein rakhein. ML ko v2.3.3 ka suggested patch label diya hai taake language bugs full design work ka wait na karein. Actual tag release ke waqt baseline se decide ho.
 
 | ID | Proposed target | Deliverable | Depends on | Current state |
 |---|---|---|---|---|
 | P0 | v2.3.0 baseline | Verified rollback copy, fixtures, baseline audit | Existing project | Complete · [Report](dist/PHASE-0-REPORT.md) · [94 captures](raw/phase0/index.html) |
-| P1 | v2.3.1 | Safe cleanup, failure recovery, publication after removal | P0 | Planned first |
-| P2 | v2.3.2 | Truthful audit, starter protection, useful hosting checks | P0, P1 | Planned |
+| P1 | v2.3.1 | Safe cleanup, failure recovery, publication after removal | P0 | Complete locally · [Report](dist/UPDATE-REPORT-v2.3.1.md) |
+| P2 | v2.3.2 | Truthful audit, starter protection, useful hosting checks | P0, P1 | Next |
 | ML | v2.3.3 | Fix localized categories and language direction | P0, retest P1 | Requested, defect reproduced |
 | P3 | v2.4.0 | Adaptive Original Contribution Checker | P2, ML | Planned |
 | P4 | v2.5.0 | Full Niche Profiles, topic map, localized taxonomy | ML, P3 | Planned |
@@ -67,11 +68,12 @@ Paths neeche project root ke relative hain. **P** means `src/plugin/universal-ad
 | Editor | `class-post-quality-metabox.php`, `editor-check.js`, `class-article-writer.php`, `article-writer.js` |
 | AI | `class-ai-writer.php`, `class-ai-settings.php`, `class-ai-scanner.php`, `ai-scanner.js`, optional separate `uask-ai-detector/` |
 | Public runtime | `class-adsense-seo.php`, `class-contact-form.php`, `class-indexing.php`, `class-languages.php`, `class-cleanup.php` |
+| Cleanup and recovery | `class-cleanup.php`, `class-cleanup-files.php`, `class-cleanup-review.php` |
 | Extra modules | `class-similarity.php`, `class-hybrid-starters.php`, `class-content-ops.php` |
 | Theme | `T/inc/design-engine.php`, `inc/template-tags.php`, `inc/customizer.php`, `inc/performance.php`, templates, `style.css`, `assets/js/main.js` |
 | Distribution | `build-zips.php` → `P/bundled/advantage-press.zip` → `dist/universal-adsense-kit-v2.zip`. Build can regenerate theme screenshot. Keep these MD files outside package roots. |
 
-### Measured starting state
+### Measured starting state at v2.3.0
 
 | Artifact | Value |
 |---|---|
@@ -132,6 +134,16 @@ On future phases, record baseline ZIP hash, changed paths, new checkpoint/tag, a
 **Result, 23 December 2026.** Restore completed using the v2.3.0 backup. The two database exports matched and all 3,391 files matched. A configured v2.2.1 site retained its data after plugin upgrade. Its theme stayed at 2.2.1. See [recovery commands and findings](dist/PHASE-0-REPORT.md) and the [synthetic fixture](raw/phase0/settings-fixture.json). Current source and site backups have different roles.
 
 ## 4. P1 · Safe cleanup, production readiness and recovery
+
+**Local result, 23 December 2026.** [v2.3.1 report and limits](dist/UPDATE-REPORT-v2.3.1.md) · [Test evidence](raw/phase1/verification.txt) · [Starting source inventory](raw/phase1/source-inventory.json). Keep Stage 2 when the site depends on the kit form, IndexNow or Inbox. The acceptance matrix below includes host checks still to be performed.
+
+| Checkpoint | Local value |
+|---|---|
+| Installer | `dist/universal-adsense-kit-v2.zip` · 379,277 bytes · SHA-256 `f3577a36a34923955fbe367e486560f1c2ecdad9bad6b3ea6c1f2881de74321e` |
+| Frozen backup | `dist/universal-adsense-kit-v2.3.1-backup.zip` · byte-identical to the P1 installer |
+| Offline history | `raw/versions/uask-v2.3.1-phase1.bundle` · tag `phase1-verified` · preserve the ZIP separately |
+| Generated MU | 77,555 bytes · 24,845 bytes spare · active after Stage 3 |
+| Remaining work | Check your own hosting, cache, delivery and customer-site restore. Defer Inbox overflow, single-page pagination and full language repair to their own scope. |
 
 **Primary code.** `UASK_Cleanup::handle_cleanup_action()`, `stage1_paths()`, `stage2_paths()`, `purge_cleanup_state()`, `prepare_pages_before_full_uninstall()`, `build_mu_runtime_code()`, `build_config_snapshot()`, `render_cleanup_card()`, contact and SEO runtime, main plugin bootstrap. Resolve C01–C10 in discussion §33.
 
@@ -425,6 +437,6 @@ Owner requested this order on 23 December 2026. Keep the original evaluation cri
 
 ### Next session
 
-Begin P1 from the local `phase0-verified` checkpoint when requested. Verify the ZIP and bundle again. Use only disposable installations for cleanup tests. Review C01–C10 and the [P0 findings](dist/PHASE-0-REPORT.md). Keep each release independently reversible. Only one tool should edit a given release at a time.
+Begin P2 only when requested. Start from the local `phase1-verified` checkpoint. Verify the v2.3.1 backup, read the [P1 limits](dist/UPDATE-REPORT-v2.3.1.md) and use disposable installations. Keep the P0 and P1 checkpoints. Only one tool should edit a given release at a time.
 
 **Phase log template** — Phase ID · scope · starting ZIP hash · backup path/hash · baseline Git state · approved decisions · changed files/symbols · tests and failing cases · MU size · artifacts · remaining live verification · rollback instructions · next phase.
