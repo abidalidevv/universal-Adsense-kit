@@ -1,0 +1,443 @@
+{
+  "purpose": "Synthetic test data only. No live credentials or user messages. Reference snapshot, not a WordPress import.",
+  "input": {
+    "site": "Seedling Lab",
+    "domain": "seedling.test",
+    "author": "Alex Sample",
+    "email": "editor@example.test",
+    "niche": "gardening",
+    "language": "en",
+    "categories": "First five in wizard",
+    "preview": "Offline",
+    "optional_companions": false,
+    "starter_post": "none",
+    "overwrite_existing_pages": false
+  },
+  "expected": {
+    "version": "2.3.0",
+    "theme": "advantage-press",
+    "theme_version": "2.3.0",
+    "site": "Seedling Lab",
+    "language": "en",
+    "niche": "gardening",
+    "settings": {
+      "cookie_notice": 0,
+      "use_google_cmp": 1,
+      "auto_webp_upload": 0,
+      "auto_image_alt": 0
+    },
+    "design": {
+      "design_skin": "clean-editorial",
+      "home_layout": "magazine",
+      "header_style": "newsfy-topbar",
+      "palette": "ocean-editorial",
+      "footer_style": "kicker-dark",
+      "show_hero": 0
+    },
+    "posts": [
+      {
+        "ID": "1",
+        "post_type": "post",
+        "post_name": "hello-world__trashed",
+        "post_status": "trash",
+        "post_title": "Hello world!"
+      },
+      {
+        "ID": "2",
+        "post_type": "page",
+        "post_name": "sample-page__trashed",
+        "post_status": "trash",
+        "post_title": "Sample Page"
+      },
+      {
+        "ID": "3",
+        "post_type": "page",
+        "post_name": "privacy-policy",
+        "post_status": "draft",
+        "post_title": "Privacy Policy"
+      },
+      {
+        "ID": "4",
+        "post_type": "post",
+        "post_name": "",
+        "post_status": "auto-draft",
+        "post_title": "Auto Draft"
+      },
+      {
+        "ID": "7",
+        "post_type": "attachment",
+        "post_name": "seedling-lab-site-icon",
+        "post_status": "inherit",
+        "post_title": "Seedling Lab Site Icon"
+      },
+      {
+        "ID": "8",
+        "post_type": "page",
+        "post_name": "about-us",
+        "post_status": "publish",
+        "post_title": "About Us"
+      },
+      {
+        "ID": "9",
+        "post_type": "page",
+        "post_name": "contact-us",
+        "post_status": "publish",
+        "post_title": "Contact Us"
+      },
+      {
+        "ID": "10",
+        "post_type": "page",
+        "post_name": "editorial-policy",
+        "post_status": "publish",
+        "post_title": "Editorial Policy"
+      },
+      {
+        "ID": "11",
+        "post_type": "page",
+        "post_name": "terms-and-conditions",
+        "post_status": "publish",
+        "post_title": "Terms and Conditions"
+      },
+      {
+        "ID": "12",
+        "post_type": "page",
+        "post_name": "cookie-policy",
+        "post_status": "publish",
+        "post_title": "Cookie Policy"
+      },
+      {
+        "ID": "13",
+        "post_type": "page",
+        "post_name": "disclaimer",
+        "post_status": "publish",
+        "post_title": "Disclaimer"
+      },
+      {
+        "ID": "14",
+        "post_type": "page",
+        "post_name": "html-sitemap",
+        "post_status": "publish",
+        "post_title": "Sitemap"
+      },
+      {
+        "ID": "32",
+        "post_type": "post",
+        "post_name": "fixture-publish-garden-notes",
+        "post_status": "publish",
+        "post_title": "Fixture publish garden notes"
+      },
+      {
+        "ID": "33",
+        "post_type": "post",
+        "post_name": "",
+        "post_status": "draft",
+        "post_title": "Fixture draft garden notes"
+      },
+      {
+        "ID": "34",
+        "post_type": "attachment",
+        "post_name": "test-swatch",
+        "post_status": "inherit",
+        "post_title": "Test swatch"
+      }
+    ],
+    "notes": 2,
+    "categories": [
+      "Flowers &amp; Perennials",
+      "Houseplants",
+      "Pest &amp; Disease Care",
+      "Soil &amp; Composting",
+      "Vegetable Gardening"
+    ],
+    "menus": {
+      "primary": 7,
+      "footer": 8
+    },
+    "inbox": 1
+  },
+  "restored_equal": true,
+  "upgrade_prior": {
+    "version": "2.2.1",
+    "theme": "advantage-press",
+    "theme_version": "2.2.1",
+    "site": "Seedling Lab",
+    "language": "en",
+    "niche": "gardening",
+    "settings": {
+      "cookie_notice": 0,
+      "use_google_cmp": 1,
+      "auto_webp_upload": 0,
+      "auto_image_alt": 0
+    },
+    "design": {
+      "design_skin": "clean-editorial",
+      "home_layout": "magazine",
+      "header_style": "newsfy-topbar",
+      "palette": "ocean-editorial",
+      "footer_style": "kicker-dark",
+      "show_hero": 0
+    },
+    "posts": [
+      {
+        "ID": "1",
+        "post_type": "post",
+        "post_name": "hello-world__trashed",
+        "post_status": "trash",
+        "post_title": "Hello world!"
+      },
+      {
+        "ID": "2",
+        "post_type": "page",
+        "post_name": "sample-page__trashed",
+        "post_status": "trash",
+        "post_title": "Sample Page"
+      },
+      {
+        "ID": "3",
+        "post_type": "page",
+        "post_name": "privacy-policy",
+        "post_status": "draft",
+        "post_title": "Privacy Policy"
+      },
+      {
+        "ID": "4",
+        "post_type": "post",
+        "post_name": "",
+        "post_status": "auto-draft",
+        "post_title": "Auto Draft"
+      },
+      {
+        "ID": "7",
+        "post_type": "attachment",
+        "post_name": "seedling-lab-site-icon",
+        "post_status": "inherit",
+        "post_title": "Seedling Lab Site Icon"
+      },
+      {
+        "ID": "8",
+        "post_type": "page",
+        "post_name": "about-us",
+        "post_status": "publish",
+        "post_title": "About Us"
+      },
+      {
+        "ID": "9",
+        "post_type": "page",
+        "post_name": "contact-us",
+        "post_status": "publish",
+        "post_title": "Contact Us"
+      },
+      {
+        "ID": "10",
+        "post_type": "page",
+        "post_name": "editorial-policy",
+        "post_status": "publish",
+        "post_title": "Editorial Policy"
+      },
+      {
+        "ID": "11",
+        "post_type": "page",
+        "post_name": "terms-and-conditions",
+        "post_status": "publish",
+        "post_title": "Terms and Conditions"
+      },
+      {
+        "ID": "12",
+        "post_type": "page",
+        "post_name": "cookie-policy",
+        "post_status": "publish",
+        "post_title": "Cookie Policy"
+      },
+      {
+        "ID": "13",
+        "post_type": "page",
+        "post_name": "disclaimer",
+        "post_status": "publish",
+        "post_title": "Disclaimer"
+      },
+      {
+        "ID": "14",
+        "post_type": "page",
+        "post_name": "html-sitemap",
+        "post_status": "publish",
+        "post_title": "Sitemap"
+      },
+      {
+        "ID": "32",
+        "post_type": "post",
+        "post_name": "fixture-publish-garden-notes",
+        "post_status": "publish",
+        "post_title": "Fixture publish garden notes"
+      },
+      {
+        "ID": "33",
+        "post_type": "post",
+        "post_name": "",
+        "post_status": "draft",
+        "post_title": "Fixture draft garden notes"
+      },
+      {
+        "ID": "34",
+        "post_type": "attachment",
+        "post_name": "test-swatch",
+        "post_status": "inherit",
+        "post_title": "Test swatch"
+      }
+    ],
+    "notes": 2,
+    "categories": [
+      "Flowers &amp; Perennials",
+      "Houseplants",
+      "Pest &amp; Disease Care",
+      "Soil &amp; Composting",
+      "Vegetable Gardening"
+    ],
+    "menus": {
+      "primary": 7,
+      "footer": 8
+    },
+    "inbox": 1
+  },
+  "upgrade_after": {
+    "version": "2.3.0",
+    "theme": "advantage-press",
+    "theme_version": "2.2.1",
+    "site": "Seedling Lab",
+    "language": "en",
+    "niche": "gardening",
+    "settings": {
+      "cookie_notice": 0,
+      "use_google_cmp": 1,
+      "auto_webp_upload": 0,
+      "auto_image_alt": 0
+    },
+    "design": {
+      "design_skin": "clean-editorial",
+      "home_layout": "magazine",
+      "header_style": "newsfy-topbar",
+      "palette": "ocean-editorial",
+      "footer_style": "kicker-dark",
+      "show_hero": 0
+    },
+    "posts": [
+      {
+        "ID": "1",
+        "post_type": "post",
+        "post_name": "hello-world__trashed",
+        "post_status": "trash",
+        "post_title": "Hello world!"
+      },
+      {
+        "ID": "2",
+        "post_type": "page",
+        "post_name": "sample-page__trashed",
+        "post_status": "trash",
+        "post_title": "Sample Page"
+      },
+      {
+        "ID": "3",
+        "post_type": "page",
+        "post_name": "privacy-policy",
+        "post_status": "draft",
+        "post_title": "Privacy Policy"
+      },
+      {
+        "ID": "4",
+        "post_type": "post",
+        "post_name": "",
+        "post_status": "auto-draft",
+        "post_title": "Auto Draft"
+      },
+      {
+        "ID": "7",
+        "post_type": "attachment",
+        "post_name": "seedling-lab-site-icon",
+        "post_status": "inherit",
+        "post_title": "Seedling Lab Site Icon"
+      },
+      {
+        "ID": "8",
+        "post_type": "page",
+        "post_name": "about-us",
+        "post_status": "publish",
+        "post_title": "About Us"
+      },
+      {
+        "ID": "9",
+        "post_type": "page",
+        "post_name": "contact-us",
+        "post_status": "publish",
+        "post_title": "Contact Us"
+      },
+      {
+        "ID": "10",
+        "post_type": "page",
+        "post_name": "editorial-policy",
+        "post_status": "publish",
+        "post_title": "Editorial Policy"
+      },
+      {
+        "ID": "11",
+        "post_type": "page",
+        "post_name": "terms-and-conditions",
+        "post_status": "publish",
+        "post_title": "Terms and Conditions"
+      },
+      {
+        "ID": "12",
+        "post_type": "page",
+        "post_name": "cookie-policy",
+        "post_status": "publish",
+        "post_title": "Cookie Policy"
+      },
+      {
+        "ID": "13",
+        "post_type": "page",
+        "post_name": "disclaimer",
+        "post_status": "publish",
+        "post_title": "Disclaimer"
+      },
+      {
+        "ID": "14",
+        "post_type": "page",
+        "post_name": "html-sitemap",
+        "post_status": "publish",
+        "post_title": "Sitemap"
+      },
+      {
+        "ID": "32",
+        "post_type": "post",
+        "post_name": "fixture-publish-garden-notes",
+        "post_status": "publish",
+        "post_title": "Fixture publish garden notes"
+      },
+      {
+        "ID": "33",
+        "post_type": "post",
+        "post_name": "",
+        "post_status": "draft",
+        "post_title": "Fixture draft garden notes"
+      },
+      {
+        "ID": "34",
+        "post_type": "attachment",
+        "post_name": "test-swatch",
+        "post_status": "inherit",
+        "post_title": "Test swatch"
+      }
+    ],
+    "notes": 2,
+    "categories": [
+      "Flowers &amp; Perennials",
+      "Houseplants",
+      "Pest &amp; Disease Care",
+      "Soil &amp; Composting",
+      "Vegetable Gardening"
+    ],
+    "menus": {
+      "primary": 7,
+      "footer": 8
+    },
+    "inbox": 1
+  }
+}

@@ -1,0 +1,942 @@
+[
+  {
+    "site": "fresh",
+    "view": "wizard-1",
+    "viewport": 1440,
+    "width": 1440,
+    "height": 2319,
+    "heading": "Site Brief & 1-Click AI Autopilot",
+    "path": "screens/fresh/wizard-1-1440.png",
+    "sha256": "660b89b264577b6352b7d522e2b9b487b47a79625de20500ff112ff6fcb1b2cd"
+  },
+  {
+    "site": "fresh",
+    "view": "wizard-2",
+    "viewport": 1440,
+    "width": 1440,
+    "height": 1727,
+    "heading": "Site Brief & 1-Click AI Autopilot",
+    "path": "screens/fresh/wizard-2-1440.png",
+    "sha256": "1ab08e1cca4f13ba9da550da89cbbad7a028bf107ee5c8db1eff7a7d873420b4"
+  },
+  {
+    "site": "fresh",
+    "view": "wizard-3",
+    "viewport": 1440,
+    "width": 1440,
+    "height": 1989,
+    "heading": "Site Brief & 1-Click AI Autopilot",
+    "path": "screens/fresh/wizard-3-1440.png",
+    "sha256": "2a9ffb31040a437f67defd08f4ec85e02039364e3b63e67574a4c521809442f9"
+  },
+  {
+    "site": "fresh",
+    "view": "wizard-4",
+    "viewport": 1440,
+    "width": 1440,
+    "height": 1090,
+    "heading": "Site Brief & 1-Click AI Autopilot",
+    "path": "screens/fresh/wizard-4-1440.png",
+    "sha256": "0cf7fb2890a3700ce0658bd39b1de6f910888af0f08c021bd2c33d317630988a"
+  },
+  {
+    "site": "fresh",
+    "view": "wizard-5",
+    "viewport": 1440,
+    "width": 1440,
+    "height": 1480,
+    "heading": "Site Brief & 1-Click AI Autopilot",
+    "path": "screens/fresh/wizard-5-1440.png",
+    "sha256": "2b4b871a537205b262d3dfd2c7287955f97297d9daf7ae72daf6c31c36ffaadd"
+  },
+  {
+    "site": "fresh",
+    "view": "wizard-6",
+    "viewport": 1440,
+    "width": 1440,
+    "height": 1790,
+    "heading": "Site Brief & 1-Click AI Autopilot",
+    "path": "screens/fresh/wizard-6-1440.png",
+    "sha256": "8189c3faaa1784b15297807086101e97640c0d5b754caa8d6e940025e2d3522c"
+  },
+  {
+    "site": "fresh",
+    "view": "launched",
+    "viewport": 1440,
+    "width": 1440,
+    "height": 1960,
+    "heading": "Site Brief & 1-Click AI Autopilot",
+    "path": "screens/fresh/launched-1440.png",
+    "sha256": "8189c3faaa1784b15297807086101e97640c0d5b754caa8d6e940025e2d3522c"
+  },
+  {
+    "site": "fresh",
+    "view": "uask-audit",
+    "viewport": 1440,
+    "width": 1440,
+    "height": 4598,
+    "heading": "AdSense & Core Web Vitals Readiness Audit",
+    "path": "screens/fresh/uask-audit-1440.png",
+    "sha256": "b8be1c4a6c57dba23cc3f31badce1d7c583f2d0f7ce40e9049eea0a6240a976e"
+  },
+  {
+    "site": "fresh",
+    "view": "uask-inbox",
+    "viewport": 1440,
+    "width": 1440,
+    "height": 960,
+    "heading": "Contact Form Inbox",
+    "path": "screens/fresh/uask-inbox-1440.png",
+    "sha256": "d7a0d87e6e231f0282d23fbe14df1d3442948e604f8d1c3d7f45a169fa15232d"
+  },
+  {
+    "site": "fresh",
+    "view": "uask-settings",
+    "viewport": 1440,
+    "width": 1440,
+    "height": 2872,
+    "heading": "AdSense, Core Web Vitals, SEO & Fast Indexing",
+    "path": "screens/fresh/uask-settings-1440.png",
+    "sha256": "9926b67722144dac0134220a6ae12955d3ccee1d13ec19e389567b8bcff6112c"
+  },
+  {
+    "site": "fresh",
+    "view": "uask-api-settings",
+    "viewport": 1440,
+    "width": 1440,
+    "height": 1193,
+    "heading": "AI Providers & 3-Model Detector API Settings ($0 Free Stack)",
+    "path": "screens/fresh/uask-api-settings-1440.png",
+    "sha256": "fde9268fad3860467a49d4c88066784fa446229405d2592860aba493663596a0"
+  },
+  {
+    "site": "fresh",
+    "view": "uask-article-writer",
+    "viewport": 1440,
+    "width": 1440,
+    "height": 1375,
+    "heading": "Human-Editor-First AI Draft Writer",
+    "path": "screens/fresh/uask-article-writer-1440.png",
+    "sha256": "53c9d4c63e18c99ee0b26c551af9deaabe16eaa65c3c5da94447c5b93fc765e2"
+  },
+  {
+    "site": "fresh",
+    "view": "uask-ai-scanner",
+    "viewport": 1440,
+    "width": 1440,
+    "height": 1054,
+    "heading": "Editorial Scanner & AI Rewriter",
+    "path": "screens/fresh/uask-ai-scanner-1440.png",
+    "sha256": "2d14630a238a1cbeb0428c978a10d2be021f215e3fc4fe2db9620c6078cfdc6f"
+  },
+  {
+    "site": "fresh",
+    "view": "uask-content-ops",
+    "viewport": 1440,
+    "width": 1440,
+    "height": 960,
+    "heading": "Content Ops, Auto-Stagger & Thin-Post Consolidator",
+    "path": "screens/fresh/uask-content-ops-1440.png",
+    "sha256": "b6d8fc35055c7d8b220601c559dbd73b2e7f26bb34be50e9f317668989999fad"
+  },
+  {
+    "site": "fresh",
+    "view": "uask-deep-health",
+    "viewport": 1440,
+    "width": 1440,
+    "height": 960,
+    "heading": "Site Health & Overall Background DeepScan",
+    "path": "screens/fresh/uask-deep-health-1440.png",
+    "sha256": "35191608e85932857be2948186c13f91711fb9caddae6fec5f23d51052b4947b"
+  },
+  {
+    "site": "fresh",
+    "view": "wizard-1",
+    "viewport": 390,
+    "width": 390,
+    "height": 2668,
+    "heading": "Site Brief & 1-Click AI Autopilot",
+    "path": "screens/fresh/wizard-1-390.png",
+    "sha256": "19116c59d2da1f4fa5bd9813e5aa2e508fe63c450e492d02edcea2b16de199a2"
+  },
+  {
+    "site": "fresh",
+    "view": "wizard-2",
+    "viewport": 390,
+    "width": 390,
+    "height": 2097,
+    "heading": "Site Brief & 1-Click AI Autopilot",
+    "path": "screens/fresh/wizard-2-390.png",
+    "sha256": "279a6d372feb935b2621aa24ed0b8cfdc3c0629940997d54315250dde2e2c4b5"
+  },
+  {
+    "site": "fresh",
+    "view": "wizard-3",
+    "viewport": 390,
+    "width": 390,
+    "height": 5596,
+    "heading": "Site Brief & 1-Click AI Autopilot",
+    "path": "screens/fresh/wizard-3-390.png",
+    "sha256": "89679576435a81414aed88ac47de4d9dd14a85f37e7caa49d3508efcd66f5572"
+  },
+  {
+    "site": "fresh",
+    "view": "wizard-4",
+    "viewport": 390,
+    "width": 390,
+    "height": 2104,
+    "heading": "Site Brief & 1-Click AI Autopilot",
+    "path": "screens/fresh/wizard-4-390.png",
+    "sha256": "5ea62aed028535ba961998af38dacb44daf8b3a785b6739edc22579c8e51425b"
+  },
+  {
+    "site": "fresh",
+    "view": "wizard-5",
+    "viewport": 390,
+    "width": 390,
+    "height": 2596,
+    "heading": "Site Brief & 1-Click AI Autopilot",
+    "path": "screens/fresh/wizard-5-390.png",
+    "sha256": "e8306ea0a47869bc1a9f175455f7d4bf842c7b7746ebb534fd04e7f206a6ca9f"
+  },
+  {
+    "site": "fresh",
+    "view": "wizard-6",
+    "viewport": 390,
+    "width": 390,
+    "height": 3700,
+    "heading": "Site Brief & 1-Click AI Autopilot",
+    "path": "screens/fresh/wizard-6-390.png",
+    "sha256": "e9a3b5224af03486c7969e1d63ef9636c112b0d5426ccbdc09de7f238da844b4"
+  },
+  {
+    "site": "fresh",
+    "view": "uask-audit",
+    "viewport": 390,
+    "width": 390,
+    "height": 9631,
+    "heading": "AdSense & Core Web Vitals Readiness Audit",
+    "path": "screens/fresh/uask-audit-390.png",
+    "sha256": "fe1b4574f9cbb1439cd7b19d238ce426461cc1d4f88584a2666181757ec7bbfe"
+  },
+  {
+    "site": "fresh",
+    "view": "uask-inbox",
+    "viewport": 390,
+    "width": 390,
+    "height": 844,
+    "heading": "Contact Form Inbox",
+    "path": "screens/fresh/uask-inbox-390.png",
+    "sha256": "08da1f63a0f0e05868d72b5b99866ebdfecfd791dd0c862c9003b7e5c00a0c07"
+  },
+  {
+    "site": "fresh",
+    "view": "uask-settings",
+    "viewport": 390,
+    "width": 390,
+    "height": 5556,
+    "heading": "AdSense, Core Web Vitals, SEO & Fast Indexing",
+    "path": "screens/fresh/uask-settings-390.png",
+    "sha256": "e6f44f284095feaafc9dc6a1da20070bfb7c16a042b9c0cf284e2d6a909d8aea"
+  },
+  {
+    "site": "fresh",
+    "view": "uask-api-settings",
+    "viewport": 390,
+    "width": 390,
+    "height": 2106,
+    "heading": "AI Providers & 3-Model Detector API Settings ($0 Free Stack)",
+    "path": "screens/fresh/uask-api-settings-390.png",
+    "sha256": "0c3ab7009f0e1d4fd5e72db3b9b14f0832883883260a14ff54a4e666bbabdd20"
+  },
+  {
+    "site": "fresh",
+    "view": "uask-article-writer",
+    "viewport": 390,
+    "width": 390,
+    "height": 2892,
+    "heading": "Human-Editor-First AI Draft Writer",
+    "path": "screens/fresh/uask-article-writer-390.png",
+    "sha256": "7d8cf4a02935c2d76fa5af0c84ca08bf620d88d96cc9fc3cf9fe4e9f0a4aca89"
+  },
+  {
+    "site": "fresh",
+    "view": "uask-ai-scanner",
+    "viewport": 390,
+    "width": 390,
+    "height": 2315,
+    "heading": "Editorial Scanner & AI Rewriter",
+    "path": "screens/fresh/uask-ai-scanner-390.png",
+    "sha256": "5000d52e4ff33459907bb0c12671fedee9093de5c5f9cf48ee77302a63b6bb38"
+  },
+  {
+    "site": "fresh",
+    "view": "uask-content-ops",
+    "viewport": 390,
+    "width": 390,
+    "height": 965,
+    "heading": "Content Ops, Auto-Stagger & Thin-Post Consolidator",
+    "path": "screens/fresh/uask-content-ops-390.png",
+    "sha256": "d3017d844ad5c1582e13e9ff3b98ccdea6817e9c8f145f309dc5b96bc4cc428e"
+  },
+  {
+    "site": "fresh",
+    "view": "uask-deep-health",
+    "viewport": 390,
+    "width": 390,
+    "height": 1440,
+    "heading": "Site Health & Overall Background DeepScan",
+    "path": "screens/fresh/uask-deep-health-390.png",
+    "sha256": "ba97ad0c3fa36b7637412c4eb2b3fefefc71601911c83708d6c16faa5c2edca8"
+  },
+  {
+    "site": "fresh",
+    "view": "home",
+    "viewport": 1440,
+    "width": 1440,
+    "height": 1132,
+    "heading": "Seedling Lab",
+    "path": "screens/fresh/home-1440.png",
+    "sha256": "ba5978c5c184f3a2e19f02550be9969026311acc16f282e91f928a11f70f9c8c"
+  },
+  {
+    "site": "fresh",
+    "view": "post",
+    "viewport": 1440,
+    "width": 1440,
+    "height": 2164,
+    "heading": "Fixture publish garden notes",
+    "path": "screens/fresh/post-1440.png",
+    "sha256": "b53660346a1b052235f78b455f6d5ebd9ec05834bdcc062fb341e03bd75588e9"
+  },
+  {
+    "site": "fresh",
+    "view": "contact",
+    "viewport": 1440,
+    "width": 1440,
+    "height": 1885,
+    "heading": "Contact Us",
+    "path": "screens/fresh/contact-1440.png",
+    "sha256": "009d8f346adc92cf82b9e18647dc5a6f5f97ea092bbfdcd65eecb2d6d3f5c67d"
+  },
+  {
+    "site": "fresh",
+    "view": "home",
+    "viewport": 390,
+    "width": 390,
+    "height": 1874,
+    "heading": "Seedling Lab",
+    "path": "screens/fresh/home-390.png",
+    "sha256": "4eb6ddca3f91d39206a6e7b19eaf308ce7ee8d94b41c662015ff768de21646b9"
+  },
+  {
+    "site": "fresh",
+    "view": "post",
+    "viewport": 390,
+    "width": 390,
+    "height": 2858,
+    "heading": "Fixture publish garden notes",
+    "path": "screens/fresh/post-390.png",
+    "sha256": "18db97a8a8636e8ee8f17dae330587c2de4bb164fa9a647c0539acedbbbb660d"
+  },
+  {
+    "site": "fresh",
+    "view": "contact",
+    "viewport": 390,
+    "width": 390,
+    "height": 2431,
+    "heading": "Contact Us",
+    "path": "screens/fresh/contact-390.png",
+    "sha256": "6d1c5db555c3367d0be8d0d69b582dcf47db1cb268760aeccf0c6b20bf0a2d32"
+  },
+  {
+    "site": "fresh",
+    "view": "inbox-with-message",
+    "viewport": 390,
+    "width": 497,
+    "height": 844,
+    "heading": "Contact Form Inbox",
+    "path": "screens/fresh/inbox-with-message-390.png",
+    "sha256": "decbff46d7f60f6808a05659880b70c6f472d2a53bf078b975ae156111d75afa"
+  },
+  {
+    "site": "restored",
+    "view": "uask-inbox",
+    "viewport": 1440,
+    "width": 1440,
+    "height": 960,
+    "heading": "Contact Form Inbox",
+    "path": "screens/restored/uask-inbox-1440.png",
+    "sha256": "fc5171723b2627f44fa55b1b5e6c069cc87df3d394cc397c68f618c538065104"
+  },
+  {
+    "site": "restored",
+    "view": "uask-inbox",
+    "viewport": 390,
+    "width": 497,
+    "height": 844,
+    "heading": "Contact Form Inbox",
+    "path": "screens/restored/uask-inbox-390.png",
+    "sha256": "decbff46d7f60f6808a05659880b70c6f472d2a53bf078b975ae156111d75afa"
+  },
+  {
+    "site": "restored",
+    "view": "home",
+    "viewport": 1440,
+    "width": 1440,
+    "height": 1132,
+    "heading": "Seedling Lab",
+    "path": "screens/restored/home-1440.png",
+    "sha256": "9afa3c5c13e0a752bcfcd2413d6f825b6da339d0d90d6bd5abfad47cfd8dc9f2"
+  },
+  {
+    "site": "restored",
+    "view": "post",
+    "viewport": 1440,
+    "width": 1440,
+    "height": 2164,
+    "heading": "Fixture publish garden notes",
+    "path": "screens/restored/post-1440.png",
+    "sha256": "b53660346a1b052235f78b455f6d5ebd9ec05834bdcc062fb341e03bd75588e9"
+  },
+  {
+    "site": "restored",
+    "view": "contact",
+    "viewport": 1440,
+    "width": 1440,
+    "height": 1885,
+    "heading": "Contact Us",
+    "path": "screens/restored/contact-1440.png",
+    "sha256": "34cecb46d7e8337bc3a645c078ca5aff093f2dc30d26e1545b4d2cda7d2a54a0"
+  },
+  {
+    "site": "restored",
+    "view": "home",
+    "viewport": 390,
+    "width": 390,
+    "height": 1874,
+    "heading": "Seedling Lab",
+    "path": "screens/restored/home-390.png",
+    "sha256": "4eb6ddca3f91d39206a6e7b19eaf308ce7ee8d94b41c662015ff768de21646b9"
+  },
+  {
+    "site": "restored",
+    "view": "post",
+    "viewport": 390,
+    "width": 390,
+    "height": 2858,
+    "heading": "Fixture publish garden notes",
+    "path": "screens/restored/post-390.png",
+    "sha256": "18db97a8a8636e8ee8f17dae330587c2de4bb164fa9a647c0539acedbbbb660d"
+  },
+  {
+    "site": "restored",
+    "view": "contact",
+    "viewport": 390,
+    "width": 390,
+    "height": 2431,
+    "heading": "Contact Us",
+    "path": "screens/restored/contact-390.png",
+    "sha256": "6d1c5db555c3367d0be8d0d69b582dcf47db1cb268760aeccf0c6b20bf0a2d32"
+  },
+  {
+    "site": "restored",
+    "view": "inbox-with-message",
+    "viewport": 390,
+    "width": 497,
+    "height": 844,
+    "heading": "Contact Form Inbox",
+    "path": "screens/restored/inbox-with-message-390.png",
+    "sha256": "decbff46d7f60f6808a05659880b70c6f472d2a53bf078b975ae156111d75afa"
+  },
+  {
+    "site": "v221",
+    "view": "wizard-1",
+    "viewport": 1440,
+    "width": 1440,
+    "height": 2319,
+    "heading": "Site Brief & 1-Click AI Autopilot",
+    "path": "screens/v221/wizard-1-1440.png",
+    "sha256": "5389241fb3365d83b4433dc3bf1e7b520270ab146b6e4de335d18660899f3199"
+  },
+  {
+    "site": "v221",
+    "view": "wizard-2",
+    "viewport": 1440,
+    "width": 1440,
+    "height": 1727,
+    "heading": "Site Brief & 1-Click AI Autopilot",
+    "path": "screens/v221/wizard-2-1440.png",
+    "sha256": "f105d4d54b4ee9dfc19050d9bda35958f54f45b2529b0104520a63e0380ecff7"
+  },
+  {
+    "site": "v221",
+    "view": "wizard-3",
+    "viewport": 1440,
+    "width": 1440,
+    "height": 1989,
+    "heading": "Site Brief & 1-Click AI Autopilot",
+    "path": "screens/v221/wizard-3-1440.png",
+    "sha256": "2a989a3320ce4f4b79e7bd26df3a9c42e2ccdd4f2b6d006527744f52b225146e"
+  },
+  {
+    "site": "v221",
+    "view": "wizard-4",
+    "viewport": 1440,
+    "width": 1440,
+    "height": 1090,
+    "heading": "Site Brief & 1-Click AI Autopilot",
+    "path": "screens/v221/wizard-4-1440.png",
+    "sha256": "4a3ce4aeb87644deaabf52298a3c1fcd944af45befaccff35a0e84acf139434f"
+  },
+  {
+    "site": "v221",
+    "view": "wizard-5",
+    "viewport": 1440,
+    "width": 1440,
+    "height": 1480,
+    "heading": "Site Brief & 1-Click AI Autopilot",
+    "path": "screens/v221/wizard-5-1440.png",
+    "sha256": "bfdfdbf8c5166521e1d724c6fd4b37f40fe3b26864849bc358e0b45d63f09035"
+  },
+  {
+    "site": "v221",
+    "view": "wizard-6",
+    "viewport": 1440,
+    "width": 1440,
+    "height": 1790,
+    "heading": "Site Brief & 1-Click AI Autopilot",
+    "path": "screens/v221/wizard-6-1440.png",
+    "sha256": "8f46e878959d953c6ef254ec214e1e55cabd82ed316c13f65ed53a7687e5ad6f"
+  },
+  {
+    "site": "v221",
+    "view": "launched",
+    "viewport": 1440,
+    "width": 1440,
+    "height": 1960,
+    "heading": "Site Brief & 1-Click AI Autopilot",
+    "path": "screens/v221/launched-1440.png",
+    "sha256": "8f46e878959d953c6ef254ec214e1e55cabd82ed316c13f65ed53a7687e5ad6f"
+  },
+  {
+    "site": "v221",
+    "view": "home",
+    "viewport": 1440,
+    "width": 1440,
+    "height": 1132,
+    "heading": "Seedling Lab",
+    "path": "screens/v221/home-1440.png",
+    "sha256": "5887272e964528ed89653670841f75fc006cdffd15d86581a69889ef84395ff6"
+  },
+  {
+    "site": "v221",
+    "view": "post",
+    "viewport": 1440,
+    "width": 1440,
+    "height": 2164,
+    "heading": "Fixture publish garden notes",
+    "path": "screens/v221/post-1440.png",
+    "sha256": "1ab2b06d303bcefcdd46dadc8543ffd2ad15d6ae26f66cb2d1e9706db9cd694f"
+  },
+  {
+    "site": "v221",
+    "view": "contact",
+    "viewport": 1440,
+    "width": 1440,
+    "height": 1885,
+    "heading": "Contact Us",
+    "path": "screens/v221/contact-1440.png",
+    "sha256": "34cecb46d7e8337bc3a645c078ca5aff093f2dc30d26e1545b4d2cda7d2a54a0"
+  },
+  {
+    "site": "v221",
+    "view": "home",
+    "viewport": 390,
+    "width": 390,
+    "height": 1874,
+    "heading": "Seedling Lab",
+    "path": "screens/v221/home-390.png",
+    "sha256": "c392bb3100fddb043a9cff87f626bbe6690d91cdf28b500670021bbb5ed0a7da"
+  },
+  {
+    "site": "v221",
+    "view": "post",
+    "viewport": 390,
+    "width": 390,
+    "height": 2858,
+    "heading": "Fixture publish garden notes",
+    "path": "screens/v221/post-390.png",
+    "sha256": "c4d616475e963b0932c18618ea3d30c50e06c4e49e78ae097262695427012d86"
+  },
+  {
+    "site": "v221",
+    "view": "contact",
+    "viewport": 390,
+    "width": 390,
+    "height": 2431,
+    "heading": "Contact Us",
+    "path": "screens/v221/contact-390.png",
+    "sha256": "73bfce74822b45f0f685a0ce9e811859f3bc73b4679d710ef3aa9fdb52dd6fa5"
+  },
+  {
+    "site": "v221",
+    "view": "inbox-with-message",
+    "viewport": 1440,
+    "width": 1440,
+    "height": 960,
+    "heading": "Contact Form Inbox",
+    "path": "screens/v221/inbox-with-message-1440.png",
+    "sha256": "1e646eaa4a73f9960ac48331da86c2d48c05f76c80622252986bd89b4ffdc9dc"
+  },
+  {
+    "site": "upgrade",
+    "view": "wizard-1",
+    "viewport": 1440,
+    "width": 1440,
+    "height": 1597,
+    "heading": "Site Brief & 1-Click AI Autopilot",
+    "path": "screens/upgrade/wizard-1-1440.png",
+    "sha256": "a87ca8120ec6041cbe2f006db5548719f6b3abda7c59fa1d3b2a2bc5f1a2156c"
+  },
+  {
+    "site": "upgrade",
+    "view": "wizard-2",
+    "viewport": 1440,
+    "width": 1440,
+    "height": 1727,
+    "heading": "Site Brief & 1-Click AI Autopilot",
+    "path": "screens/upgrade/wizard-2-1440.png",
+    "sha256": "1ab08e1cca4f13ba9da550da89cbbad7a028bf107ee5c8db1eff7a7d873420b4"
+  },
+  {
+    "site": "upgrade",
+    "view": "wizard-3",
+    "viewport": 1440,
+    "width": 1440,
+    "height": 1989,
+    "heading": "Site Brief & 1-Click AI Autopilot",
+    "path": "screens/upgrade/wizard-3-1440.png",
+    "sha256": "2a9ffb31040a437f67defd08f4ec85e02039364e3b63e67574a4c521809442f9"
+  },
+  {
+    "site": "upgrade",
+    "view": "wizard-4",
+    "viewport": 1440,
+    "width": 1440,
+    "height": 1090,
+    "heading": "Site Brief & 1-Click AI Autopilot",
+    "path": "screens/upgrade/wizard-4-1440.png",
+    "sha256": "0cf7fb2890a3700ce0658bd39b1de6f910888af0f08c021bd2c33d317630988a"
+  },
+  {
+    "site": "upgrade",
+    "view": "wizard-5",
+    "viewport": 1440,
+    "width": 1440,
+    "height": 1480,
+    "heading": "Site Brief & 1-Click AI Autopilot",
+    "path": "screens/upgrade/wizard-5-1440.png",
+    "sha256": "2b4b871a537205b262d3dfd2c7287955f97297d9daf7ae72daf6c31c36ffaadd"
+  },
+  {
+    "site": "upgrade",
+    "view": "wizard-6",
+    "viewport": 1440,
+    "width": 1440,
+    "height": 1790,
+    "heading": "Site Brief & 1-Click AI Autopilot",
+    "path": "screens/upgrade/wizard-6-1440.png",
+    "sha256": "444c535b903efdd2356c04434046368b86a1d680d91177d206371393170a4e22"
+  },
+  {
+    "site": "upgrade",
+    "view": "uask-audit",
+    "viewport": 1440,
+    "width": 1440,
+    "height": 4598,
+    "heading": "AdSense & Core Web Vitals Readiness Audit",
+    "path": "screens/upgrade/uask-audit-1440.png",
+    "sha256": "3670b07ee8e997d26095c8ab086421ac130f7fcb599d690a46829a187fa0b52e"
+  },
+  {
+    "site": "upgrade",
+    "view": "uask-inbox",
+    "viewport": 1440,
+    "width": 1440,
+    "height": 960,
+    "heading": "Contact Form Inbox",
+    "path": "screens/upgrade/uask-inbox-1440.png",
+    "sha256": "1e646eaa4a73f9960ac48331da86c2d48c05f76c80622252986bd89b4ffdc9dc"
+  },
+  {
+    "site": "upgrade",
+    "view": "uask-settings",
+    "viewport": 1440,
+    "width": 1440,
+    "height": 2872,
+    "heading": "AdSense, Core Web Vitals, SEO & Fast Indexing",
+    "path": "screens/upgrade/uask-settings-1440.png",
+    "sha256": "92969af96e9b402b7bc472cafe4778e28226fa918c00423eef584aa2789e4b91"
+  },
+  {
+    "site": "upgrade",
+    "view": "uask-api-settings",
+    "viewport": 1440,
+    "width": 1440,
+    "height": 1193,
+    "heading": "AI Providers & 3-Model Detector API Settings ($0 Free Stack)",
+    "path": "screens/upgrade/uask-api-settings-1440.png",
+    "sha256": "0d14c567a4d24d76dfc46aab1d140d7952f255cfaa757961f85af829a364d733"
+  },
+  {
+    "site": "upgrade",
+    "view": "uask-article-writer",
+    "viewport": 1440,
+    "width": 1440,
+    "height": 1375,
+    "heading": "Human-Editor-First AI Draft Writer",
+    "path": "screens/upgrade/uask-article-writer-1440.png",
+    "sha256": "ef271219eb0bc82b813703b03666b08a31b8972f81b0d40e276481d0b91f0ab1"
+  },
+  {
+    "site": "upgrade",
+    "view": "uask-ai-scanner",
+    "viewport": 1440,
+    "width": 1440,
+    "height": 1054,
+    "heading": "Editorial Scanner & AI Rewriter",
+    "path": "screens/upgrade/uask-ai-scanner-1440.png",
+    "sha256": "d634866de9da2719ea97f62e1c5a97f2f02e3fb0651cdb7a2f8b5f35f9b99cb5"
+  },
+  {
+    "site": "upgrade",
+    "view": "uask-content-ops",
+    "viewport": 1440,
+    "width": 1440,
+    "height": 960,
+    "heading": "Content Ops, Auto-Stagger & Thin-Post Consolidator",
+    "path": "screens/upgrade/uask-content-ops-1440.png",
+    "sha256": "a07f4b8772ee91fc7fa63e040d26962ce5c742fbfe04ba741da65fb05cff1d20"
+  },
+  {
+    "site": "upgrade",
+    "view": "uask-deep-health",
+    "viewport": 1440,
+    "width": 1440,
+    "height": 960,
+    "heading": "Site Health & Overall Background DeepScan",
+    "path": "screens/upgrade/uask-deep-health-1440.png",
+    "sha256": "246023af442533ca972be0d880886bf7e238e6475578ab09f566eca99708d452"
+  },
+  {
+    "site": "upgrade",
+    "view": "wizard-1",
+    "viewport": 390,
+    "width": 390,
+    "height": 2668,
+    "heading": "Site Brief & 1-Click AI Autopilot",
+    "path": "screens/upgrade/wizard-1-390.png",
+    "sha256": "19116c59d2da1f4fa5bd9813e5aa2e508fe63c450e492d02edcea2b16de199a2"
+  },
+  {
+    "site": "upgrade",
+    "view": "wizard-2",
+    "viewport": 390,
+    "width": 390,
+    "height": 2097,
+    "heading": "Site Brief & 1-Click AI Autopilot",
+    "path": "screens/upgrade/wizard-2-390.png",
+    "sha256": "279a6d372feb935b2621aa24ed0b8cfdc3c0629940997d54315250dde2e2c4b5"
+  },
+  {
+    "site": "upgrade",
+    "view": "wizard-3",
+    "viewport": 390,
+    "width": 390,
+    "height": 5596,
+    "heading": "Site Brief & 1-Click AI Autopilot",
+    "path": "screens/upgrade/wizard-3-390.png",
+    "sha256": "89679576435a81414aed88ac47de4d9dd14a85f37e7caa49d3508efcd66f5572"
+  },
+  {
+    "site": "upgrade",
+    "view": "wizard-4",
+    "viewport": 390,
+    "width": 390,
+    "height": 2104,
+    "heading": "Site Brief & 1-Click AI Autopilot",
+    "path": "screens/upgrade/wizard-4-390.png",
+    "sha256": "5ea62aed028535ba961998af38dacb44daf8b3a785b6739edc22579c8e51425b"
+  },
+  {
+    "site": "upgrade",
+    "view": "wizard-5",
+    "viewport": 390,
+    "width": 390,
+    "height": 2596,
+    "heading": "Site Brief & 1-Click AI Autopilot",
+    "path": "screens/upgrade/wizard-5-390.png",
+    "sha256": "e8306ea0a47869bc1a9f175455f7d4bf842c7b7746ebb534fd04e7f206a6ca9f"
+  },
+  {
+    "site": "upgrade",
+    "view": "wizard-6",
+    "viewport": 390,
+    "width": 390,
+    "height": 3700,
+    "heading": "Site Brief & 1-Click AI Autopilot",
+    "path": "screens/upgrade/wizard-6-390.png",
+    "sha256": "e9a3b5224af03486c7969e1d63ef9636c112b0d5426ccbdc09de7f238da844b4"
+  },
+  {
+    "site": "upgrade",
+    "view": "uask-audit",
+    "viewport": 390,
+    "width": 390,
+    "height": 9631,
+    "heading": "AdSense & Core Web Vitals Readiness Audit",
+    "path": "screens/upgrade/uask-audit-390.png",
+    "sha256": "3fb75c3bd1d503758c7eb0433b000cd930711c66febc76d6cc82042316207b90"
+  },
+  {
+    "site": "upgrade",
+    "view": "uask-inbox",
+    "viewport": 390,
+    "width": 497,
+    "height": 844,
+    "heading": "Contact Form Inbox",
+    "path": "screens/upgrade/uask-inbox-390.png",
+    "sha256": "4c2c9405ca283fefbcfc0e0ae7318dabb31a366230e0071bea18dc2eae3b0f87"
+  },
+  {
+    "site": "upgrade",
+    "view": "uask-settings",
+    "viewport": 390,
+    "width": 390,
+    "height": 5556,
+    "heading": "AdSense, Core Web Vitals, SEO & Fast Indexing",
+    "path": "screens/upgrade/uask-settings-390.png",
+    "sha256": "063ba36a70714516d519a050f818cb0db6fbc07a20c534b95f0ef28f6f034e7a"
+  },
+  {
+    "site": "upgrade",
+    "view": "uask-api-settings",
+    "viewport": 390,
+    "width": 390,
+    "height": 2106,
+    "heading": "AI Providers & 3-Model Detector API Settings ($0 Free Stack)",
+    "path": "screens/upgrade/uask-api-settings-390.png",
+    "sha256": "0c3ab7009f0e1d4fd5e72db3b9b14f0832883883260a14ff54a4e666bbabdd20"
+  },
+  {
+    "site": "upgrade",
+    "view": "uask-article-writer",
+    "viewport": 390,
+    "width": 390,
+    "height": 2892,
+    "heading": "Human-Editor-First AI Draft Writer",
+    "path": "screens/upgrade/uask-article-writer-390.png",
+    "sha256": "7d8cf4a02935c2d76fa5af0c84ca08bf620d88d96cc9fc3cf9fe4e9f0a4aca89"
+  },
+  {
+    "site": "upgrade",
+    "view": "uask-ai-scanner",
+    "viewport": 390,
+    "width": 390,
+    "height": 2315,
+    "heading": "Editorial Scanner & AI Rewriter",
+    "path": "screens/upgrade/uask-ai-scanner-390.png",
+    "sha256": "81e54b4c041f7438705218be8eae5f6fc6097957b8aea2b9aa98b7435e1c6047"
+  },
+  {
+    "site": "upgrade",
+    "view": "uask-content-ops",
+    "viewport": 390,
+    "width": 390,
+    "height": 1087,
+    "heading": "Content Ops, Auto-Stagger & Thin-Post Consolidator",
+    "path": "screens/upgrade/uask-content-ops-390.png",
+    "sha256": "0211b6b02c4bc8cf695b646b3d807996871450abe0e33d61192caac2f0a7da1e"
+  },
+  {
+    "site": "upgrade",
+    "view": "uask-deep-health",
+    "viewport": 390,
+    "width": 390,
+    "height": 1440,
+    "heading": "Site Health & Overall Background DeepScan",
+    "path": "screens/upgrade/uask-deep-health-390.png",
+    "sha256": "ba97ad0c3fa36b7637412c4eb2b3fefefc71601911c83708d6c16faa5c2edca8"
+  },
+  {
+    "site": "upgrade",
+    "view": "home",
+    "viewport": 1440,
+    "width": 1440,
+    "height": 1132,
+    "heading": "Seedling Lab",
+    "path": "screens/upgrade/home-1440.png",
+    "sha256": "5887272e964528ed89653670841f75fc006cdffd15d86581a69889ef84395ff6"
+  },
+  {
+    "site": "upgrade",
+    "view": "post",
+    "viewport": 1440,
+    "width": 1440,
+    "height": 2164,
+    "heading": "Fixture publish garden notes",
+    "path": "screens/upgrade/post-1440.png",
+    "sha256": "1ab2b06d303bcefcdd46dadc8543ffd2ad15d6ae26f66cb2d1e9706db9cd694f"
+  },
+  {
+    "site": "upgrade",
+    "view": "contact",
+    "viewport": 1440,
+    "width": 1440,
+    "height": 1885,
+    "heading": "Contact Us",
+    "path": "screens/upgrade/contact-1440.png",
+    "sha256": "34cecb46d7e8337bc3a645c078ca5aff093f2dc30d26e1545b4d2cda7d2a54a0"
+  },
+  {
+    "site": "upgrade",
+    "view": "home",
+    "viewport": 390,
+    "width": 390,
+    "height": 1874,
+    "heading": "Seedling Lab",
+    "path": "screens/upgrade/home-390.png",
+    "sha256": "c392bb3100fddb043a9cff87f626bbe6690d91cdf28b500670021bbb5ed0a7da"
+  },
+  {
+    "site": "upgrade",
+    "view": "post",
+    "viewport": 390,
+    "width": 390,
+    "height": 2858,
+    "heading": "Fixture publish garden notes",
+    "path": "screens/upgrade/post-390.png",
+    "sha256": "c4d616475e963b0932c18618ea3d30c50e06c4e49e78ae097262695427012d86"
+  },
+  {
+    "site": "upgrade",
+    "view": "contact",
+    "viewport": 390,
+    "width": 390,
+    "height": 2431,
+    "heading": "Contact Us",
+    "path": "screens/upgrade/contact-390.png",
+    "sha256": "6d1c5db555c3367d0be8d0d69b582dcf47db1cb268760aeccf0c6b20bf0a2d32"
+  },
+  {
+    "site": "upgrade",
+    "view": "inbox-with-message",
+    "viewport": 390,
+    "width": 497,
+    "height": 844,
+    "heading": "Contact Form Inbox",
+    "path": "screens/upgrade/inbox-with-message-390.png",
+    "sha256": "4c2c9405ca283fefbcfc0e0ae7318dabb31a366230e0071bea18dc2eae3b0f87"
+  }
+]

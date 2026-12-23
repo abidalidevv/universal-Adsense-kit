@@ -1,0 +1,111 @@
+{
+  "linted": [
+    "src\\plugin\\universal-adsense-kit\\includes\\class-adsense-seo.php",
+    "src\\plugin\\universal-adsense-kit\\includes\\class-ai-scanner.php",
+    "src\\plugin\\universal-adsense-kit\\includes\\class-ai-settings.php",
+    "src\\plugin\\universal-adsense-kit\\includes\\class-ai-writer.php",
+    "src\\plugin\\universal-adsense-kit\\includes\\class-article-writer.php",
+    "src\\plugin\\universal-adsense-kit\\includes\\class-autopilot.php",
+    "src\\plugin\\universal-adsense-kit\\includes\\class-branding-generator.php",
+    "src\\plugin\\universal-adsense-kit\\includes\\class-cleanup.php",
+    "src\\plugin\\universal-adsense-kit\\includes\\class-contact-form.php",
+    "src\\plugin\\universal-adsense-kit\\includes\\class-content-ops.php",
+    "src\\plugin\\universal-adsense-kit\\includes\\class-deep-health.php",
+    "src\\plugin\\universal-adsense-kit\\includes\\class-hybrid-starters.php",
+    "src\\plugin\\universal-adsense-kit\\includes\\class-indexing.php",
+    "src\\plugin\\universal-adsense-kit\\includes\\class-languages.php",
+    "src\\plugin\\universal-adsense-kit\\includes\\class-niche-blueprints.php",
+    "src\\plugin\\universal-adsense-kit\\includes\\class-post-quality-metabox.php",
+    "src\\plugin\\universal-adsense-kit\\includes\\class-precheck-crawler.php",
+    "src\\plugin\\universal-adsense-kit\\includes\\class-readiness-audit.php",
+    "src\\plugin\\universal-adsense-kit\\includes\\class-setup-wizard.php",
+    "src\\plugin\\universal-adsense-kit\\includes\\class-similarity.php",
+    "src\\plugin\\universal-adsense-kit\\includes\\class-theme-installer.php",
+    "src\\plugin\\universal-adsense-kit\\includes\\data-icons.php",
+    "src\\plugin\\universal-adsense-kit\\universal-adsense-kit.php",
+    "src\\theme\\advantage-press\\404.php",
+    "src\\theme\\advantage-press\\archive.php",
+    "src\\theme\\advantage-press\\comments.php",
+    "src\\theme\\advantage-press\\footer.php",
+    "src\\theme\\advantage-press\\functions.php",
+    "src\\theme\\advantage-press\\header.php",
+    "src\\theme\\advantage-press\\inc\\customizer.php",
+    "src\\theme\\advantage-press\\inc\\design-engine.php",
+    "src\\theme\\advantage-press\\inc\\performance.php",
+    "src\\theme\\advantage-press\\inc\\template-tags.php",
+    "src\\theme\\advantage-press\\index.php",
+    "src\\theme\\advantage-press\\page.php",
+    "src\\theme\\advantage-press\\search.php",
+    "src\\theme\\advantage-press\\sidebar.php",
+    "src\\theme\\advantage-press\\single.php",
+    "tests\\smoke-test.php",
+    "tests\\sprint1-wordpress.php",
+    "build-zips.php",
+    "src\\plugin\\universal-adsense-kit\\assets\\admin.js",
+    "src\\plugin\\universal-adsense-kit\\assets\\ai-scanner.js",
+    "src\\plugin\\universal-adsense-kit\\assets\\article-writer.js",
+    "src\\plugin\\universal-adsense-kit\\assets\\editor-check.js",
+    "src\\theme\\advantage-press\\assets\\js\\main.js"
+  ],
+  "generated_mu": {
+    "bytes": 75612,
+    "sha256": "427bf39957f42c558a184f39fe9eb2575310fa6cbb295573de3014f2f66f6099"
+  },
+  "archives": {
+    "universal-adsense-kit-v2-BACKUP.zip": "73a4dc620b0e513c1c170aad4afad8a23ae4f62be960063f1380d7db41116c65",
+    "universal-adsense-kit-v2.2.0-backup-2026-12-20.zip": "8acb09201f7e67964470a63e7f54680276e53d0921af87c87e2d352653a8810e",
+    "universal-adsense-kit-v2.2.1-backup.zip": "00a71b1c82cbcd1ccf9f72ddcec1789f9a1ae8eae4308c648360e7b0a4f1cfd9",
+    "universal-adsense-kit-v2.3.0-backup.zip": "f8e9dcab0a328729085de5ba6fb0b136308d8769e1af71c823ce9b957443af7e",
+    "universal-adsense-kit-v2.zip": "f8e9dcab0a328729085de5ba6fb0b136308d8769e1af71c823ce9b957443af7e"
+  },
+  "baseline_source_archive": "da40242072e2e211c1eb147ba0490c3c4d3c1a18f0e26e98158e1547a7e4f62d",
+  "alerts": [
+    {
+      "view": "inbox-with-message",
+      "site": "fresh",
+      "viewport": 390,
+      "observed": 497
+    },
+    {
+      "view": "uask-inbox",
+      "site": "restored",
+      "viewport": 390,
+      "observed": 497
+    },
+    {
+      "view": "inbox-with-message",
+      "site": "restored",
+      "viewport": 390,
+      "observed": 497
+    },
+    {
+      "view": "uask-inbox",
+      "site": "upgrade",
+      "viewport": 390,
+      "observed": 497
+    },
+    {
+      "view": "inbox-with-message",
+      "site": "upgrade",
+      "viewport": 390,
+      "observed": 497
+    }
+  ],
+  "js_exceptions": [],
+  "http_errors": [
+    [
+      "v221",
+      "/",
+      404
+    ],
+    [
+      "upgrade",
+      "/",
+      404
+    ]
+  ],
+  "privacy_probe": {
+    "v221": 404,
+    "upgrade": 404
+  }
+}

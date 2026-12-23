@@ -1,0 +1,25 @@
+MU_RUNTIME_BYTES=75612
+STRESS BENCHMARKS OK: 500 blueprints in 29.7ms | 100-heading TOC in 0.9ms | Peak Mem: 12 MB
+SPRINT 1 SMOKE PASSED (validation, pagination, recovery wiring, cleanup)
+ALL SMOKE TESTS PASSED: 14 niches x 3 variants (42 matrix runs), 10 languages, 6 styles x 24 SVG icons, 6 skins, compound domain splitter, theme hygiene, MU-plugin stub, and full ZIP archive verified.
+WordPress 7.1.5 / MariaDB 10.4.32-MariaDB / UASK 2.3.0
+PASS rewrite rejection + unchanged values accepted
+PASS abc/def/ghi rejected + Urdu/Arabic/Hindi facts
+PASS 18249 characters exactly reassembled from 4 prompts
+PASS failed and incomplete review page
+PASS nonce, busy lease, two saves / one draft, changed body, ID mismatch, publish guard, no demotion
+PASS failed postmeta insert + retry retained exactly one draft
+PASS Could not save redirect map. Rolled back. Source statuses, metadata and redirects verified. #7 publish, #8 publish, replacement #9 draft
+PASS Could not retire source #8. Rolled back. Source statuses, metadata and redirects verified. #7 publish, #8 publish, replacement #11 draft
+PASS partial recovery held live redirect + journal, nonce-protected retry restored sources
+PASS normal consolidation with preserved prior map
+PASS purge + MU_RUNTIME_BYTES=75612
+Chrome 158.0.8127.108
+PASS ur 4 voices, identical index, conversational tip correctly scoped
+PASS ar 4 voices, identical index, conversational tip correctly scoped
+PASS hi 4 voices, identical index, conversational tip correctly scoped
+PASS en 4 voices, identical index, conversational tip correctly scoped
+PASS rejected rewrite retained editor and showed both changes without retry
+PASS facts + section recovery + secret exclusion + partial review 1/3 resumed at 2/3
+PASS saved ID + token restored, placeholder lock, new session, manual review visible, 0 page errors
+v2.2.1 to v2.3.0. Equal data apart from plugin version. Identical installed theme tree.

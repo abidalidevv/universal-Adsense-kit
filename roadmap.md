@@ -3,7 +3,7 @@
 **Abid Kit | 23 December 2026 | Baseline v2.3.0**  
 [Detailed discussion, owner corrections aur Q01–Q60](UASK-DISCUSSION-2026-12-23.md) · [v2.3.0 evidence](dist/UPDATE-REPORT-v2.3.0.md) · [v2.2.1 history](dist/UPDATE-REPORT-v2.2.1.md)
 
-**Start here.** Project root `C:\Users\Ali\Desktop\abc`. Current handover documentation ka hai. Neeche ke unchecked items future work hain. P0 se start karein, phir safe cleanup aur language correction ko separate testable patches mein karein. Ek waqt mein ek implementation scope. Code, installed sites aur ZIPs ka status current files se confirm karein. Purana chat ya checkbox akela execution ka proof nahi.
+**Start here.** Project root `C:\Users\Ali\Desktop\abc`. [Phase 0 verification](dist/PHASE-0-REPORT.md) complete. Agla implementation scope P1 hai. Har patch ko alag test aur restore karein. Purana chat ya checkbox akela execution ka proof nahi.
 
 ## 1. Decisions jo har release mein follow karne hain
 
@@ -33,13 +33,13 @@
 | Optional after pilot | P11 | 1 |
 | Deferred backlog | F | 1 |
 
-**Resume point** — P0 partial. Versioned installer and offline source checkpoint are preserved. Continue with disposable WordPress baseline and restore testing before P1. No plugin feature release is marked complete by this planning update.
+**Resume point** — P0 complete, 1 of 12 planned units. P1 safe cleanup and recovery is next. Writer model choices, experiments and final tuning follow all 12 units. Optional P11 and future integrations remain separate decisions.
 
 Version numbers planning labels hain. P1 aur ML ko alag release candidates mein rakhein. ML ko v2.3.3 ka suggested patch label diya hai taake language bugs full design work ka wait na karein. Actual tag release ke waqt baseline se decide ho.
 
 | ID | Proposed target | Deliverable | Depends on | Current state |
 |---|---|---|---|---|
-| P0 | v2.3.0 baseline | Verified rollback copy, fixtures, baseline audit | Existing project | ZIP + local Git bundle saved. WordPress baseline and restore rehearsal pending |
+| P0 | v2.3.0 baseline | Verified rollback copy, fixtures, baseline audit | Existing project | Complete · [Report](dist/PHASE-0-REPORT.md) · [94 captures](raw/phase0/index.html) |
 | P1 | v2.3.1 | Safe cleanup, failure recovery, publication after removal | P0 | Planned first |
 | P2 | v2.3.2 | Truthful audit, starter protection, useful hosting checks | P0, P1 | Planned |
 | ML | v2.3.3 | Fix localized categories and language direction | P0, retest P1 | Requested, defect reproduced |
@@ -47,7 +47,7 @@ Version numbers planning labels hain. P1 aur ML ko alag release candidates mein 
 | P4 | v2.5.0 | Full Niche Profiles, topic map, localized taxonomy | ML, P3 | Planned |
 | P5 | v2.6.0 | Truthful trust pages | P1, P4 | Planned |
 | P6 | v2.7.0 | Design Engine, typography and mobile layouts | P4, P5 | Design direction recorded |
-| P7 | v2.8.0 | Writer, Rewriter, source and model evaluation | P3, P4 | Later |
+| P7 | v2.8.0 | Writer and Rewriter safeguards, sources and recovery | P3, P4 | Keep current models during the 12 units |
 | P8 | v2.9.0 | Media, watermark, charts, contextual linking | P4, P6, P7 | Requested |
 | P9 | v3.0.0 | Integrated readiness and rejection recovery | P1–P8, ML | Planned |
 | P10 | v3.1.0 | Useful niche tools and ongoing maintenance | P9 | Later |
@@ -99,13 +99,13 @@ Paths neeche project root ke relative hain. **P** means `src/plugin/universal-ad
 
 **Goal.** Current working setup ko recoverable bana kar changes start karna.
 
-- [ ] Read [original handover](raw/CHATGPT-HANDOVER-BRIEF.md) and both update reports. Read actual target files and call sites. Older brief includes historical file names. Use current package inventory.
-- [ ] Inspect Git status and diff first. Existing worktree contains tracked modifications and untracked test/report files. Do not reset, overwrite, or fold unrelated work into the patch. Separate current working source from last Git commit.
+- [x] Read [original handover](raw/CHATGPT-HANDOVER-BRIEF.md) and both update reports. Read actual target files and call sites. Older brief includes historical file names. Use current package inventory.
+- [x] Inspect Git status and diff first. Existing worktree contains tracked modifications and untracked test/report files. Do not reset, overwrite, or fold unrelated work into the patch. Separate current working source from last Git commit.
 - [x] Before source edits create **one ZIP-only backup** `dist/universal-adsense-kit-v2.3.0-backup.zip` from verified current distribution. If already present compare contents and preserve the existing copy. For future versions use the version being replaced. SHA-256 equality required.
 - [x] Keep `universal-adsense-kit-v2-BACKUP.zip`, `universal-adsense-kit-v2.2.0-backup-2026-12-20.zip` and `universal-adsense-kit-v2.2.1-backup.zip` untouched. Git ignores ZIP files. A tag alone will not preserve them.
-- [ ] Preserve source checkpoint, current theme ZIP hash, settings fixture and rollback notes separately. Review local Git changes by file. No remote push or public upload implicitly authorized.
-- [ ] Prepare disposable WordPress with synthetic data, blocked real provider calls and local mail capture. Only an isolated install can execute destructive cleanup tests. Do not use the owner's site, real inbox, publisher tags or ad clicks.
-- [ ] Record fresh/upgrade state for all 6 wizard steps, 9 admin areas, theme and current release tests. Capture desktop and mobile screenshots as private evidence.
+- [x] Preserve source checkpoint, current theme ZIP hash, settings fixture and rollback notes separately. Review local Git changes by file. No remote push or public upload implicitly authorized.
+- [x] Prepare disposable WordPress with synthetic data, blocked real provider calls and local mail capture. Only an isolated install can execute destructive cleanup tests. Do not use the owner's site, real inbox, publisher tags or ad clicks.
+- [x] Record fresh/upgrade state for all 6 wizard steps, 9 admin areas, theme and current release tests. Capture desktop and mobile screenshots as private evidence.
 
 ### Local version control and recovery
 
@@ -115,6 +115,7 @@ The checkout already has a GitHub origin. No GitHub link, password, token or rem
 |---|---|
 | `dist/universal-adsense-kit-v2.3.0-backup.zip` | Exact installable plugin and bundled theme. 365,575 bytes. SHA-256 equals the v2.3.0 distribution hash in section 2. |
 | `raw/versions/uask-v2.3.0.bundle` | Standalone local Git history of the working source, tests, the two update reports, original handover brief and both Markdown files. The tag `uask-v2.3.0` preserves the pre-recheck plan. The tag `plan-verified` contains the revised plan. |
+| `raw/versions/uask-v2.3.0-phase0.bundle` | Offline tag `phase0-verified` contains source, tests, documentation, sanitized settings, private captures and evidence. Keep the ZIPs separately. |
 | Existing project Git history | Remains separate and unchanged. The local bundle is a private recovery copy, not a replacement for existing history. |
 
 **Verify or recover from the project root in PowerShell.** Choose a fresh target. Never clone over the working project. The offline clone reads only the local bundle. Generated ZIPs stay separate. Original source does not contain a live site's database, media, configuration or inbox.
@@ -128,11 +129,13 @@ git -C .\raw\versions\restore-v2.3.0 log --oneline --decorate -2
 
 On future phases, record baseline ZIP hash, changed paths, new checkpoint/tag, actual tests and next actions. Preserve the previous bundle. If continuing offline history, clone the last bundle privately, transfer reviewed changes, inspect any deletions, commit the next phase there, then export a new versioned bundle and test it in a separate folder. Keep the existing GitHub repository untouched unless owner explicitly requests synchronization. Never push a private archive or raw brief automatically. A second copy on another disk protects against losing the development PC.
 
-**Done when** a second disposable installation can be reconstructed from baseline source, archived ZIP and its own fixture DB/files, hashes match and old backups remain unchanged. Recheck credentials exclusion before sharing any fixture.
+**Result, 23 December 2026.** Restore completed using the v2.3.0 backup. The two database exports matched and all 3,391 files matched. A configured v2.2.1 site retained its data after plugin upgrade. Its theme stayed at 2.2.1. See [recovery commands and findings](dist/PHASE-0-REPORT.md) and the [synthetic fixture](raw/phase0/settings-fixture.json). Current source and site backups have different roles.
 
 ## 4. P1 · Safe cleanup, production readiness and recovery
 
 **Primary code.** `UASK_Cleanup::handle_cleanup_action()`, `stage1_paths()`, `stage2_paths()`, `purge_cleanup_state()`, `prepare_pages_before_full_uninstall()`, `build_mu_runtime_code()`, `build_config_snapshot()`, `render_cleanup_card()`, contact and SEO runtime, main plugin bootstrap. Resolve C01–C10 in discussion §33.
+
+**P0 regression cases.** Record installed theme and plugin versions independently. A pre-existing Privacy Policy draft survived the wizard. Check published status and anonymous access before readiness or cleanup. Provide an editor review link and retain existing content. Keep the 390 px Inbox overflow (497 px) on the UI backlog under the CSS lock. Test the one-page pagination deprecation in a separate theme patch. [Evidence](dist/PHASE-0-REPORT.md).
 
 ### Work sequence
 
@@ -254,13 +257,13 @@ On future phases, record baseline ZIP hash, changed paths, new checkpoint/tag, a
 
 **Acceptance.** Screens at 320, 390, 768, 1366/1440 px with long heading, empty state, no featured image, real content, RTL, keyboard and zoom. No overflow or blocked navigation. Network log shows zero default theme font downloads. Compare before/after page weight, requests, LCP and CLS. Field p75 targets LCP ≤ 2.5s, INP ≤ 200ms, CLS ≤ 0.1 where real data exists. No field data means “unmeasured”. [Performance reference](https://web.dev/articles/vitals). Wishlist counts in discussion §28 are expansion ideas, not release gates.
 
-## 11. P7 · Writer, Rewriter, model choice and recovery
+## 11. P7 · Writer, Rewriter, sources and recovery
+
+**Scope.** Preserve the current models. Work on the safeguards here with offline fixtures. Provider selection, comparisons and model changes follow the 12 planned units.
 
 **Files.** `class-ai-writer.php` including `write_article_chunk()`, `humanize_chunk()`, `protected_tokens()`, `review_pages()`, `dispatch_with_fallback()`. Also `class-article-writer.php`, `class-ai-scanner.php`, `class-ai-settings.php`, `article-writer.js`, `ai-scanner.js`, and the separate optional detector.
 
 - [ ] Feed niche, sub-angle, site and section intent, selected locale, audience, source extracts, terminology, owner evidence, categories and earlier summaries to each appropriate call. Do not send private material or unneeded posts.
-- [ ] Per-provider model selection, current free eligibility, permitted fallback allowlist, estimated limits, audit of provider/model actually used and one test generation. No automatic switch to a different data processor without approval. No paid path in zero-cost mode. Catch failure and preserve the chunk.
-- [ ] Compare candidates on the same 10 anonymized briefs across languages and article types. Blind human review for facts, clarity, added insight, voice, repetitions, cost, failure rate and latency. Record model ID and test date. No preselected winner.
 - [ ] Keep protected token checks. Add semantic contrasts, conditions, source context, unit and date consistency, repeated facts, claims needing review and negation. A second AI opinion is a suggestion, never external verification by itself.
 - [ ] Full draft review including end sections. Progress by checked parts, prompt budget, exact failed part, user retry and revision-bound summary. Detect cross-page contradictions. Browser refresh and quota interruption preserve safe state without storing keys.
 - [ ] Preserve idempotent draft token + post ID, capability/nonce guards, cross-user isolation, pending write repair, duplicate click safety, new session, post publish status and rollback. AI scanner editorial checks stay local by default.
@@ -411,8 +414,17 @@ Get-FileHash -Algorithm SHA256 -LiteralPath 'src\plugin\universal-adsense-kit\bu
 | 30–32 · Images, watermark, charts, six operators | P8, P11 and operating procedure |
 | 33–35 · Cleanup risks, baseline, latest decisions | P0, P1, ML and release checklist |
 
+### After the 12 planned units · Article Writer models and final tuning
+
+Owner requested this order on 23 December 2026. Keep the original evaluation criteria. P7 covers the existing implementation and safety tests.
+
+- [ ] Per-provider model selection, current free eligibility, permitted fallback allowlist, estimated limits, audit of provider/model actually used and one test generation. No automatic switch to a different data processor without approval. No paid path in zero-cost mode. Catch failure and preserve the chunk.
+- [ ] Compare candidates on the same 10 anonymized briefs across languages and article types. Blind human review for facts, clarity, added insight, voice, repetitions, cost, failure rate and latency. Record model ID and test date. No preselected winner.
+
+- [ ] Re-run protected facts, source checks, language consistency, timeouts, recovery and cleanup tests with the selected candidate. Review final adjustments separately before a release.
+
 ### Next session
 
-Owner confirmed documentation first and local version control. The interruption recheck preserved both plans. Next finish the open P0 items, then implement P1 unless the owner selects ML first. Read the most recent owner instruction before touching any source. Do not assume a backup exists until verified. Keep each release independently reversible. If switching between Codex and Antigravity, use the same reviewed source checkpoint and have only one tool edit a given release at a time.
+Begin P1 from the local `phase0-verified` checkpoint when requested. Verify the ZIP and bundle again. Use only disposable installations for cleanup tests. Review C01–C10 and the [P0 findings](dist/PHASE-0-REPORT.md). Keep each release independently reversible. Only one tool should edit a given release at a time.
 
 **Phase log template** — Phase ID · scope · starting ZIP hash · backup path/hash · baseline Git state · approved decisions · changed files/symbols · tests and failing cases · MU size · artifacts · remaining live verification · rollback instructions · next phase.

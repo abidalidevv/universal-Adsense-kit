@@ -1,0 +1,11 @@
+{
+  "files": 3391,
+  "files_manifest_sha256": "76db64ec154f184dcbea38772b59413aa786abf8566809e8e9538c98ce36bdf6",
+  "db_bytes": 80057,
+  "db_sha256": "2fbaec64dd208fec211f4f8484e75a0b6633a4f82f3689fd8b6d09bd12cb1e5c",
+  "restored_db_sha256": "2fbaec64dd208fec211f4f8484e75a0b6633a4f82f3689fd8b6d09bd12cb1e5c",
+  "restored_files_manifest_sha256": "76db64ec154f184dcbea38772b59413aa786abf8566809e8e9538c98ce36bdf6",
+  "upload_files": 4,
+  "fixture_zip_sha256": "cd94de846e5e08e9807132f4953d8f96958339b644fd9bb307999725db0a28f0",
+  "plugin_sha256": "f8e9dcab0a328729085de5ba6fb0b136308d8769e1af71c823ce9b957443af7e"
+}
