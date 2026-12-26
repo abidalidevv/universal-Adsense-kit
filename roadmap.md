@@ -1,10 +1,10 @@
 # Universal AdSense Kit • Development roadmap
 
-**Abid Kit | 23 December 2026 | Current v2.3.1 · P0 baseline v2.3.0**
+**Abid Kit | 26 December 2026 | Current v2.3.2 · P0 baseline v2.3.0**
 
 [Detailed discussion, owner corrections aur Q01–Q60](UASK-DISCUSSION-2026-12-23.md) · [v2.3.0 evidence](dist/UPDATE-REPORT-v2.3.0.md) · [v2.2.1 history](dist/UPDATE-REPORT-v2.2.1.md)
 
-**Start here.** Project root `C:\Users\Ali\Desktop\abc`. [Phase 0 verification](dist/PHASE-0-REPORT.md) complete. [Phase 1 cleanup](dist/UPDATE-REPORT-v2.3.1.md) locally tested. Agla implementation scope P2 hai. Har patch ko alag test aur restore karein. Purana chat ya checkbox akela execution ka proof nahi.
+**Start here.** Project root `C:\Users\Ali\Desktop\abc`. [Phase 0 verification](dist/PHASE-0-REPORT.md) complete. [Phase 1 cleanup](dist/UPDATE-REPORT-v2.3.1.md) locally tested. [Phase 2 audit](dist/UPDATE-REPORT-v2.3.2.md) locally tested. Agla scope ML hai. Har patch ko alag test aur restore karein. Purana chat ya checkbox akela execution ka proof nahi.
 
 ## 1. Decisions jo har release mein follow karne hain
 
@@ -34,7 +34,7 @@
 | Optional after pilot | P11 | 1 |
 | Deferred backlog | F | 1 |
 
-**Resume point** — P0 and P1 complete locally, 2 of 12 planned units. P2 audit correctness is next. Writer model choices, experiments and final tuning follow all 12 units. Optional P11 and future integrations remain separate decisions.
+**Resume point** — P0, P1 and P2 complete locally, 3 of 12 planned units. ML multilingual repair is next. Writer model choices, experiments and final tuning follow all 12 units. Optional P11 and future integrations remain separate decisions.
 
 Version numbers planning labels hain. P1 aur ML ko alag release candidates mein rakhein. ML ko v2.3.3 ka suggested patch label diya hai taake language bugs full design work ka wait na karein. Actual tag release ke waqt baseline se decide ho.
 
@@ -42,8 +42,8 @@ Version numbers planning labels hain. P1 aur ML ko alag release candidates mein 
 |---|---|---|---|---|
 | P0 | v2.3.0 baseline | Verified rollback copy, fixtures, baseline audit | Existing project | Complete · [Report](dist/PHASE-0-REPORT.md) · [94 captures](raw/phase0/index.html) |
 | P1 | v2.3.1 | Safe cleanup, failure recovery, publication after removal | P0 | Complete locally · [Report](dist/UPDATE-REPORT-v2.3.1.md) |
-| P2 | v2.3.2 | Truthful audit, starter protection, useful hosting checks | P0, P1 | Next |
-| ML | v2.3.3 | Fix localized categories and language direction | P0, retest P1 | Requested, defect reproduced |
+| P2 | v2.3.2 | Truthful audit, starter protection, useful hosting checks | P0, P1 | Complete locally · [Report](dist/UPDATE-REPORT-v2.3.2.md) |
+| ML | v2.3.3 | Fix localized categories and language direction | P0, retest P1 | Next · defect reproduced |
 | P3 | v2.4.0 | Adaptive Original Contribution Checker | P2, ML | Planned |
 | P4 | v2.5.0 | Full Niche Profiles, topic map, localized taxonomy | ML, P3 | Planned |
 | P5 | v2.6.0 | Truthful trust pages | P1, P4 | Planned |
@@ -184,15 +184,18 @@ On future phases, record baseline ZIP hash, changed paths, new checkpoint/tag, a
 
 ## 5. P2 · Audit correctness and useful hosting checks
 
+**26 December 2026** · [Report](dist/UPDATE-REPORT-v2.3.2.md) · [Test evidence](raw/phase2/verification.txt). Local tag `phase2-verified`. Keep `dist/universal-adsense-kit-v2.3.2-backup.zip` with `raw/versions/uask-v2.3.2-phase2.bundle`.
+
 **Code.** `UASK_Readiness_Audit::run_audit()`, `probe_bot_accessibility()`, `UASK_Precheck_Crawler::probe_bot_parity_and_supply_chain()`, `crawl_post_batch()`, `get_inbound_link_lookup()`, `UASK_Content_Ops::build_appeal_summary_markdown()`, `UASK_Setup_Wizard::phase_optional_starter_post()`, `class-deep-health.php`, SEO endpoints.
 
-- [ ] A01–A04. Separate coverage, severity, result, policy reference and personal threshold. Count stable IDs across batches. Never use a 100 or 200 item sample as total. Unknown, stale, failed and not-applicable are distinct. Exclude explained N/A only. One critical issue overrides aggregate color.
-- [ ] A05–A10. Check real published bylines and links, trust pages by role and actual public response, contact form behavior, CMP evidence, live root ads.txt and parsed sitemap indexes. One evidence source feeds dashboard, exports and rejection report.
-- [ ] A11–A12. Probe relevant public pages including AdSense user agents, rendered internal links and canonical destinations. Use bounded requests, safe WordPress URL validation and redirect checks, no cookies or private destinations. Simulations are labelled. Refresh stale evidence after content, cache, domain or setting changes.
-- [ ] A15–A17. Disable silent demo fallback to published post. Preserve existing posts on slug collision. Handle zero and WP_Error results. Retry safely. Keep optional starter default skip.
-- [ ] Run short batches with lease, cursor, progress, timer and manual resume. Test disabled WP-Cron with and without external runner, blocked loopback, duplicate cron, expired lease, interrupted browser and low memory.
-- [ ] Check working HTTPS, www redirects, actual IPv6 only when published, 403/429/5xx, cache, REST, PHP upload compatibility, mail receipt and backup evidence. Heavy provider dashboards remain manual. No GoDaddy login, DNS rewriting or extra account required.
-- [ ] Audit 404 storage and escaping with harmless encoded paths and concurrent visits. Preserve DB lease semantics. Confirm valid WordPress 404 responses versus soft 404s.
+- [x] A01–A04. Separate coverage, severity, result, policy reference and personal threshold. Count stable IDs across batches. Never use a 100 or 200 item sample as total. Unknown, stale, failed and not-applicable are distinct. Exclude explained N/A only. One critical issue overrides aggregate color.
+- [x] A05–A10. Check real published bylines and links, trust pages by role and actual public response, contact form behavior, CMP evidence, live root ads.txt and parsed sitemap indexes. One evidence source feeds dashboard, exports and rejection report.
+- [x] A11–A12. Probe relevant public pages including AdSense user agents, rendered internal links and canonical destinations. Use bounded requests, safe WordPress URL validation and redirect checks, no cookies or private destinations. Simulations are labelled. Refresh stale evidence after content, cache, domain or setting changes.
+- [x] A15–A17. Disable silent demo fallback to published post. Preserve existing posts on slug collision. Handle zero and WP_Error results. Retry safely. Keep optional starter default skip.
+- [x] Run short batches with lease, cursor, progress, timer and manual resume. Test disabled WP-Cron with and without an explicitly invoked cron callback, blocked loopback, duplicate cron, expired lease, interrupted browser and low memory.
+- [x] Implement HTTPS, www, IPv6 when published, 403/429/5xx, cache, REST, upload compatibility and owner confirmations. HTTP tests used fixtures and the no-AAAA case.
+- [x] Audit 404 storage and escaping with harmless encoded paths and concurrent visits. Preserve DB lease semantics. Confirm valid WordPress 404 responses versus soft 404s.
+- [ ] On staging confirm external DNS, live IPv6 where available, TLS, cache purge, host scheduler, mail delivery, CMP and actual restore. No provider credentials or DNS writes needed for local checks.
 
 **Acceptance examples.** Inject an error on item 201 and the report must include it. Mark 1/36 unreachable and dashboard cannot show complete. Publisher ID plus false HTML ads.txt cannot pass. Same slug with existing article must preserve original title, content and publication state. Errors identify URL, expectation, observation, remedy and retest.
 
@@ -437,6 +440,6 @@ Owner requested this order on 23 December 2026. Keep the original evaluation cri
 
 ### Next session
 
-Begin P2 only when requested. Start from the local `phase1-verified` checkpoint. Verify the v2.3.1 backup, read the [P1 limits](dist/UPDATE-REPORT-v2.3.1.md) and use disposable installations. Keep the P0 and P1 checkpoints. Only one tool should edit a given release at a time.
+Begin ML only when requested. Start from `phase2-verified`. Verify the v2.3.2 backup, read the [P2 limits](dist/UPDATE-REPORT-v2.3.2.md) and use disposable installations. Keep earlier checkpoints. Only one tool should edit a release at a time.
 
 **Phase log template** — Phase ID · scope · starting ZIP hash · backup path/hash · baseline Git state · approved decisions · changed files/symbols · tests and failing cases · MU size · artifacts · remaining live verification · rollback instructions · next phase.

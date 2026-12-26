@@ -1822,10 +1822,12 @@
         .then(function (r4) {
           if (!r4 || !r4.success) throw new Error((r4 && r4.data && r4.data.message) || 'Phase 4 failed');
           var d = r4.data || {};
-          var probeMsg = (d.ads_probe && d.ads_probe.message) ? ' | ' + d.ads_probe.message : '';
+          var starter = d.starter || {};
+                var starterMsg = starter.warning || starter.message || "";
+                var probeMsg = (d.ads_probe && d.ads_probe.message) ? ' | ' + d.ads_probe.message : '';
           var finishLaunchUI = function (pluginNote) {
-            setLaunchProgress(100, 'Website Launched Successfully!' + probeMsg + (pluginNote ? ' | ' + pluginNote : ''), false);
-            if (launchTitleEl) launchTitleEl.textContent = 'Launch Complete — Your Site Is Live!';
+            setLaunchProgress(100, 'Core setup finished. ' + starterMsg + probeMsg + (pluginNote ? ' | ' + pluginNote : ''), !!starter.warning);
+            if (launchTitleEl) launchTitleEl.textContent = starter.warning ? 'Setup finished — review starter' : 'Setup finished — review your site';
             if (launchSubmitBtn) launchSubmitBtn.textContent = 'Launched ✓';
             if (launchActionsEl) {
               launchActionsEl.style.display = 'flex';

@@ -147,46 +147,60 @@ class UASK_Article_Writer {
 
         $stop   = array( 'the', 'and', 'for', 'with', 'how', 'what', 'why', 'when', 'where', 'best', 'guide', 'guides', 'your', 'from', 'that', 'this', 'into', 'are', 'you', 'our', 'can', 'tips' );
         $raw_kw = strtolower( trim( $topic . ' ' . $focus_kw ) );
-        preg_match_all( '/[a-z0-9]{3,}/', $raw_kw, $kw_matches );
+        preg_match_all( '/[\p{L}\p{N}\p{M}]{3,}/u', $raw_kw, $kw_matches );
         $terms  = array_values( array_diff( array_unique( $kw_matches[0] ?? array() ), $stop ) );
 
-        $pool = get_posts( array(
-            'post_type'      => 'post',
-            'post_status'    => 'publish',
-            'posts_per_page' => 40,
-            'orderby'        => 'date',
-            'order'          => 'DESC',
-        ) );
-
+        // Rank the complete title inventory in keyset batches, retaining only the best links.
+        global $wpdb;
+        $last = PHP_INT_MAX;
+        $idx = 0;
         $scored = array();
-        foreach ( $pool as $idx => $p ) {
-            $score     = 0;
-            $post_cats = function_exists( 'wp_get_post_categories' ) ? wp_get_post_categories( $p->ID ) : array();
-            if ( $cat_id > 0 && in_array( $cat_id, (array) $post_cats, true ) ) {
-                $score += 5;
+        $scan = class_exists( 'UASK_Audit_Evidence' ) ? UASK_Audit_Evidence::current() : array();
+        do {
+            $pool = $wpdb->get_results( $wpdb->prepare(
+                "SELECT ID,post_title,post_name FROM {$wpdb->posts} WHERE post_type='post' AND post_status='publish' AND post_password='' AND ID < %d ORDER BY ID DESC LIMIT 100", $last
+            ) );
+            if ( ! $pool ) { break; }
+            $matches = $cat_id ? wp_get_object_terms( wp_list_pluck( $pool, 'ID' ), 'category', array( 'fields' => 'all_with_object_id' ) ) : array();
+            $in_category = array();
+            foreach ( is_wp_error( $matches ) ? array() : $matches as $match ) {
+                if ( (int) $match->term_id === $cat_id ) { $in_category[ $match->object_id ] = true; }
             }
-            $hay = strtolower( (string) $p->post_title . ' ' . (string) $p->post_name );
-            foreach ( $terms as $term ) {
-                if ( false !== strpos( $hay, $term ) ) {
-                    $score += 3;
+            foreach ( $pool as $p ) {
+                ++$idx;
+                $last = (int) $p->ID;
+                $score     = 0;
+                if ( isset( $in_category[ $last ] ) ) {
+                    $score += 5;
                 }
+                $hay = strtolower( (string) $p->post_title . ' ' . (string) $p->post_name );
+                foreach ( $terms as $term ) {
+                    if ( false !== strpos( $hay, $term ) ) {
+                        $score += 3;
+                    }
+                }
+                if ( $score > 0 && ! empty( $scan['items'][ $last ]['url'] ) ) {
+                    $key = UASK_Audit_Probes::key( $scan['items'][ $last ]['url'] );
+                    if ( ! isset( $scan['links'][ $key ] ) && ! isset( $scan['rendered'][ $key ] ) ) { ++$score; }
+                }
+                $scored[] = array(
+                    'score' => $score,
+                    'idx'   => $idx,
+                    'title' => $p->post_title,
+                    'id' => $last,
+                );
             }
-            $scored[] = array(
-                'score' => $score,
-                'idx'   => $idx,
-                'title' => $p->post_title,
-                'url'   => get_permalink( $p->ID ),
-            );
-        }
-        usort( $scored, function ( $a, $b ) {
-            if ( $a['score'] !== $b['score'] ) {
-                return $b['score'] <=> $a['score'];
-            }
-            return $a['idx'] <=> $b['idx'];
-        } );
-
+            usort( $scored, function ( $a, $b ) {
+                if ( $a['score'] !== $b['score'] ) {
+                    return $b['score'] <=> $a['score'];
+                }
+                return $a['idx'] <=> $b['idx'];
+            } );
+            $scored = array_slice( $scored, 0, 12 );
+        } while ( count( $pool ) === 100 );
         $seen = array();
         foreach ( array_slice( $scored, 0, 12 ) as $item ) {
+            $item['url'] = get_permalink( $item['id'] );
             if ( ! isset( $seen[ $item['url'] ] ) ) {
                 $links[]              = array( 'title' => $item['title'], 'url' => $item['url'] );
                 $seen[ $item['url'] ] = true;

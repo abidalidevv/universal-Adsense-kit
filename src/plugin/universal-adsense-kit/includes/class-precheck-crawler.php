@@ -27,162 +27,36 @@ class UASK_Precheck_Crawler {
      * @return array
      */
     public static function probe_bot_parity_and_supply_chain( $force = false ) {
-        if ( ! $force ) {
-            $cached = get_transient( 'uask_bot_parity_probe' );
-            if ( is_array( $cached ) && isset( $cached['bot_results'] ) ) {
-                return $cached;
-            }
+        if ( $force ) {
+            UASK_Deep_Health::start_scan();
         }
-
-        $home_url  = home_url( '/' );
-        $latest    = get_posts( array( 'post_type' => 'post', 'post_status' => 'publish', 'numberposts' => 1, 'fields' => 'ids' ) );
-        $post_url  = ! empty( $latest[0] ) ? get_permalink( (int) $latest[0] ) : '';
-        $endpoints = array_filter( array(
-            'home'    => $home_url,
-            'post'    => $post_url,
-            'robots'  => home_url( '/robots.txt' ),
-            'sitemap' => function_exists( 'wp_sitemaps_get_server' ) && wp_sitemaps_get_server()->sitemaps_enabled() ? get_sitemap_url( 'index' ) : '',
-        ) );
-
-        $bots = array(
-            'Desktop-Ref'          => 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/126.0 Safari/537.36',
-            'Mediapartners-Google' => 'Mediapartners-Google/2.1',
-            'Google-InspectionTool'=> 'Mozilla/5.0 (compatible; Google-InspectionTool/1.0; +http://www.google.com/bot.html)',
-            'Googlebot-Smartphone' => 'Mozilla/5.0 (Linux; Android 10; Pixel 5) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0 Mobile Safari/537.36 (compatible; Googlebot/2.1; +http://www.google.com/bot.html)',
-            'AdsBot-Google'        => 'AdsBot-Google (+http://www.google.com/adsbot.html)',
-            'AdsBot-Google-Mobile' => 'Mozilla/5.0 (Linux; Android 10; Pixel 5) AppleWebKit/537.36 Mobile Safari/537.36 (compatible; AdsBot-Google-Mobile; +http://www.google.com/mobile/adsbot.html)',
-        );
-
+        $s = UASK_Audit_Evidence::current();
+        $bot_results = $bot_summary = $bot_failures = $ep_failures = $slow_warns = $cloaking_warns = array();
+        $max_request_ms = 0;
         $loopback_blocked = false;
-        $bot_failures     = array();
-        $cloaking_warns   = array();
-        $slow_warns       = array();
-        $headers_summary  = array();
-        $bot_summary      = array();
-        $bot_results      = array();
-        $incomplete       = false;
-        $max_request_ms   = 0;
-        $ref_words        = 0;
-        $ref_title        = '';
-        $net_start        = microtime( true );
-
-        foreach ( $bots as $label => $ua ) {
-            if ( ( microtime( true ) - $net_start ) > 6.0 ) {
-                $incomplete = true;
-                break;
+        $ads_detail = 'No Pub ID set yet or public response unverified.';
+        foreach ( $s['results'] ?? array() as $r ) {
+            $label = $r['agent'];
+            $ms = $r['time_ms'] ?? 0;
+            $max_request_ms = max( $max_request_ms, $ms );
+            if ( 'seller' === $r['kind'] ) {
+                $ads_detail = 'pass' === $r['status'] ? 'Seller response verified.' : $r['note'];
             }
-            $t0   = microtime( true );
-            $resp = wp_remote_get( $home_url, array( 'timeout' => 2, 'limit_response_size' => 1048576, 'redirection' => 2, 'user-agent' => $ua ) );
-            $ms   = (int) round( ( microtime( true ) - $t0 ) * 1000 );
-
-            if ( is_wp_error( $resp ) ) {
-                $incomplete = $loopback_blocked = true;
-                break;
-            }
-            $code = (int) wp_remote_retrieve_response_code( $resp );
-            $hdrs = wp_remote_retrieve_headers( $resp );
-            $body = (string) wp_remote_retrieve_body( $resp );
-            $cf_m = is_object( $hdrs ) || is_array( $hdrs ) ? (string) ( $hdrs['cf-mitigated'] ?? '' ) : '';
-
-            $max_request_ms = max( $ms, $max_request_ms );
-            $bot_results[ $label ] = ( 200 === $code && '' !== trim( $body ) && false === stripos( $cf_m, 'challenge' ) && false === stripos( $body, 'cf-challenge' ) );
-            if ( ! $bot_results[ $label ] ) {
-                $bot_failures[] = "{$label}: HTTP {$code}";
-                continue;
-            }
-            $bot_summary[] = "{$label} 200 ({$ms}ms)";
-            if ( $ms > 1200 ) {
-                $slow_warns[] = "{$label} request took {$ms}ms (>1200ms)";
-            } elseif ( $ms > 600 ) {
-                $slow_warns[] = "{$label} slow request {$ms}ms (>600ms)";
-            }
-
-            $title = '';
-            if ( preg_match( '/<title[^>]*>(.*?)<\/title>/is', $body, $tm ) ) {
-                $title = strtolower( trim( wp_strip_all_tags( $tm[1] ) ) );
-            }
-            $plain = trim( preg_replace( '/\s+/u', ' ', wp_strip_all_tags( $body ) ) );
-            $words = '' !== $plain ? count( explode( ' ', $plain ) ) : 0;
-
-            if ( 'Desktop-Ref' === $label ) {
-                $ref_words = $words;
-                $ref_title = $title;
-                $headers_summary = array(
-                    'encoding' => (string) ( $hdrs['content-encoding'] ?? 'none' ),
-                    'nosniff'  => (string) ( $hdrs['x-content-type-options'] ?? '' ),
-                    'cache'    => (string) ( $hdrs['cf-cache-status'] ?? ( $hdrs['x-litespeed-cache'] ?? 'none' ) ),
-                    'perm_pol' => (string) ( $hdrs['permissions-policy'] ?? '' ),
-                    'ref_pol'  => (string) ( $hdrs['referrer-policy'] ?? '' ),
-                );
-            } else {
-                if ( '' !== $ref_title && '' !== $title && $title !== $ref_title ) {
-                    $cloaking_warns[] = "{$label} title mismatch vs desktop";
-                } elseif ( $ref_words > 80 && $words < (int) floor( $ref_words * 0.55 ) ) {
-                    $cloaking_warns[] = "{$label} returned stripped content ({$words}w vs {$ref_words}w)";
-                }
+            if ( 'home' === $r['kind'] ) {
+                $bot_results[ $label ] = 'unknown' === $r['status'] ? null : 'pass' === $r['status'];
+                $bot_summary[] = $label . ' HTTP ' . $r['code'] . ' ' . $ms . 'ms';
+                if ( 'unknown' === $r['status'] ) { $loopback_blocked = true; }
+                if ( 'fix' === $r['status'] ) { $bot_failures[] = $label . ': HTTP ' . $r['code']; }
+                if ( $ms > 1500 ) { $slow_warns[] = $label . ' slow response'; }
+            } elseif ( 'fix' === $r['status'] ) {
+                $ep_failures[] = $r['url'] . ' HTTP ' . $r['code'];
             }
         }
-
-        // Check secondary endpoints with Googlebot-Smartphone cleanly.
-        $ep_failures = array();
-        if ( ! $loopback_blocked ) {
-            foreach ( $endpoints as $ekey => $eurl ) {
-                if ( 'home' === $ekey ) {
-                    continue;
-                }
-                if ( ( microtime( true ) - $net_start ) > 6.0 ) {
-                    $incomplete = true;
-                    break;
-                }
-                $er = wp_remote_get( $eurl, array( 'timeout' => 2, 'limit_response_size' => 1048576, 'redirection' => 1, 'user-agent' => $bots['Googlebot-Smartphone'] ) );
-                if ( ! is_wp_error( $er ) ) {
-                    $ec = (int) wp_remote_retrieve_response_code( $er );
-                    if ( 200 !== $ec ) {
-                        $ep_failures[] = "/{$ekey} HTTP {$ec}";
-                    }
-                } else {
-                    $incomplete = true;
-                }
-            }
-        }
-
-        // Check ads.txt format & Site Kit account cross-match (TODO-801).
-        $seo        = class_exists( 'UASK_AdSense_SEO' ) ? UASK_AdSense_SEO::get_settings() : array();
-        $uask_pub   = class_exists( 'UASK_AdSense_SEO' ) ? UASK_AdSense_SEO::normalize_pub_id( $seo['adsense_pub_id'] ?? '' ) : '';
-        $sk_opt     = get_option( 'googlesitekit_adsense_settings', array() );
-        $sk_pub     = class_exists( 'UASK_AdSense_SEO' ) ? UASK_AdSense_SEO::normalize_pub_id( (string) ( $sk_opt['accountID'] ?? '' ) ) : '';
-        $id_conflict = ( '' !== $uask_pub && '' !== $sk_pub && $uask_pub !== $sk_pub );
-
-        $ads_line_ok = true;
-        $ads_detail  = ( '' !== $uask_pub ) ? 'Pub ID valid (virtual /ads.txt active)' : 'No Pub ID set yet (check the verification method in AdSense)';
-        $ads_path    = class_exists( 'UASK_AdSense_SEO' ) ? UASK_AdSense_SEO::resolve_ads_txt_path() : ABSPATH . 'ads.txt';
-        if ( class_exists( 'UASK_AdSense_SEO' ) && is_file( $ads_path ) ) {
-            $raw_ads     = (string) @file_get_contents( $ads_path );
-            $ads_line_ok = UASK_AdSense_SEO::has_google_seller_record( $raw_ads, $uask_pub ?: $sk_pub );
-            $ads_detail  = $ads_line_ok ? 'Physical ads.txt contains the expected Google seller record.' : 'Review the physical ads.txt DIRECT record and publisher ID.';
-        }
-
-        $ok = empty( $bot_failures ) && empty( $ep_failures ) && empty( $cloaking_warns ) && ! $id_conflict && $ads_line_ok;
-
-        $res = array(
-            'ok'               => $ok,
-            'incomplete'       => $incomplete,
-            'bot_results'      => $bot_results,
-            'max_request_ms'   => $max_request_ms,
-            'loopback_blocked' => $loopback_blocked,
-            'bot_summary'      => $bot_summary,
-            'bot_failures'     => $bot_failures,
-            'ep_failures'      => $ep_failures,
-            'cloaking_warns'   => $cloaking_warns,
-            'slow_warns'       => $slow_warns,
-            'headers'          => $headers_summary,
-            'id_conflict'      => $id_conflict,
-            'uask_pub'         => $uask_pub,
-            'sk_pub'           => $sk_pub,
-            'ads_detail'       => $ads_detail,
-        );
-        set_transient( 'uask_bot_parity_probe', $res, 180 );
-        return $res;
+        $incomplete = 'done' !== ( $s['phase'] ?? '' ) || ! empty( $s['limited'] ) || $loopback_blocked || in_array( 'unknown', array_column( $s['results'] ?? array(), 'status' ), true );
+        $id_conflict = ! empty( $s['conflict'] );
+        $ok = ! $incomplete && ! $id_conflict && ! $bot_failures && ! $ep_failures;
+        $headers = $s['headers'] ?? array();
+        return compact( 'ok', 'incomplete', 'bot_results', 'bot_summary', 'bot_failures', 'ep_failures', 'max_request_ms', 'loopback_blocked', 'slow_warns', 'cloaking_warns', 'headers', 'id_conflict', 'ads_detail' );
     }
 
     /**
@@ -207,51 +81,28 @@ class UASK_Precheck_Crawler {
      * @return array<string,bool>
      */
     public static function get_inbound_link_lookup( $force_rebuild = false ) {
-        if ( ! $force_rebuild ) {
-            $cached = get_transient( 'uask_inbound_link_lookup' );
-            if ( is_array( $cached ) ) {
-                return $cached;
-            }
+        global $wpdb;
+        $signature = UASK_Audit_Evidence::signature();
+        $cached = get_transient( 'uask_inbound_link_lookup' );
+        if ( ! $force_rebuild && $signature === ( $cached['signature'] ?? '' ) ) {
+            return $cached['links'];
         }
         $lookup = array();
-        global $wpdb;
-        if ( isset( $wpdb->posts ) ) {
-            $chunk_sz = 50;
-            for ( $db_off = 0; $db_off < 1000; $db_off += $chunk_sz ) {
-                $bodies = (array) $wpdb->get_col(
-                    $wpdb->prepare(
-                        "SELECT post_content FROM {$wpdb->posts} WHERE post_status = 'publish' AND post_type IN ('post','page') ORDER BY ID ASC LIMIT %d OFFSET %d",
-                        $chunk_sz,
-                        $db_off
-                    )
-                );
-                if ( empty( $bodies ) ) {
-                    break;
-                }
-                foreach ( $bodies as $body ) {
-                    if ( preg_match_all( '/\bhref\s*=\s*["\']([^"\'#?\s]+)["\']/i', (string) $body, $hm ) ) {
-                        foreach ( $hm[1] as $href ) {
-                            $target = wp_parse_url( $href, PHP_URL_HOST );
-                            if ( $target && 0 !== strcasecmp( $target, (string) wp_parse_url( home_url(), PHP_URL_HOST ) ) ) {
-                                continue;
-                            }
-                            $path = '/' . trim( (string) wp_parse_url( $href, PHP_URL_PATH ), '/' );
-                            if ( '/' !== $path ) {
-                                $lookup[ strtolower( $path ) ] = true;
-                                $base = strtolower( basename( $path ) );
-                                if ( '' !== $base ) {
-                                    $lookup[ $base ] = true;
-                                }
-                            }
-                        }
-                    }
-                }
-                if ( count( $bodies ) < $chunk_sz ) {
-                    break;
-                }
+        $last = 0;
+        $start = microtime( true );
+        do {
+            $rows = $wpdb->get_results( $wpdb->prepare(
+                "SELECT ID,post_content FROM {$wpdb->posts} WHERE ID > %d AND post_status='publish' AND post_password='' AND post_type IN ('post','page') ORDER BY ID LIMIT 40", $last
+            ) );
+            if ( $wpdb->last_error || microtime( true ) - $start > 6.0 ) {
+                throw new RuntimeException( 'Inbound lookup incomplete. Use resumable DeepScan.' );
             }
-        }
-        set_transient( 'uask_inbound_link_lookup', $lookup, 180 );
+            foreach ( $rows as $row ) {
+                $last = (int) $row->ID;
+                UASK_Audit_Evidence::links( $row->post_content, get_permalink( $last ), $lookup );
+            }
+        } while ( count( $rows ) === 40 );
+        set_transient( 'uask_inbound_link_lookup', array( 'signature' => $signature, 'links' => $lookup ), 180 );
         return $lookup;
     }
 
@@ -266,7 +117,19 @@ class UASK_Precheck_Crawler {
         }
         $offset = absint( $_POST['offset'] ?? 0 );
         $limit  = 20;
-        wp_send_json_success( self::crawl_post_batch( $offset, $limit ) );
+        $sig = UASK_Audit_Evidence::signature();
+        if ( $offset && $sig !== ( $_POST['signature'] ?? '' ) ) {
+            wp_send_json_error( array( 'message' => 'Content changed. Restart this crawl.' ), 409 );
+        }
+        try {
+            $result = self::crawl_post_batch( $offset, $limit );
+            if ( $sig !== UASK_Audit_Evidence::signature() ) {
+                throw new RuntimeException( 'Inventory changed. Restart the crawl.' );
+            }
+            wp_send_json_success( $result + array( 'signature' => $sig ) );
+        } catch ( RuntimeException $error ) {
+            wp_send_json_error( array( 'message' => $error->getMessage() ), 409 );
+        }
     }
 
     /**
@@ -276,41 +139,28 @@ class UASK_Precheck_Crawler {
      * @param int $limit  Batch size (default 20).
      * @return array
      */
-    public static function crawl_post_batch( $offset = 0, $limit = 20 ) {
+    public static function crawl_post_batch( $offset = 0, $limit = 20, $ids = null, $inbound = true ) {
         $site_host = strtolower( (string) wp_parse_url( home_url(), PHP_URL_HOST ) );
         $is_ssl    = is_ssl() || 0 === strpos( home_url(), 'https://' );
 
-        $q = new WP_Query( array(
-            'post_type'              => array( 'post', 'page' ),
-            'post_status'            => 'publish',
-            'posts_per_page'         => $limit,
-            'offset'                 => $offset,
-            'orderby'                => 'ID',
-            'order'                  => 'ASC',
-            'no_found_rows'          => false,
-            'update_post_term_cache' => false,
-        ) );
-
-        $total  = (int) $q->found_posts;
-        $posts  = is_array( $q->posts ) ? $q->posts : array();
+        $ids = null === $ids ? UASK_Audit_Evidence::ids() : $ids;
+        $total = count( $ids );
+        $slice = array_slice( $ids, max( 0, (int) $offset ), max( 1, min( 50, (int) $limit ) ) );
+        $posts = array_map( 'get_post', $slice );
         $issues = array();
-
-        // Build or reuse compact slug/path link map instead of loading megabytes of post_content per batch.
-        $in_links = array();
-        if ( 'post' === ( $posts[0]->post_type ?? 'post' ) || $total > 3 ) {
-            $in_links = self::get_inbound_link_lookup( 0 === (int) $offset );
-        }
-
+        $in_links = $inbound ? self::get_inbound_link_lookup( 0 === (int) $offset ) : array();
         foreach ( $posts as $p ) {
+            if ( ! $p || 'publish' !== $p->post_status ) {
+                throw new RuntimeException( 'Published inventory changed. Restart DeepScan.' );
+            }
+            if ( '' !== $p->post_password ) { continue; }
             $html   = (string) $p->post_content;
             $title  = (string) $p->post_title;
             $p_type = (string) $p->post_type;
             $p_warns = array();
 
-            if ( 'post' === $p_type && ! empty( $in_links ) ) {
-                $slug   = strtolower( (string) $p->post_name );
-                $path   = '/' . trim( (string) wp_parse_url( (string) get_permalink( $p->ID ), PHP_URL_PATH ), '/' );
-                $has_in = ( '' !== $slug && isset( $in_links[ $slug ] ) ) || ( '/' !== $path && isset( $in_links[ strtolower( $path ) ] ) );
+            if ( 'post' === $p_type && $inbound ) {
+                $has_in = isset( $in_links[ UASK_Audit_Probes::key( get_permalink( $p ) ) ] );
                 if ( ! $has_in ) {
                     $p_warns[] = 'Orphan post (0 inbound internal links)';
                 }
@@ -348,7 +198,7 @@ class UASK_Precheck_Crawler {
                 if ( class_exists( 'DOMDocument' ) ) {
                     $prev_err = libxml_use_internal_errors( true );
                     $dom      = new DOMDocument();
-                    $dom->loadHTML( '<?xml encoding="utf-8" ?><body>' . $html . '</body>' );
+                    @$dom->loadHTML( '<?xml encoding="utf-8" ?><body>' . $html . '</body>', LIBXML_NONET );
                     libxml_clear_errors();
                     libxml_use_internal_errors( $prev_err );
 
@@ -382,7 +232,7 @@ class UASK_Precheck_Crawler {
                             $p_warns[] = 'Mixed http:// image source';
                             break;
                         }
-                        if ( '' === $alt ) {
+                        if ( ! $img->hasAttribute( 'alt' ) ) {
                             $p_warns[] = 'Image missing alt attribute';
                             break;
                         }
@@ -418,7 +268,8 @@ class UASK_Precheck_Crawler {
             'offset'      => $offset,
             'next_offset' => $next_offset,
             'total'       => $total,
-            'done'        => ( $next_offset >= $total || empty( $posts ) ),
+            'ids' => $slice,
+            'done' => $next_offset >= $total,
             'issues'      => $issues,
         );
     }
@@ -440,35 +291,14 @@ class UASK_Precheck_Crawler {
 
         // 1. Live Bot Parity & Cloudflare WAF Check (TODO-101 + TODO-802 + TODO-801).
         $parity    = self::probe_bot_parity_and_supply_chain();
-        $p_details = array();
-        if ( empty( $parity['loopback_blocked'] ) && ! empty( $parity['bot_summary'] ) ) {
-            $p_details[] = implode( ', ', array_slice( $parity['bot_summary'], 0, 4 ) );
-        }
-        if ( ! empty( $parity['bot_failures'] ) ) {
-            $p_details[] = 'Bot blocks: ' . implode( ', ', $parity['bot_failures'] );
-        }
-        if ( ! empty( $parity['ep_failures'] ) ) {
-            $p_details[] = 'Endpoint errors: ' . implode( ', ', $parity['ep_failures'] );
-        }
-        if ( ! empty( $parity['cloaking_warns'] ) ) {
-            $p_details[] = 'Parity warns: ' . implode( ', ', $parity['cloaking_warns'] );
-        }
-        if ( ! empty( $parity['slow_warns'] ) ) {
-            $p_details[] = implode( ', ', array_slice( $parity['slow_warns'], 0, 2 ) );
-        }
-        if ( ! empty( $parity['id_conflict'] ) ) {
-            $p_details[] = "CONFLICT: UASK pub ({$parity['uask_pub']}) != Site Kit pub ({$parity['sk_pub']})!";
-        }
-        $p_details[] = $parity['ads_detail'];
-        $rows[] = array(
-            'group'   => 'Technical & Crawl',
-            'bucket'  => '2. Site Down / Unavailable',
-            'title'   => 'Simulated crawler requests and ads.txt cross-check',
-            'passed'  => ! empty( $parity['ok'] ),
-            'status'  => empty( $parity['ok'] ) ? 'fix' : ( ! empty( $parity['incomplete'] ) ? 'advisory' : 'pass' ),
-            'detail'  => ( ! empty( $parity['incomplete'] ) ? 'Incomplete local probe. Check public responses and server logs. ' : '' ) . implode( ' | ', $p_details ),
-            'fix_url' => admin_url( 'admin.php?page=uask-settings' ),
-        );
+        $s = UASK_Audit_Evidence::current();
+        $hdrs = $parity['headers'];
+        $cache = sanitize_text_field( $hdrs['cache'] ?? '' );
+        $rows[] = UASK_Audit_Evidence::result( 'Cache and attribution headers', $cache ? 'pass' : 'advisory',
+            'Cache signal ' . ( $cache ?: 'unverified' ) . '. Check a second signed-out request after purging the host cache. Referrer policy ' .
+            ( $hdrs['ref_pol'] ?? 'unverified' ) . '. Permissions policy ' . ( $hdrs['perm_pol'] ?? 'unverified' ) );
+        $rows[] = UASK_Audit_Evidence::result( 'Simulated response times', $parity['incomplete'] ? 'unknown' : ( $parity['slow_warns'] ? 'advisory' : 'pass' ),
+            'Longest request ' . $parity['max_request_ms'] . 'ms. Compare with field performance. This is not a Core Web Vitals measurement.' );
 
         // 2. Rival Ad / Push / Traffic-Exchange Plugin Conflicts (TODO-104 + TODO-709).
         $active_plugins = (array) get_option( 'active_plugins', array() );
@@ -485,7 +315,7 @@ class UASK_Precheck_Crawler {
         $rows[] = array(
             'group'   => 'AdSense & Compliance',
             'bucket'  => '5. Account / Technical Conflicts',
-            'title'   => 'No Rival Ad-Network, Push-Spam or Traffic Plugins',
+            'title'   => 'Third-party advertising and push plugin review',
             'passed'  => empty( $conflicts ),
             'detail'  => empty( $conflicts ) ? 'No Ezoic, Monetag, popunder, aggressive push, or traffic-exchange plugins active.' : 'Deactivate conflicting network/push plugins before AdSense review: ' . implode( ', ', $conflicts ),
             'fix_url' => admin_url( 'plugins.php' ),
@@ -493,19 +323,14 @@ class UASK_Precheck_Crawler {
 
         // 3. Server Runtime, PHP Version, Effective Memory & Domain TLD (TODO-105 + TODO-902).
         $php_ok    = version_compare( PHP_VERSION, '8.0.0', '>=' );
-        $parse_mb  = function ( $val ) {
-            $val = trim( (string) $val );
-            if ( '-1' === $val ) {
-                return -1;
-            }
-            $num = (int) preg_replace( '/\D/', '', $val );
-            return ( false !== stripos( $val, 'G' ) ) ? ( $num * 1024 ) : $num;
+        $parse_mb = static function ( $val ) {
+            return '-1' === trim( $val ) ? -1 : wp_convert_hr_to_bytes( $val ) / 1048576;
         };
         $wp_mem_raw  = defined( 'WP_MEMORY_LIMIT' ) ? (string) WP_MEMORY_LIMIT : '';
         $php_mem_raw = (string) ini_get( 'memory_limit' );
         $wp_mem_mb   = '' !== $wp_mem_raw ? $parse_mb( $wp_mem_raw ) : 0;
         $php_mem_mb  = '' !== $php_mem_raw ? $parse_mb( $php_mem_raw ) : 0;
-        $eff_mem_mb  = ( -1 === $php_mem_mb || -1 === $wp_mem_mb ) ? -1 : max( $wp_mem_mb, $php_mem_mb );
+        $eff_mem_mb = $php_mem_mb; // The effective PHP limit wins over a requested WordPress memory setting.
         $mem_ok      = ( -1 === $eff_mem_mb || $eff_mem_mb >= 128 );
         $max_exec    = (int) ini_get( 'max_execution_time' );
         $age_days    = max( 0, (int) floor( ( time() - (int) get_option( 'uask_first_seen_ts', time() ) ) / 86400 ) );
@@ -534,136 +359,28 @@ class UASK_Precheck_Crawler {
             ),
         );
 
-        // 4-6 Network Probes (cached together in 300s transient with 2s timeouts to eliminate sync Audit bottlenecks).
-        $ext_net = get_transient( 'uask_ext_net_probe' );
-        $up_dir  = function_exists( 'wp_upload_dir' ) ? wp_upload_dir() : array();
-        if ( ! is_array( $ext_net ) ) {
-            $ext_net = array(
-                'utm_code'      => 0,
-                'up_hit'        => false,
-                'up_warn'       => false,
-                'feed_code'     => 200,
-                'feed_xml'      => true,
-                'feed_hit'      => false,
-                'llms_conflict' => '',
-            );
-            if ( empty( $parity['loopback_blocked'] ) ) {
-                $ext_t0 = microtime( true );
-                $u_resp = wp_remote_get( add_query_arg( array( 'utm_source' => 'test', 'fbclid' => 'test123' ), home_url( '/' ) ), array( 'timeout' => 2, 'limit_response_size' => 1048576, 'redirection' => 2 ) );
-                if ( ! is_wp_error( $u_resp ) ) {
-                    $ext_net['utm_code'] = (int) wp_remote_retrieve_response_code( $u_resp );
-                }
-                if ( ! empty( $up_dir['baseurl'] ) && ( microtime( true ) - $ext_t0 ) < 4.0 ) {
-                    $up_resp = wp_remote_get( trailingslashit( $up_dir['baseurl'] ), array( 'timeout' => 2, 'limit_response_size' => 1048576, 'redirection' => 2 ) );
-                    $ext_net['up_hit'] = ! is_wp_error( $up_resp ) && in_array( (int) wp_remote_retrieve_response_code( $up_resp ), array( 200, 401, 403, 404 ), true );
-                    if ( ! is_wp_error( $up_resp ) && 200 === (int) wp_remote_retrieve_response_code( $up_resp ) && false !== stripos( (string) wp_remote_retrieve_body( $up_resp ), 'Index of /' ) ) {
-                        $ext_net['up_warn'] = true;
-                    }
-                }
-                if ( ( microtime( true ) - $ext_t0 ) < 4.0 ) {
-                    $fr = wp_remote_get( home_url( '/feed/' ), array( 'timeout' => 2, 'limit_response_size' => 1048576, 'redirection' => 2 ) );
-                    if ( ! is_wp_error( $fr ) ) {
-                        $ext_net['feed_hit']  = true;
-                        $ext_net['feed_code'] = (int) wp_remote_retrieve_response_code( $fr );
-                        $fb = (string) wp_remote_retrieve_body( $fr );
-                        $ext_net['feed_xml']  = ( false !== stripos( $fb, '<rss' ) || false !== stripos( $fb, '<feed' ) );
-                    }
-                }
-                $seo_cfg = class_exists( 'UASK_AdSense_SEO' ) ? UASK_AdSense_SEO::get_settings() : array();
-                if ( ! empty( $seo_cfg['enable_llms_txt'] ) && ( microtime( true ) - $ext_t0 ) < 4.0 ) {
-                    $lr = wp_remote_get( home_url( '/llms.txt' ), array( 'timeout' => 2, 'limit_response_size' => 1048576, 'redirection' => 2 ) );
-                    if ( ! is_wp_error( $lr ) ) {
-                        $lc = (int) wp_remote_retrieve_response_code( $lr );
-                        $lb = (string) wp_remote_retrieve_body( $lr );
-                        if ( 200 !== $lc ) {
-                            $ext_net['llms_conflict'] = "/llms.txt returned HTTP {$lc} instead of 200 OK.";
-                        } elseif ( false !== stripos( $lb, 'Hostinger Tools' ) || ( false !== stripos( $lb, 'Hello world!' ) && false === strpos( $lb, '## Key Pages' ) ) ) {
-                            $ext_net['llms_conflict'] = 'External plugin/file (e.g. Hostinger Tools) is overwriting /llms.txt — disable its llms.txt toggle or remove static file.';
-                        }
-                    }
-                }
-            }
-            set_transient( 'uask_ext_net_probe', $ext_net, 300 );
+        // Only cheap local and saved signals here. DeepScan owns network calls.
+        if ( isset( $s['mx'] ) ) {
+            $rows[] = UASK_Audit_Evidence::result( 'Site email routing', $s['mx'] ? 'pass' : 'advisory',
+                $s['mx'] ? 'MX record observed. Confirm real receipt.' : 'No usable MX record observed. Check DNS with your mail provider and test delivery.' );
         }
-
-        // 4. Privacy Sandbox / Referrer Headers & Attribution Query Probe.
-        $hdrs      = $parity['headers'] ?? array();
-        $perm_pol  = strtolower( (string) ( $hdrs['perm_pol'] ?? '' ) );
-        $ref_pol   = strtolower( (string) ( $hdrs['ref_pol'] ?? '' ) );
-        $hdr_warn  = array();
-        if ( false !== strpos( $perm_pol, 'browsing-topics=()' ) ) {
-            $hdr_warn[] = 'Permissions-Policy blocks browsing-topics=() (Privacy Sandbox impact)';
-        }
-        if ( 'no-referrer' === trim( $ref_pol ) ) {
-            $hdr_warn[] = 'Referrer-Policy: no-referrer strips attribution (use strict-origin-when-cross-origin)';
-        }
-        $utm_code = (int) ( $ext_net['utm_code'] ?? 0 );
-        $utm_ok   = 200 === $utm_code;
-        if ( ! $utm_ok ) {
-            $hdr_warn[] = $utm_code ? 'Attribution URL returned HTTP ' . $utm_code : 'Attribution URL unverified. Test a URL with query parameters.';
-        }
-        $rows[] = array(
-            'group'   => 'AdSense & Compliance',
-            'bucket'  => '5. Account / Technical Conflicts',
-            'title'   => 'Privacy Sandbox Headers & Attribution (?utm/?fbclid) Parity',
-            'status'  => empty( $hdr_warn ) && $utm_ok ? 'pass' : 'advisory',
-            'passed'  => true,
-            'detail'  => empty( $hdr_warn ) ? 'No Privacy Sandbox / Referrer-Policy blocks; UTM/fbclid URLs return HTTP 200 OK.' : implode( ' | ', $hdr_warn ),
-        );
-
-        // DNS checks apply to the configured mailbox, which can be outside the site domain.
-        $email   = get_option( 'ap_public_contact_email', '' ) ?: ( UASK_AdSense_SEO::get_settings()['public_contact_email'] ?? '' );
-        $domain  = is_email( $email ) ? substr( strrchr( $email, '@' ), 1 ) : '';
-        $has_mx  = $domain && function_exists( 'checkdnsrr' ) && @checkdnsrr( $domain, 'MX' );
-        $up_warn = ! empty( $ext_net['up_warn'] );
-        $rows[] = array(
-            'group'   => 'Technical & Crawl',
-            'bucket'  => '5. Account / Technical Conflicts',
-            'title'   => 'Domain MX Email Deliverability & Uploads Directory Shield',
-            'passed'  => ! $up_warn,
-            'status'  => $up_warn ? 'fix' : ( $has_mx && ! empty( $ext_net['up_hit'] ) ? 'pass' : 'advisory' ),
-            'detail'  => ( $has_mx ? "MX record found for {$domain}. Test delivery." : 'Mailbox MX unverified. Test delivery.' )
-                . ' | ' . ( $up_warn ? 'Uploads directory listing visible.' : ( ! empty( $ext_net['up_hit'] ) ? 'No listing detected.' : 'Uploads listing unverified.' ) ),
-            'fix_url' => admin_url( 'admin.php?page=uask-settings' ),
-        );
-
-        // 6. RSS /feed/ XML Validity & Full-Text Check.
-        $full_rss = ( 0 === (int) get_option( 'rss_use_excerpt', 0 ) );
-        $feed_msg = $full_rss ? 'Full text feed enabled (rss_use_excerpt=0).' : 'Summary RSS enabled by choice.';
-        $feed_ok  = $full_rss;
-        if ( ! empty( $ext_net['feed_hit'] ) ) {
-            $fc = (int) ( $ext_net['feed_code'] ?? 200 );
-            if ( 200 !== $fc || empty( $ext_net['feed_xml'] ) ) {
-                $feed_ok  = false;
-                $feed_msg = "RSS /feed/ returned HTTP {$fc} or malformed XML.";
-            } else {
-                $feed_msg .= ' /feed/ HTTP 200 XML verified.';
-            }
-        }
-        $rows[] = array(
-            'group'   => 'Technical & Crawl',
-            'bucket'  => '2. Site Down / Unavailable',
-            'title'   => 'RSS Feed XML Validity & Full-Text Syndication',
-            'passed'  => true,
-            'status'  => $feed_ok && ! empty( $ext_net['feed_hit'] ) ? 'pass' : 'advisory',
-            'detail'  => $feed_msg . ( empty( $ext_net['feed_hit'] ) ? ' Feed URL unverified.' : '' ),
-            'fix_url' => admin_url( 'options-reading.php' ),
-        );
-
-        // 6b. Live /llms.txt Override / Hostinger Tools Conflict Check.
-        $llms_conf = (string) ( $ext_net['llms_conflict'] ?? '' );
-        if ( '' !== $llms_conf ) {
-            $rows[] = array(
-                'group'   => 'Technical & Crawl',
-                'bucket'  => '5. Account / Technical Conflicts',
-                'title'   => 'Live /llms.txt Override Conflict Detected',
-                'passed'  => true,
-                'status'  => 'advisory',
-                'detail'  => $llms_conf,
-                'fix_url' => admin_url( 'admin.php?page=uask-settings' ),
-            );
-        }
-
+        $log_count = count( (array) get_option( 'uask_404_log', array() ) );
+        $rows[] = UASK_Audit_Evidence::result( 'Recent 404 samples', $log_count ? 'advisory' : 'pass',
+            $log_count . ' sampled paths stored. Review internal links separately from unrelated visitor requests.' );
+        $rows[] = UASK_Audit_Evidence::result( 'WebP encoder support', UASK_Content_Ops::has_webp_support() ? 'pass' : 'advisory',
+            'Check GD or Imagick before enabling optional WebP conversion.' );
+        $upload = wp_get_upload_dir();
+        $max = wp_max_upload_size();
+        $writable = ! empty( $upload['basedir'] ) && wp_is_writable( $upload['basedir'] );
+        $ok = $writable && $max >= 1048576 && (bool) ini_get( 'file_uploads' ) && class_exists( 'ZipArchive' );
+        $rows[] = UASK_Audit_Evidence::result( 'PHP uploads and ZIP support', $ok ? 'pass' : 'advisory',
+            'Upload limit ' . size_format( $max ) . '. Upload directory ' . ( $writable ? 'writable' : 'unverified' ) .
+            '. Check file_uploads, post_max_size, upload_max_filesize and ZIP support in the hosting panel.' );
+        $email = get_option( 'ap_public_contact_email', '' ) ?: ( UASK_AdSense_SEO::get_settings()['public_contact_email'] ?? '' );
+        $rows[] = UASK_Audit_Evidence::result( 'Public contact address', is_email( $email ) ? 'pass' : 'advisory',
+            is_email( $email ) ? 'Address format valid. Check mailbox routing and receipt separately.' : 'Verify your preferred contact route. No admin address is assumed.' );
+        $rows[] = UASK_Audit_Evidence::result( 'RSS preference', get_option( 'rss_use_excerpt' ) ? 'advisory' : 'pass',
+            'Check the feed response separately from your choice of excerpt or full text.' );
         // 7. Site Language vs <html lang> / og:locale Integrity (PRO-05).
         $cur_lang  = class_exists( 'UASK_Languages' ) ? UASK_Languages::current_lang() : 'en';
         $all_l     = class_exists( 'UASK_Languages' ) ? UASK_Languages::get_supported_languages() : array();
@@ -673,11 +390,10 @@ class UASK_Precheck_Crawler {
         $rows[]    = array(
             'group'   => 'Trust & E-E-A-T',
             'bucket'  => '4. Policy Violations',
-            'title'   => 'Site Language & HTML lang/og:locale Alignment',
-            'passed'  => $lang_ok,
-            'detail'  => $lang_ok
-                ? "Selected UASK language ({$cur_lang} / {$exp_bcp47}) aligns cleanly with output attributes."
-                : "Configured UASK language is {$exp_bcp47}, while WordPress get_bloginfo('language') reports {$wp_lang} — align under Setup Wizard / Settings > General.",
+            'title' => 'Configured site language and WordPress locale',
+            'passed' => $lang_ok,
+            'status' => $lang_ok ? 'pass' : 'advisory',
+            'detail' => "Configured language {$exp_bcp47}, WordPress locale {$wp_lang}. Check the public HTML separately.",
             'fix_url' => admin_url( 'options-general.php' ),
         );
 
@@ -731,7 +447,7 @@ class UASK_Precheck_Crawler {
 
           <div class="uask-tools-btn-row">
             <button type="button" class="button button-primary" id="uask-run-chunk-crawler">Run Full-Site Link, Media &amp; Hidden-CSS Crawler (20/batch)</button>
-            <button type="button" class="button" id="uask-refresh-bot-parity">Re-Probe Google Bots &amp; Headers</button>
+            <button type="button" class="button" id="uask-refresh-bot-parity">Start or resume public checks</button>
             <button type="button" class="button" id="uask-sweep-bloat-btn">Sweep Orphan Revisions &amp; Expired Transients</button>
           </div>
           <div id="uask-crawler-status" style="font-weight:600;margin:8px 0;"></div>
@@ -754,7 +470,7 @@ class UASK_Precheck_Crawler {
           var crawlBtn = document.getElementById('uask-run-chunk-crawler');
           if (crawlBtn) {
             crawlBtn.addEventListener('click', function(){
-              var allIssues = [];
+                var allIssues = [], signature = '';
               crawlBtn.disabled = true;
               resEl.innerHTML = '';
               function step(offset){
@@ -762,12 +478,12 @@ class UASK_Precheck_Crawler {
                 var fd = new FormData();
                 fd.append('action', 'uask_crawl_chunk');
                 fd.append('nonce', nonce);
-                fd.append('offset', String(offset));
+                    fd.append('offset', String(offset)); fd.append('signature', signature);
                 fetch(ajaxUrl, { method: 'POST', credentials: 'same-origin', body: fd })
                   .then(function(r){ return r.json(); })
                   .then(function(j){
-                    if (!j || !j.success || !j.data) { statusEl.textContent = 'Crawler error.'; crawlBtn.disabled = false; return; }
-                    var d = j.data;
+                    if (!j || !j.success || !j.data) { statusEl.textContent = j && j.data && j.data.message || 'Crawler error.'; crawlBtn.disabled = false; return; }
+                    var d = j.data; signature = d.signature;
                     allIssues = allIssues.concat(d.issues || []);
                     if (!d.done) {
                       step(d.next_offset);
@@ -775,13 +491,13 @@ class UASK_Precheck_Crawler {
                       crawlBtn.disabled = false;
                       statusEl.textContent = 'Scan complete: checked ' + d.total + ' published items — flagged ' + allIssues.length + ' item(s).';
                       if (allIssues.length === 0) {
-                        resEl.innerHTML = '<p style="color:#15803d;font-weight:600;">Clean sweep: zero broken anchors, mixed http:// assets, staging leaks, hidden CSS text, or CLS/iframe issues found.</p>';
+                        resEl.innerHTML = '<p style="color:#15803d;font-weight:600;">No local findings for anchor patterns, mixed HTTP assets, staging leaks, hidden CSS text, or CLS/iframe issues found.</p>';
                       } else {
                         var table = document.createElement('table');
                         table.className = 'widefat striped';
                         table.innerHTML = '<thead><tr><th>Post / Page</th><th>Findings</th></tr></thead>';
                         var tbody = table.createTBody();
-                        allIssues.slice(0, 40).forEach(function(it){
+                        allIssues.forEach(function(it){
                           var row = tbody.insertRow();
                           var cell = row.insertCell();
                           if (it.edit_url && /^https?:\/\//i.test(it.edit_url)) {
@@ -795,7 +511,6 @@ class UASK_Precheck_Crawler {
                           row.insertCell().textContent = (it.warnings || []).join(' · ');
                         });
                         resEl.appendChild(table);
-                        if (allIssues.length > 40) statusEl.textContent += ' Showing the first 40 flagged items.';
                       }
                     }
                   }).catch(function(){ statusEl.textContent = 'Request failed.'; crawlBtn.disabled = false; });
@@ -825,7 +540,7 @@ class UASK_Precheck_Crawler {
           if (botBtn) {
             botBtn.addEventListener('click', function(){
               botBtn.disabled = true;
-              statusEl.textContent = 'Probing homepage & endpoints as Google bots...';
+                statusEl.textContent = 'Opening resumable public verification…';
               var fd = new FormData();
               fd.append('action', 'uask_refresh_bot_parity');
               fd.append('nonce', nonce);
@@ -833,7 +548,7 @@ class UASK_Precheck_Crawler {
                 .then(function(r){ return r.json(); })
                 .then(function(j){
                   if (!j || !j.success) throw new Error();
-                  window.location.reload();
+                    window.location.href = <?php echo wp_json_encode( admin_url( 'admin.php?page=uask-deep-health' ) ); ?>;
                 }).catch(function(){ botBtn.disabled = false; statusEl.textContent = 'Probe failed. Try again or reload to renew the session.'; });
             });
           }

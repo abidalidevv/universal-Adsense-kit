@@ -647,3 +647,13 @@ Is discussion record ka deliverable yeh file aur [roadmap.md](roadmap.md) hain. 
 **Owner ke liye decision** — Writer chahiye ho to Stage 1 par rukna hai. Built-in contact form, Inbox ya IndexNow chahiye hon to Stage 2 par rukna hai. Stage 3 mein MU active rehta hai. Regular plugin delete karne se pehle files aur database ka restore point aur independent contact delivery verify karein. Privacy Policy draft ko khud review karke publish karein. Ordinary Plugins → Delete se ye handoff nahi chalta.
 
 **Agla kaam** — P2 audit aur hosting checks abhi shuru nahi kiye. Writer models aur final tuning 12 units ke baad.
+
+## 36 · Phase 2 · 26 December 2026
+
+Owner ne next phase aur continuation maangi. [v2.3.2 audit report](dist/UPDATE-REPORT-v2.3.2.md) aur [local checks](raw/phase2/verification.txt) save hue. P0, P1 aur P2 mila kar 3/12 local units ho gaye.
+
+201 records ke test mein aakhri article ka marker pakra gaya. Ek URL unavailable tha, is liye 200/201 public coverage par ready ka signal nahi mila. Pehle DeepScan chalana hai. Scan ke baad owner inbox, author, backup aur CMP ki asal verification karega. Host ki real mail delivery, Google crawler aur regional popup abhi manual checks hain.
+
+Setup mein starter default skip rahega. Opt-in karne par draft banta hai aur existing post preserve hoti hai. AI failure par demo publish nahi hota. Reports cleanup se pehle export kar lein. Stage 3 ke baad MU active rehta hai.
+
+Agla kaam ML v2.3.3 hai. Local backup aur private Git bundle rakhein. Design, Original Contribution Checker aur model selection is release ka hissa nahi hain.

@@ -37,7 +37,8 @@ final class UASK_Cleanup_Review {
 
     /** Include translated pages and content stored outside ordinary page bodies. */
     public static function privacy_page() {
-        $id = (int) get_option( 'wp_page_for_privacy_policy' );
+        $roles = (array) get_option( 'uask_trust_page_ids', array() );
+        $id = (int) ( get_option( 'wp_page_for_privacy_policy' ) ?: ( $roles['privacy-policy'] ?? 0 ) );
         return $id ? get_post( $id ) : get_page_by_path( 'privacy-policy' );
     }
 
@@ -153,30 +154,15 @@ final class UASK_Cleanup_Review {
             'last_run'     => get_option( 'uask_cleanup_journal', array() ),
             'review'       => array( 'Check privacy and contact pages as a visitor', 'Inspect ads.txt and the XML sitemap', 'Confirm mail receipt and clear all caches', 'Keep the files and DB restore point' ),
         );
-        $scan = (array) get_option( 'uask_deepscan_report', array() );
-        $result['scan'] = array_intersect_key( $scan, array_flip( array( 'completed_at', 'overall_score', 'pillars' ) ) );
-        if ( class_exists( 'UASK_Readiness_Audit' ) ) {
+        if ( class_exists( 'UASK_Readiness_Audit' ) && class_exists( 'UASK_Audit_Evidence' ) ) {
             $audit = UASK_Readiness_Audit::run_audit();
-            foreach ( $audit['checks'] as $check ) {
-                $result['checks'][] = array_intersect_key( $check, array_flip( array( 'title', 'status', 'group' ) ) );
-            }
-        }
-        $result['coverage'] = array( 'processed' => 0, 'complete' => false, 'reason' => 'Crawler removed or unavailable' );
-        if ( class_exists( 'UASK_Precheck_Crawler' ) ) {
-            $offset = 0;
-            $start  = microtime( true );
-            do {
-                $batch = UASK_Precheck_Crawler::crawl_post_batch( $offset, 20 );
-                foreach ( $batch['issues'] as $issue ) {
-                    $id = (int) $issue['id'];
-                    $result['issues'][] = array( 'id' => $id, 'url' => get_permalink( $id ), 'warnings' => array_map( static function ( $message ) {
-                        // Strip untrusted fragments, file names and embedded URLs from the portable summary.
-                        return preg_replace( '/\s*\(.*$/s', '', (string) $message );
-                    }, $issue['warnings'] ) );
-                }
-                $offset = (int) $batch['next_offset'];
-            } while ( ! $batch['done'] && $batch['processed'] && microtime( true ) - $start < 8 );
-            $result['coverage'] = array( 'processed' => $offset, 'total' => $batch['total'], 'complete' => $offset >= $batch['total'] );
+            $result['scan'] = array_intersect_key( $audit, array_flip( array( 'job', 'checked_at', 'score', 'decision' ) ) );
+            $result['checks'] = $audit['checks'];
+            $result['coverage'] = $audit['coverage'];
+            $result['issues'] = $audit['issues'];
+            $result['observations'] = $audit['observations'];
+        } else {
+            $result['coverage'] = array( 'processed' => 0, 'complete' => false, 'reason' => 'Audit unavailable after tool removal' );
         }
         return $result;
     }
@@ -213,7 +199,7 @@ final class UASK_Cleanup_Review {
         }
         $root = preg_replace( '~^(https?://[^/]+).*~i', '$1', home_url( '/' ) );
         $text = self::fetch( $root . '/ads.txt' );
-        if ( false !== stripos( $text, '<html' ) || ( $pub && ! UASK_AdSense_SEO::has_google_seller_record( $text, $pub ) ) ) {
+        if ( preg_match( '~<\s*[!/?a-z]~i', $text ) || ( $pub && ! UASK_AdSense_SEO::has_google_seller_record( $text, $pub ) ) ) {
             throw new RuntimeException( 'The public root ads.txt does not match the configured seller. Save settings, check the physical file and clear caches.' );
         }
         $lines = array_map( 'trim', preg_split( '/\r?\n/', $text ) );

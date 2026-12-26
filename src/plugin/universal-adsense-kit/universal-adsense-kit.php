@@ -3,7 +3,7 @@
  * Plugin Name: Universal AdSense & Site Setup Kit
  * Plugin URI: https://github.com/abidalidevv/universal-Adsense-kit
  * Description: All-in-one WordPress setup kit for niche content & AdSense-ready sites. Includes staged post-setup cleanup so setup blueprints and bundled archives can be removed once configuration is finished.
- * Version: 2.3.1
+ * Version: 2.3.2
  * Author: Abid Ali
  * Author URI: https://abidalidev.com
  * Requires at least: 6.0
@@ -18,7 +18,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 }
 
 if ( ! defined( 'UASK_VERSION' ) ) {
-    define( 'UASK_VERSION', '2.3.1' );
+    define( 'UASK_VERSION', '2.3.2' );
 }
 define( 'UASK_FILE', __FILE__ );
 define( 'UASK_PATH', plugin_dir_path( __FILE__ ) );
@@ -48,6 +48,19 @@ $uask_load_admin   = ( 'cli' === PHP_SAPI )
     || ( false !== strpos( $uask_req_uri, '/wp-json/' ) )
     || ( false !== strpos( $uask_req_uri, 'rest_route=' ) );
 
+// Lightweight invalidation on public, REST and admin writes. The heavy checks stay admin/cron-only.
+if ( file_exists( UASK_PATH . 'includes/class-audit-evidence.php' ) ) {
+    $uask_dirty = static function () {
+        update_option( 'uask_audit_revision', wp_generate_uuid4(), false );
+    };
+    foreach ( array( 'save_post_post', 'save_post_page', 'deleted_post', 'profile_update', 'edited_term',
+        'wp_update_nav_menu', 'wp_update_nav_menu_item', 'switch_theme', 'after_switch_theme',
+        'litespeed_purged_all', 'after_rocket_clean_domain', 'wp_cache_cleared', 'w3tc_flush_all' ) as $event ) {
+        add_action( $event, $uask_dirty, 99, 0 );
+    }
+    unset( $uask_dirty );
+}
+
 // The 2.2.0 MU file declares its reduced classes before normal plugins load.
 // Keep its runtime running until the administrator can remove that legacy copy.
 if ( ! method_exists( 'UASK_AdSense_SEO', 'claim_lease' ) ) {
@@ -76,6 +89,8 @@ $uask_optional_modules = $uask_load_admin ? array(
     'includes/class-ai-settings.php',
     'includes/class-article-writer.php',
     'includes/class-ai-scanner.php',
+    'includes/class-audit-probes.php',
+    'includes/class-audit-evidence.php',
     'includes/class-precheck-crawler.php',
     'includes/class-content-ops.php',
     'includes/class-hybrid-starters.php',

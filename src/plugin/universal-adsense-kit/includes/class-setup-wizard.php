@@ -796,6 +796,9 @@ class UASK_Setup_Wizard {
             $page_ids[ $slug ] = (int) $pid;
         }
 
+        // Keep the role when an editor later translates or renames a page.
+        update_option( 'uask_trust_page_ids', array_replace( (array) get_option( 'uask_trust_page_ids', array() ), $page_ids ), false );
+
         // Primary Header Menu: crisp 4-item bar -> Home + Topics (dropdown of selected categories) + About + Contact.
         $ui_loc     = UASK_Languages::get_strings_for( $req['language'] );
         $primary_id = self::ensure_menu( 'Primary Navigation' );
@@ -925,11 +928,24 @@ class UASK_Setup_Wizard {
      * Launch Phase 4 (Isolated Optional Step): Create Starter Post safely AFTER core setup + rewrite flush finish.
      */
     private static function phase_optional_starter_post( $req, $created_cat_ids ) {
-        $starter_mode = $req['starter_mode'];
+        $starter_mode = $req['starter_mode'] ?? 'none';
         if ( ! in_array( $starter_mode, array( 'draft', 'publish' ), true ) || ! method_exists( 'UASK_Niche_Blueprints', 'build_showcase_draft_post' ) ) {
             return array( 'created' => false );
         }
 
+        $stop = static function ( $message ) {
+            return array( 'created' => false, 'warning' => $message );
+        };
+        if ( ! current_user_can( 'edit_posts' ) ) {
+            return $stop( 'Starter skipped. Check post permissions.' );
+        }
+        // One starter per site brief. Never rewrite an existing post, even our own draft.
+        $key = hash( 'sha256', wp_json_encode( array( $req['niche'], $req['custom_niche'], $req['language'], $req['sub_angle'] ) ) );
+        $saved = get_posts( array( 'post_type' => 'post', 'post_status' => array_keys( get_post_stati() ),
+            'meta_key' => '_uask_starter_origin', 'meta_value' => $key, 'numberposts' => 1, 'fields' => 'ids' ) );
+        if ( $saved ) {
+            return $stop( 'Starter already exists. Review post #' . (int) $saved[0] . '. No changes made.' );
+        }
         $first_cat_name = ! empty( $created_cat_ids ) ? (string) array_key_first( $created_cat_ids ) : '';
         $first_cat_id   = ! empty( $created_cat_ids ) ? (int) reset( $created_cat_ids ) : 0;
         $starter_ai_prv = sanitize_key( wp_unslash( $_POST['starter_ai_provider'] ?? 'groq' ) );
@@ -955,6 +971,9 @@ class UASK_Setup_Wizard {
             }
         }
 
+        if ( ! is_array( $draft ) && ! empty( $_POST['starter_use_ai'] ) ) {
+            return $stop( 'AI starter failed or credentials are unavailable. No fallback was created. Check the provider and retry.' );
+        }
         if ( ! is_array( $draft ) ) {
             $draft = UASK_Niche_Blueprints::build_showcase_draft_post( array(
                 'language'     => $req['language'],
@@ -966,23 +985,35 @@ class UASK_Setup_Wizard {
             ) );
         }
 
-        $existing_draft = get_page_by_path( $draft['slug'], OBJECT, 'post' );
-        $draft_args     = array(
-            'post_title'    => $draft['title'],
-            'post_name'     => $draft['slug'],
-            'post_excerpt'  => $draft['excerpt'],
-            'post_content'  => $draft['content'],
-            'post_status'   => $starter_mode,
-            'post_type'     => 'post',
-            'post_category' => $first_cat_id > 0 ? array( $first_cat_id ) : array(),
-        );
-        if ( $existing_draft ) {
-            $draft_args['ID'] = $existing_draft->ID;
-            wp_update_post( $draft_args );
-        } else {
-            wp_insert_post( $draft_args );
+        $title = sanitize_text_field( $draft['title'] ?? '' );
+        $slug  = sanitize_title( $draft['slug'] ?? '' );
+        $body  = wp_kses_post( $draft['content'] ?? '' );
+        if ( '' === $title || '' === $slug || '' === trim( wp_strip_all_tags( $body ) ) ) {
+            return $stop( 'Starter output was empty or invalid. Nothing was saved.' );
         }
-        return array( 'created' => true, 'status' => $starter_mode );
+        if ( get_page_by_path( $slug, OBJECT, array( 'post', 'page', 'attachment' ) ) ) {
+            return $stop( 'Starter skipped because the slug is already in use. Existing content was preserved.' );
+        }
+        // Create privately first, then review and publish in the editor. Old publish requests follow the same rule.
+        $args = array(
+            'post_title' => $title, 'post_name' => $slug, 'post_content' => $body,
+            'post_excerpt' => sanitize_text_field( $draft['excerpt'] ?? '' ),
+            'post_status' => 'draft', 'post_type' => 'post',
+            'post_category' => $first_cat_id > 0 ? array( $first_cat_id ) : array(),
+            'meta_input' => array( '_uask_starter_origin' => $key ),
+        );
+        $id = wp_insert_post( wp_slash( $args ), true );
+        if ( is_wp_error( $id ) || ! $id ) {
+            return $stop( 'Starter could not be saved. Check Posts and database access before retrying.' );
+        }
+        $post = get_post( $id );
+        if ( ! $post || 'post' !== $post->post_type || 'draft' !== $post->post_status ||
+            $title !== $post->post_title || $body !== $post->post_content || $slug !== $post->post_name ||
+            $key !== get_post_meta( $id, '_uask_starter_origin', true ) ) {
+            return $stop( 'Starter save could not be verified. Inspect post #' . (int) $id . ' before retrying.' );
+        }
+        return array( 'created' => true, 'id' => (int) $id, 'status' => 'draft',
+            'message' => 'Starter saved as draft #' . (int) $id . '. Review it in Posts before publishing.' );
     }
 
     /**
@@ -1125,7 +1156,10 @@ class UASK_Setup_Wizard {
         if ( is_wp_error( $result ) ) {
             wp_die( esc_html( $result->get_error_message() ) );
         }
-        self::phase_optional_starter_post( $req, $created_cat_ids );
+        $starter = self::phase_optional_starter_post( $req, $created_cat_ids );
+        if ( ! empty( $starter['warning'] ) ) {
+            wp_die( esc_html( 'Core setup finished. ' . $starter['warning'] ), '', array( 'response' => 200, 'back_link' => true ) );
+        }
 
         wp_safe_redirect( add_query_arg( 'uask_setup_done', '1', admin_url( 'admin.php?page=uask-audit' ) ) );
         exit;
@@ -2214,13 +2248,10 @@ class UASK_Setup_Wizard {
                           <span>Private draft only to see Summary/TOC/Table styling.</span>
                         </div>
                       </label>
-                      <label class="uask-wire-card compact">
-                        <input type="radio" name="starter_post_mode" value="publish">
-                        <div class="uask-wire-meta">
-                          <strong>Publish 1 Sample Post</strong>
-                          <span>Only if you want 1 sample guide visible immediately.</span>
-                        </div>
-                      </label>
+                      <div class="uask-wire-card compact"><div class="uask-wire-meta">
+                                <strong>Publish after review</strong>
+                                <span>Open Posts to verify facts, replace examples and publish your draft.</span>
+                            </div></div>
                     </div>
                     <label class="uask-inline-check" style="margin-top:10px;">
                       <input type="checkbox" id="uask_starter_use_ai" name="starter_use_ai" value="1">

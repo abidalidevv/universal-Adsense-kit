@@ -251,7 +251,7 @@ final class UASK_Cleanup_Files {
         if ( file_exists( $file ) ) {
             $old = self::real( $file ) && is_file( $file ) ? hash_file( 'sha256', $file ) : false;
             $known = get_option( 'uask_owned_mu_hash', '' );
-            if ( ! $old || ! in_array( $old, array( $hash, $known, '427bf39957f42c558a184f39fe9eb2575310fa6cbb295573de3014f2f66f6099' ), true )
+            if ( ! $old || ! in_array( $old, array( $hash, $known, '86f33b2801686565634c0bb4a1fa99f72aa446cf936b01d6f96ae9ce58eb27b8', '427bf39957f42c558a184f39fe9eb2575310fa6cbb295573de3014f2f66f6099' ), true )
                 || false === strpos( (string) @file_get_contents( $file, false, null, 0, 512 ), 'Plugin Name: AdVantage Press Lean Runtime (MU)' ) ) {
                 throw new RuntimeException( 'Unknown or edited uask-runtime.php. Back it up and resolve ownership manually.' );
             }

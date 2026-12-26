@@ -5,7 +5,7 @@
 
 $root = dirname( __DIR__ );
 define( 'ABSPATH', $root . '/' );
-define( 'UASK_VERSION', '2.3.1' );
+define( 'UASK_VERSION', '2.3.2' );
 define( 'UASK_PATH', $root . '/src/plugin/universal-adsense-kit/' );
 define( 'UASK_URL', 'https://example.test/wp-content/plugins/universal-adsense-kit/' );
 define( 'OBJECT', 'OBJECT' );
@@ -408,7 +408,7 @@ assert( 1 === substr_count( $cln_php, 'self::prepare_pages_before_full_uninstall
 assert( false !== strpos( $ai_src, '$deadline  = microtime( true )' ) && false === strpos( $ai_src, "'Ping', 'OK'" ) && false !== strpos( $ai_src, '/<think>.*$/is' ) && false !== strpos( $ai_src, 'reasoning_effort' ) && false !== strpos( $ai_src, 'openrouter/free' ), 'AI shared failover budget, ping removal, unclosed <think> strip, reasoning_effort, or openrouter/free missing' );
 assert( false !== strpos( $scan_php, "'timeout' => 90" ) && false !== strpos( $scan_php, '$parsed_port < 1024' ), 'Scanner 90s timeout or local port SSRF guard missing' );
 assert( false !== strpos( $scan_js, 'cachedPipelines = {}' ) && false !== strpos( $scan_js, 'unresolvedPh' ), 'Scanner JS ONNX RAM release or placeholder humanize warning missing' );
-assert( false !== strpos( $seo_src, '$in_main_post' ) && false !== strpos( $seo_src, '$top_p_idx' ) && false !== strpos( $seo_src, "wp_remote_get( \$url, array( 'timeout' => 2, 'redirection' => 3, 'limit_response_size' => 1048576" ) && false === strpos( $seo_src, "'sslverify' => false" ) && false !== strpos( $seo_src, 'has_site_kit_active' ) && false !== strpos( $seo_src, 'is_author()' ), 'SEO scoped anti-crop, top-level mid-ad, SSL verify, Site Kit guard, or author noindex missing' );
+assert( false !== strpos( $seo_src, '$in_main_post' ) && false !== strpos( $seo_src, '$top_p_idx' ) && false !== strpos( $seo_src, 'UASK_Audit_Probes::request' ) && false !== strpos( file_get_contents( UASK_PATH . 'includes/class-audit-probes.php' ), 'wp_safe_remote_get(' ) && false === strpos( $seo_src, "'sslverify' => false" ) && false !== strpos( $seo_src, 'has_site_kit_active' ) && false !== strpos( $seo_src, 'is_author()' ), 'SEO scoped anti-crop, top-level mid-ad, SSL verify, Site Kit guard, or author noindex missing' );
 assert( false !== strpos( $wiz_src, "update_option( \$cat_opt, \$cats, false );\n            wp_send_json_success" ) && false !== strpos( $wiz_src, "selected( \$design['aspect_ratio']" ), 'Wizard Phase 2 created_cat_ids fix or Step 3 select persistence missing' );
 assert( false !== strpos( $ajs_src, 'generated_logo_png_b64: true' ) && false === strpos( $ajs_src, "ai_provider: 'groq'" ), 'JS base64 brandOnly strip or Autopilot provider unlock missing' );
 $auto_src = file_get_contents( UASK_PATH . 'includes/class-autopilot.php' );
@@ -565,15 +565,41 @@ assert( 3 === UASK_Content_Ops::evaluate_niche_risk_tier( 'custom', 'crypto apk'
 assert( 2 === UASK_Content_Ops::evaluate_niche_risk_tier( 'real-estate' )['tier'], 'Risk Tier 2 hyphenated real-estate failed' );
 assert( false !== strpos( $seo_src, 'maybe_handle_301_redirects' ) && false !== strpos( $mu_generated, 'maybe_handle_301_redirects' ), 'Lean 301 redirect handler missing from SEO/MU runtime' );
 assert( false !== strpos( $seo_src, 'Post-Approval Continuity' ), 'Post-approval payout checklist missing in Settings' );
-assert( false !== strpos( file_get_contents( $root . '/src/plugin/universal-adsense-kit/includes/class-article-writer.php' ), 'wp_get_post_categories' ), 'Article writer sibling category link scoring missing' );
+assert( false !== strpos( file_get_contents( $root . '/src/plugin/universal-adsense-kit/includes/class-article-writer.php' ), 'all_with_object_id' ), 'Article writer sibling category link scoring missing' );
 assert( false !== strpos( file_get_contents( $root . '/src/plugin/universal-adsense-kit/assets/article-writer.js' ), '.webp' ), 'Semantic WebP filename hint missing in article-writer.js' );
 assert( false !== strpos( $mb_src, 'category__in' ) && false !== strpos( $mb_src, 'Style Hint:' ), 'Metabox same-category sibling links or cliché hint missing' );
 assert( false !== strpos( $wiz_src, 'uask-niche-risk-badge' ) && false !== strpos( $ajs_src, 'updateNicheRiskBadge' ), 'Wizard Step 4 niche risk tier badge missing' );
 
 // Verify TODO-403 (Target-Region Clock + Appeal Summary Brief) & TODO-407 (UTM Deep-Link Builder) cleanly inside Stage 2 Content Ops.
 $cops_src = file_get_contents( $root . '/src/plugin/universal-adsense-kit/includes/class-content-ops.php' );
-$brief_md = UASK_Content_Ops::build_appeal_summary_markdown();
-assert( false !== strpos( $brief_md, 'AdSense Site & Appeal Summary Brief' ) && false !== strpos( $brief_md, 'Official Google AdSense CMP Active' ) && false !== strpos( $brief_md, '/wp-sitemap.xml' ), 'TODO-403 Appeal Summary Brief generator failed' );
+// Exercise the complete appeal against WordPress in phase2-wordpress.php.
+require_once UASK_PATH . 'includes/class-audit-probes.php';
+require_once UASK_PATH . 'includes/class-audit-evidence.php';
+assert( false !== strpos( $cops_src, 'AdSense Site & Appeal Summary Brief' ) && false === strpos( $cops_src, 'Official Google AdSense CMP Active' ) );
+foreach ( array( 'class-audit-probes.php', 'class-audit-evidence.php' ) as $module ) {
+    assert( in_array( 'includes/' . $module, UASK_Cleanup::stage2_paths(), true ) );
+    assert( ! in_array( 'includes/' . $module, UASK_Cleanup::stage1_paths(), true ) );
+}
+$checks = array_fill( 0, 99, array( 'status' => 'pass' ) );
+$checks[] = array( 'status' => 'fix', 'severity' => 'critical' );
+$rating = UASK_Audit_Evidence::grade( $checks );
+assert( 99 === $rating['score'] && 0 === strpos( $rating['decision'], 'WAIT' ) );
+assert( 1 === UASK_Audit_Evidence::grade( array( array( 'status' => 'na', 'detail' => 'No AAAA' ), array( 'status' => 'unknown' ) ) )['total'] );
+$state = array( 'items' => array_fill( 0, 36, array( 'protected' => false ) ), 'phase' => 'done',
+    'results' => array_fill( 0, 36, array( 'kind' => 'page', 'status' => 'pass' ) ) );
+assert( UASK_Audit_Evidence::coverage( $state, 36 )['complete'] );
+$state['results'][35]['status'] = 'unknown';
+assert( ! UASK_Audit_Evidence::coverage( $state, 36 )['complete'] );
+assert( ! UASK_Audit_Probes::seller( "<html>\ngoogle.com, pub-1234567890123456, DIRECT\n</html>", 'text/plain', 'pub-1234567890123456' ) );
+assert( UASK_Audit_Probes::seller( 'google.com, pub-1234567890123456, DIRECT', 'text/plain', 'pub-1234567890123456' ) );
+assert( UASK_Audit_Probes::allowed( 'https://sampledomain.test/guide/' ) );
+foreach ( array( 'https://other.test/', 'http://127.0.0.1/', 'https://sampledomain.test/wp-admin/', 'https://sampledomain.test/?action=logout' ) as $url ) {
+    assert( ! UASK_Audit_Probes::allowed( $url ) );
+}
+assert( ! UASK_Audit_Probes::parse_map( '<html>not a sitemap</html>' ) );
+assert( UASK_Audit_Probes::parse_map( '<sitemapindex><sitemap><loc>https://sampledomain.test/post.xml</loc></sitemap></sitemapindex>' )[0] === 'sitemapindex' );
+assert( isset( UASK_Audit_Probes::agents()['Google-Display-Ads-Bot'] ) );
+echo "PHASE 2 SMOKE PASSED (critical override, 35/36, seller, XML, URL scope, cleanup manifests)\n";
 assert( false !== strpos( $cops_src, 'uask-target-tz' ) && false !== strpos( $cops_src, 'uask_export_appeal_brief' ), 'TODO-403 Target-Region Clock or exporter hook missing' );
 assert( false !== strpos( $cops_src, 'uask-utm-post' ) && false !== strpos( $cops_src, 'Invalid Traffic (ATQ) Warning' ) && false !== strpos( $cops_src, 'AdSense Readiness Audit' ), 'UTM Deep-Link Builder or ATQ warning missing' );
 assert( false !== strpos( $wiz_src, 'uask-ap-done-actions' ) && false !== strpos( $ajs_src, 'hasSavedKey' ) && false === strpos( $ajs_src, 'launchBtn.click' ), 'Step 1 polish fixes missing in wizard/admin.js' );
@@ -616,7 +642,7 @@ $main_php_src = file_get_contents( $root . '/src/plugin/universal-adsense-kit/un
 assert( false !== strpos( $main_php_src, '$uask_load_admin' ) && false !== strpos( $main_php_src, 'wp_doing_cron' ), 'Frontend lazy-loading of heavy admin modules missing' );
 assert( false !== strpos( $idx_src, '$blocking = false' ) && false !== strpos( $idx_src, "self::push_indexnow( \$permalink, false )" ), 'Non-blocking IndexNow dispatch missing' );
 assert( false !== strpos( $crawler_src, 'get_inbound_link_lookup' ) && false !== strpos( $crawler_src, 'uask_ext_net_probe' ) && false !== strpos( $crawler_src, '> 6.0' ), 'Orphan crawler chunked link lookup, Audit network cache, or 6s wall-clock budget missing' );
-assert( false !== strpos( $audit_src, "probe_bot_parity_and_supply_chain()" ) && false !== strpos( $audit_src, 'uask_mp_probe' ), 'Audit duplicate Mediapartners HTTP probe deduplication missing' );
+assert( false !== strpos( $audit_src, "probe_bot_parity_and_supply_chain()" ) && false === strpos( $audit_src, 'wp_remote_get(' ), 'Audit duplicate Mediapartners HTTP probe deduplication missing' );
 assert( false !== strpos( $seo_src, 'maybe_auto_convert_upload_webp' ) && false !== strpos( $seo_src, 'fill_missing_content_img_alts' ) && false !== strpos( $seo_src, '$len_cache' ) && false !== strpos( $seo_src, '$norm_map' ), 'Core WebP/Auto-ALT or SEO static request caches missing' );
 assert( false !== strpos( $cops_src, 'UASK_AdSense_SEO::optimize_attachment_to_webp' ), 'Content Ops WebP delegation to UASK_AdSense_SEO missing' );
 
@@ -644,12 +670,12 @@ foreach ( array( '<img alt="" src="x">', '<img alt=kept>', '<img width=1>', '<im
 unset( $GLOBALS['uask_test_seo'] );
 assert( '/llms.txt' === UASK_AdSense_SEO::relative_request_path( '/blog/llms.txt?x=1', 'https://example.test/blog' ) );
 assert( '' === UASK_AdSense_SEO::relative_request_path( '//invalid.test/ads.txt', 'https://example.test' ) );
-assert( false !== strpos( $seo_src, '$q_steps' ) && false !== strpos( $crawler_src, '< 4.0' ) && false !== strpos( $idx_src, "update_option( 'uask_indexnow_log', \$log, false )" ) && false !== strpos( $wiz_src, "), false );" ), '2-pass adaptive WebP, 4s extended probe cap, or autoload=false options missing' );
+assert( false !== strpos( $seo_src, '$q_steps' ) && false !== strpos( file_get_contents( UASK_PATH . 'includes/class-audit-evidence.php' ), '< 3.0' ) && false !== strpos( $idx_src, "update_option( 'uask_indexnow_log', \$log, false )" ) && false !== strpos( $wiz_src, "), false );" ), '2-pass adaptive WebP, 3s worker loop cap, or autoload=false options missing' );
 assert( empty( array_filter( UASK_AI_Writer::default_api_keys() ) ) && 'test-key-123' === UASK_AI_Writer::resolve_api_key( 'test-key-123', 'openrouter' ), 'Default AI API keys must be empty (no exposed secrets)' );
 assert( false !== strpos( $wiz_src, 'id="uask_show_hero"' ) && false !== strpos( $wiz_src, "\$_POST['show_hero']" ) && false !== strpos( file_get_contents( $root . '/src/theme/advantage-press/inc/design-engine.php' ), "'show_hero'            => 0" ) && false !== strpos( file_get_contents( $root . '/src/theme/advantage-press/inc/customizer.php' ), 'uask_design_settings[show_hero]' ), 'Step 6 / Customizer show_hero toggle or default=0 missing' );
 assert( false !== strpos( $wiz_src, 'ajax_install_rec_plugin' ) && false !== strpos( $wiz_src, 'uask-install-rec-plugins-btn' ) && false !== strpos( $wiz_src, "'litespeed-cache'" ) && false !== strpos( $wiz_src, "'fluent-smtp'" ) && false !== strpos( $ajs_src, 'installSelectedPluginsSeq' ), 'Step 6 optional companion plugin installer missing' );
 assert( false !== strpos( $wiz_src, 'uask_wiz_gsc' ) && false !== strpos( $wiz_src, 'uask_wiz_bing' ) && false !== strpos( $wiz_src, 'uask_wiz_ga4' ) && false !== strpos( $wiz_src, 'set_time_limit( 60 )' ) && false !== strpos( $wiz_src, 'get_errors()' ) && false !== strpos( $ajs_src, 'isPluginInstallRunning' ), 'Pre-production wizard webmaster fields or installer mutex/timeout guards missing' );
-assert( false !== strpos( $idx_src, 'ajax_test_indexnow' ) && false !== strpos( $seo_src, 'uask-test-idx-btn' ) && false !== strpos( $crawler_src, 'llms_conflict' ), 'IndexNow live test ping or live llms.txt override check missing' );
+assert( false !== strpos( $idx_src, 'ajax_test_indexnow' ) && false !== strpos( $seo_src, 'uask-test-idx-btn' ) && false !== strpos( file_get_contents( UASK_PATH . 'includes/class-audit-probes.php' ), "'llms' ===" ), 'IndexNow live test ping or live llms.txt override check missing' );
 assert( false !== strpos( $seo_src, 'pinterest_verification' ) && false !== strpos( $seo_src, 'yandex_verification' ) && false !== strpos( $seo_src, 'maybe_log_404' ) && false !== strpos( $seo_src, 'uask_add_404_redirect' ), 'Pinterest/Yandex verification or 404->301 monitor missing' );
 $dh_src   = file_get_contents( $root . '/src/plugin/universal-adsense-kit/includes/class-deep-health.php' );
 $acss_src = file_get_contents( $root . '/src/plugin/universal-adsense-kit/assets/admin.css' );
@@ -657,12 +683,12 @@ $cln_src  = file_get_contents( $root . '/src/plugin/universal-adsense-kit/includ
 assert( false !== strpos( $dh_src, 'uask_deep_health_action' ) && false !== strpos( $dh_src, 'uask_bg_deepscan_tick' ) && false !== strpos( $dh_src, 'uask-deep-health' ) && false !== strpos( $cln_src, "'includes/class-deep-health.php'" ), 'DeepScan Health module or Stage 2 cleanup path missing' );
 assert( false !== strpos( $acss_src, '.uask-aw-page' ) && false !== strpos( $acss_src, '.uask-scan-page' ) && false !== strpos( $acss_src, '.uask-seo-page' ) && false !== strpos( $acss_src, '.uask-api-settings-page' ) && false !== strpos( $acss_src, '.uask-audit-tools-card' ) && false !== strpos( $acss_src, '.uask-cleanup-card' ) && false !== strpos( $acss_src, '.uask-health-page' ), 'Scoped CSS fixes for Article Writer, Scanner, API Settings, SEO, Audit/Cleanup cards, or DeepScan Health missing' );
 assert( false !== strpos( file_get_contents( $root . '/documentation.html' ), 'data:image/png;base64,' ) && false !== strpos( file_get_contents( $root . '/dist/SETUP-GUIDE-ROMAN-URDU.html' ), 'data:image/png;base64,' ), 'Documentation screenshots missing' );
-assert( false === strpos( $main_php_src, "strpos( \$uask_req_uri, 'wp-admin' )" ) && false !== strpos( $main_php_src, 'https://abidalidev.com' ) && false !== strpos( $main_php_src, 'https://github.com/abidalidevv/universal-Adsense-kit' ) && false !== strpos( $main_php_src, "define( 'UASK_VERSION', '2.3.1' )" ), 'Frontend wp-admin false-trigger fix or v2.3.1 abidalidev.com/GitHub metadata missing' );
+assert( false === strpos( $main_php_src, "strpos( \$uask_req_uri, 'wp-admin' )" ) && false !== strpos( $main_php_src, 'https://abidalidev.com' ) && false !== strpos( $main_php_src, 'https://github.com/abidalidevv/universal-Adsense-kit' ) && false !== strpos( $main_php_src, "define( 'UASK_VERSION', '2.3.2' )" ), 'Frontend wp-admin false-trigger fix or v2.3.2 abidalidev.com/GitHub metadata missing' );
 assert( false !== strpos( $cln_src, 'uask_bg_deepscan_tick' ) && false !== strpos( $cln_src, 'uask_404_log' ) && false !== strpos( $cln_src, 'uask_api_settings' ), 'Stage 2/3 orphan cron or option cleanup missing' );
 assert( false !== strpos( $seo_src, 'uask_clear_404_log' ) && false !== strpos( $seo_src, 'uask_404_wlock' ) && false !== strpos( $seo_src, 'phpmyadmin' ) && false !== strpos( $seo_src, 'small logos/screenshots skipped' ) && false !== strpos( $seo_src, '$orig_sz <= 102400' ), '404 clear/throttle, scanner probe filter, or small-image WebP skip missing' );
 assert( false !== strpos( $wiz_src, 'LiteSpeed Host Detected' ) && false !== strpos( $audit_src, "\$depth_ok ? 'pass' : 'advisory'" ), 'LiteSpeed auto-detect default or 15-article ADVISORY check missing' );
 assert( false !== strpos( $main_php_src, 'function get_parent_menu_slug()' ) && false !== strpos( $aw_src, 'get_parent_menu_slug' ) && false !== strpos( $scan_php, 'get_parent_menu_slug' ) && false !== strpos( $set_php, 'get_parent_menu_slug' ) && false !== strpos( $cops_src, 'get_parent_menu_slug' ) && false !== strpos( $dh_src, 'get_parent_menu_slug' ), 'Dynamic Stage 1 submenu slug helper missing across admin modules' );
-assert( false !== strpos( $seo_src, 'function settings_page_url(' ) && false !== strpos( $dh_src, 'probe_bot_parity_and_supply_chain( false )' ) && false !== strpos( file_get_contents( $root . '/src/theme/advantage-press/functions.php' ), "define( 'AP_THEME_VERSION', '2.3.1' )" ), 'Stage 3 settings_page_url(), DeepScan cached parity, or AP_THEME_VERSION 2.3.1 missing' );
+assert( false !== strpos( $seo_src, 'function settings_page_url(' ) && false !== strpos( $dh_src, 'UASK_Audit_Evidence::advance' ) && false !== strpos( file_get_contents( $root . '/src/theme/advantage-press/functions.php' ), "define( 'AP_THEME_VERSION', '2.3.2' )" ), 'Stage 3 settings_page_url(), DeepScan cached parity, or AP_THEME_VERSION 2.3.2 missing' );
 
 $long_html = '';
 for ( $h = 1; $h <= 100; $h++ ) {

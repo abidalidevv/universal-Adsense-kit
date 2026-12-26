@@ -1,0 +1,172 @@
+Abid Kit 2.3.2 / Phase 2 / 26 December 2026
+Offline Windows verification. No live credentials. Local HTTP and DNS fixtures for external responses.
+php -l for each PHP source, test, builder and generated MU. node --check for JS and extracted inline code.
+php -d zend.assertions=1 -d assert.exception=1 tests/smoke-test.php
+php build-zips.php in private release checkout
+CRC + source match universal-adsense-kit-v2.zip 33 files 387765 bytes 3e774da42480226b0c0e7e8785fb6e15aaa0068070596730df50d9fbb73b7f80
+CRC + source match advantage-press.zip 19 files 51640 bytes e772452538ee199c1f0b1488a474ae8efb04560f2385774a4bc5f7d0b294da5b
+PHP 8.3.37 (cli) (built: Nov 18 2026 00:57:04) (ZTS Visual C++ 2019 x64)
+v26.13.0
+build-zips.php PASS
+src/plugin/universal-adsense-kit/includes/class-adsense-seo.php PASS
+src/plugin/universal-adsense-kit/includes/class-ai-scanner.php PASS
+src/plugin/universal-adsense-kit/includes/class-ai-settings.php PASS
+src/plugin/universal-adsense-kit/includes/class-ai-writer.php PASS
+src/plugin/universal-adsense-kit/includes/class-article-writer.php PASS
+src/plugin/universal-adsense-kit/includes/class-audit-evidence.php PASS
+src/plugin/universal-adsense-kit/includes/class-audit-probes.php PASS
+src/plugin/universal-adsense-kit/includes/class-autopilot.php PASS
+src/plugin/universal-adsense-kit/includes/class-branding-generator.php PASS
+src/plugin/universal-adsense-kit/includes/class-cleanup-files.php PASS
+src/plugin/universal-adsense-kit/includes/class-cleanup-review.php PASS
+src/plugin/universal-adsense-kit/includes/class-cleanup.php PASS
+src/plugin/universal-adsense-kit/includes/class-contact-form.php PASS
+src/plugin/universal-adsense-kit/includes/class-content-ops.php PASS
+src/plugin/universal-adsense-kit/includes/class-deep-health.php PASS
+src/plugin/universal-adsense-kit/includes/class-hybrid-starters.php PASS
+src/plugin/universal-adsense-kit/includes/class-indexing.php PASS
+src/plugin/universal-adsense-kit/includes/class-languages.php PASS
+src/plugin/universal-adsense-kit/includes/class-niche-blueprints.php PASS
+src/plugin/universal-adsense-kit/includes/class-post-quality-metabox.php PASS
+src/plugin/universal-adsense-kit/includes/class-precheck-crawler.php PASS
+src/plugin/universal-adsense-kit/includes/class-readiness-audit.php PASS
+src/plugin/universal-adsense-kit/includes/class-setup-wizard.php PASS
+src/plugin/universal-adsense-kit/includes/class-similarity.php PASS
+src/plugin/universal-adsense-kit/includes/class-theme-installer.php PASS
+src/plugin/universal-adsense-kit/includes/data-icons.php PASS
+src/plugin/universal-adsense-kit/universal-adsense-kit.php PASS
+src/theme/advantage-press/404.php PASS
+src/theme/advantage-press/archive.php PASS
+src/theme/advantage-press/comments.php PASS
+src/theme/advantage-press/footer.php PASS
+src/theme/advantage-press/functions.php PASS
+src/theme/advantage-press/header.php PASS
+src/theme/advantage-press/inc/customizer.php PASS
+src/theme/advantage-press/inc/design-engine.php PASS
+src/theme/advantage-press/inc/performance.php PASS
+src/theme/advantage-press/inc/template-tags.php PASS
+src/theme/advantage-press/index.php PASS
+src/theme/advantage-press/page.php PASS
+src/theme/advantage-press/search.php PASS
+src/theme/advantage-press/sidebar.php PASS
+src/theme/advantage-press/single.php PASS
+tests/phase1-wordpress.php PASS
+tests/phase2-wordpress.php PASS
+tests/smoke-test.php PASS
+tests/sprint1-wordpress.php PASS
+src/plugin/universal-adsense-kit/assets/admin.js PASS
+src/plugin/universal-adsense-kit/assets/ai-scanner.js PASS
+src/plugin/universal-adsense-kit/assets/article-writer.js PASS
+src/plugin/universal-adsense-kit/assets/editor-check.js PASS
+src/theme/advantage-press/assets/js/main.js PASS
+inline script 1 class-content-ops.php PASS (PHP substitutions use test JSON values)
+inline script 2 class-content-ops.php PASS (PHP substitutions use test JSON values)
+inline script 3 class-precheck-crawler.php PASS (PHP substitutions use test JSON values)
+inline script 4 class-deep-health.php PASS (PHP substitutions use test JSON values)
+
+PASS simulated multisite denial for all cleanup stages and recovery
+MU_RUNTIME_BYTES=78332
+PHASE 2 SMOKE PASSED (critical override, 35/36, seller, XML, URL scope, cleanup manifests)
+STRESS BENCHMARKS OK: 500 blueprints in 30ms | 100-heading TOC in 0.7ms | Peak Mem: 12 MB
+SPRINT 1 SMOKE PASSED (validation, pagination, recovery wiring, cleanup)
+ALL SMOKE TESTS PASSED: 14 niches x 3 variants (42 matrix runs), 10 languages, 6 styles x 24 SVG icons, 6 skins, compound domain splitter, theme hygiene, MU-plugin stub, and full ZIP archive verified.
+No syntax errors detected in uask-runtime.php
+MU SHA-256 0c370977920d5ddf574928d20fbacde5ffa7d485a4d66330de94101d1d6d1c7e
+
+Phase 2 WP, controlled HTTP and DNS
+PASS Starter skip, failed AI without publication and slug collision preserved the complete original
+PASS Insert error, verified draft-first save and idempotent retry after edit
+PASS 201 IDs and topical linking to oldest article
+PASS Disabled automatic cron, resume, duplicate start, busy and expired leases and external tick callback
+PASS Owner confirmation refresh without new HTTP requests
+PASS 201st item visible, 200/201 reachable, 200 articles, critical override and identical read-only dashboard and export evidence
+PASS Translated contact role, XML index and child, rendered 503 link, bot 429, fake HTML seller file, absent AAAA and missing page
+PASS HTTPS, HTTP and www redirects, REST routes, cache header and denied link 403
+PASS 64M PHP ceiling, separate-request resume, soft 404, external redirect stopped, duplicate tick and stale edit
+PASS Concurrent 404 sampling preserved bounded encoded paths without query data. Lease released. Entries 3
+
+Cleanup and recovery
+PASS permissions, file mods, competing leases, pending setup / scan / writer / merge
+PASS renamed contact page, reusable block, widget and metadata detected
+PASS foreign package file, redacted export
+PASS invalid nonce, missing backup/tool consent and legacy inbox deletion request refused
+PASS missing marker, invalid PHP, oversized MU and removed-file dependency rejected
+PASS partial moves restored, concurrent human file change left intact, retry verified
+PASS simulated request exit after staging all setup files
+PASS fresh request recovered journal, restored manifest and rejected stale recovery ID
+PASS missing CF7 blocked, private policy draft retained, published only by fixture owner
+PASS unknown MU preserved, stale HTTP 200 rejected and regular plugin restored
+PASS stale seller file stops handoff, other seller preserved, physical and virtual root verified
+PASS journal commit failure after folder move restored original folder, activation and MU state
+PASS stage 3 independent response, regular directory removed, inbox rows kept
+PASS independent cold MU, language, preserved redirects, publish/edit/unpublish and category rename
+PASS anonymous HTTP checks for Urdu RTL, public pages, live sitemap, JSON-LD, OG, absent ad loader, llms.txt and 301
+PASS dynamic sitemap excludes password-protected pages and posts
+PASS regular reinstall over MU with exactly one head hook and recovered inbox
+PASS previous owned MU backup verified
+PASS post-commit recovery after reinstall preserves newly saved settings
+PASS v2.2.0 MU conflict gives the legacy warning and refuses cleanup
+
+Sprint 1 WP and Chrome
+WordPress 7.1.5 / MariaDB 10.4.32-MariaDB / UASK 2.3.2
+PASS rewrite rejection + unchanged values accepted
+PASS abc/def/ghi rejected + Urdu/Arabic/Hindi facts
+PASS 18249 characters exactly reassembled from 4 prompts
+PASS failed and incomplete review page
+PASS nonce, busy lease, two saves / one draft, changed body, ID mismatch, publish guard, no demotion
+PASS failed postmeta insert + retry retained exactly one draft
+PASS Could not save redirect map. Rolled back. Source statuses, metadata and redirects verified. #7 publish, #8 publish, replacement #9 draft
+PASS Could not retire source #8. Rolled back. Source statuses, metadata and redirects verified. #7 publish, #8 publish, replacement #11 draft
+PASS partial recovery held live redirect + journal, nonce-protected retry restored sources
+PASS normal consolidation with preserved prior map
+PASS unconfirmed draft held until review, content preserved across purge
+PASS purge + MU_RUNTIME_BYTES=78332
+Chrome 158.0.8127.108
+
+PASS ur 4 voices, identical index, conversational tip correctly scoped
+
+PASS ar 4 voices, identical index, conversational tip correctly scoped
+
+PASS hi 4 voices, identical index, conversational tip correctly scoped
+
+PASS en 4 voices, identical index, conversational tip correctly scoped
+
+PASS rejected rewrite retained editor and showed both changes without retry
+
+PASS facts + section recovery + secret exclusion + partial review 1/3 resumed at 2/3
+
+PASS saved ID + token restored, placeholder lock, new session, manual review visible, 0 page errors
+
+Chrome and staged cleanup
+uaskp1 WP 7.1.5 installed
+Active 2.3.2
+ids {'privacy': 3, 'map': 4, 'contact': 5, 'post': 6}
+kit 1440 1440 1135 1135
+kit 390 390 363 363
+Export inbox PASS
+Export portable PASS
+Export review PASS
+audit 1440 1440 1135 1135
+audit 390 390 363 363
+health width 390 390
+health width 1440 1440
+results 1440 1440 1135 1135
+results 390 390 363 363
+PASS download fmt=json
+PASS download fmt=md
+PASS download uask_export_appeal_brief
+PASS browser manual confirmations, interrupted scan, auto-resume, incomplete grade, audit exports
+one 1440 1440 1135 1135
+one 390 390 363 363
+two 1440 1440 1135 1135
+two 390 390 363 363
+PASS browser, 0 page errors
+PASS cold Stage 2 boot, contact form, inbox and IndexNow
+PASS missing CF7 blocked, private policy draft retained, published only by fixture owner
+PASS stage 3 independent response, regular directory removed, inbox rows kept
+PASS independent cold MU, language, preserved redirects, publish/edit/unpublish and category rename
+PASS anonymous HTTP checks for Urdu RTL, public pages, live sitemap, JSON-LD, OG, absent ad loader, llms.txt and 301
+PASS dynamic sitemap excludes password-protected pages and posts
+Active 2.3.2
+PASS regular reinstall over MU with exactly one head hook and recovered inbox
+DB closed 0

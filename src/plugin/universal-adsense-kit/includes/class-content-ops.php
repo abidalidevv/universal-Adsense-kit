@@ -61,8 +61,13 @@ class UASK_Content_Ops {
      * Render compact dashboard continuity summary.
      */
     public static function render_dashboard_widget() {
-        $cnt_7  = count( get_posts( array( 'post_type' => 'post', 'post_status' => 'publish', 'numberposts' => 50, 'date_query' => array( array( 'after' => '7 days ago' ) ), 'fields' => 'ids' ) ) );
-        $cnt_30 = count( get_posts( array( 'post_type' => 'post', 'post_status' => 'publish', 'numberposts' => 100, 'date_query' => array( array( 'after' => '30 days ago' ) ), 'fields' => 'ids' ) ) );
+        $count_since = static function ( $days ) {
+            $q = new WP_Query( array( 'post_type' => 'post', 'post_status' => 'publish', 'posts_per_page' => 1, 'fields' => 'ids',
+                'date_query' => array( array( 'after' => $days . ' days ago' ) ), 'no_found_rows' => false ) );
+            return (int) $q->found_posts;
+        };
+        $cnt_7 = $count_since( 7 );
+        $cnt_30 = $count_since( 30 );
         $fut    = wp_count_posts( 'post' );
         $sched  = isset( $fut->future ) ? (int) $fut->future : 0;
         $vel    = self::detect_velocity_spike();
@@ -787,7 +792,7 @@ class UASK_Content_Ops {
         foreach ( $buckets as $label => $items ) {
             $fails = 0;
             foreach ( $items as $it ) {
-                if ( empty( $it['passed'] ) && 'advisory' !== ( $it['status'] ?? '' ) ) {
+                if ( empty( $it['passed'] ) && ! in_array( $it['status'] ?? '', array( 'na', 'advisory' ), true ) ) {
                     $fails++;
                 }
             }
@@ -814,8 +819,8 @@ class UASK_Content_Ops {
         <div class="uask-card" style="margin-top:18px;border-left:4px solid #7c3aed;">
           <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;">
             <div>
-              <h2 style="margin:0;">AdSense Rejection-Prevention Forensic Summary (5 Official Buckets)</h2>
-              <p class="description" style="margin:4px 0 0;">Maps every check directly onto Google AdSense review categories before you click Request Review.</p>
+                    <h2>Site review · five kit categories</h2>
+                    <p class="description">Use the individual results to distinguish observed problems from missing evidence. These are kit categories.</p>
             </div>
             <div style="display:flex;gap:8px;flex-wrap:wrap;">
               <a class="button" href="<?php echo esc_url( $brief_u ); ?>">Generate Appeal Summary Brief (.md)</a>
@@ -829,7 +834,7 @@ class UASK_Content_Ops {
               <div style="background:#f8fafc;border:1px solid <?php echo 0 === $info['failed'] ? '#86efac' : '#fca5a5'; ?>;border-radius:8px;padding:12px;">
                 <strong style="display:block;font-size:13px;"><?php echo esc_html( $name ); ?></strong>
                 <span style="display:inline-block;margin-top:6px;font-size:12px;font-weight:700;color:<?php echo 0 === $info['failed'] ? '#15803d' : '#b91c1c'; ?>;">
-                  <?php echo 0 === $info['failed'] ? esc_html( "ALL CLEAR ({$info['total']})" ) : esc_html( "{$info['failed']} Issue(s) / {$info['total']}" ); ?>
+                        <?php echo esc_html( "{$info['failed']} unresolved / {$info['total']} checks" ); ?>
                 </span>
               </div>
             <?php endforeach; ?>
@@ -856,17 +861,19 @@ class UASK_Content_Ops {
             $lines = array(
                 "# AdSense Readiness Audit — {$host}",
                 'Date: ' . gmdate( 'Y-m-d H:i:s' ) . ' UTC',
-                "Score: {$audit['score']}% ({$audit['passed']}/{$audit['total']} passed)",
+                "Kit checks {$audit['score']}% ({$audit['passed']}/{$audit['total']}). {$audit['decision']}",
+                "Coverage {$audit['coverage']['pages']}/{$audit['coverage']['public']} public URLs reached.",
                 '',
             );
             foreach ( $buckets as $bname => $binfo ) {
                 $lines[] = "## {$bname} ({$binfo['failed']} failed / {$binfo['total']} total)";
                 foreach ( $binfo['items'] as $it ) {
-                    $flag    = 'advisory' === ( $it['status'] ?? '' ) ? 'ADVISORY' : ( ! empty( $it['passed'] ) ? 'PASS' : 'FIX' );
-                    $lines[] = "- **[{$flag}] {$it['title']}:** {$it['detail']}";
+                    $flag = strtoupper( $it['status'] ?? 'unknown' );
+                    $lines[] = "- **[{$flag} · {$it['severity']}] {$it['title']}** " . self::md( $it['detail'] ) . ' ' . $it['reference'];
                 }
                 $lines[] = '';
             }
+            $lines = array_merge( $lines, self::evidence_lines( $audit ) );
             header( 'Content-Type: text/markdown; charset=utf-8' );
             header( 'Content-Disposition: attachment; filename="adsense-audit-' . $host . '.md"' );
             echo implode( "\n", $lines ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
@@ -894,66 +901,46 @@ class UASK_Content_Ops {
      * @return string
      */
     public static function build_appeal_summary_markdown() {
-        $host      = (string) wp_parse_url( home_url(), PHP_URL_HOST );
-        $seo       = class_exists( 'UASK_AdSense_SEO' ) ? UASK_AdSense_SEO::get_settings() : get_option( 'uask_seo_settings', array() );
-        $design    = function_exists( 'ap_get_design_settings' ) ? ap_get_design_settings() : get_option( 'uask_design_settings', array() );
-        $posts     = function_exists( 'get_posts' ) ? (array) get_posts( array( 'post_type' => 'post', 'post_status' => 'publish', 'numberposts' => 100 ) ) : array();
-        $total_w   = 0;
-        $total_tbl = 0;
-        $post_rows = array();
-
-        foreach ( $posts as $p ) {
-            $raw    = (string) ( $p->post_content ?? '' );
-            $plain  = function_exists( 'wp_strip_all_tags' ) ? wp_strip_all_tags( function_exists( 'strip_shortcodes' ) ? strip_shortcodes( $raw ) : $raw ) : strip_tags( $raw );
-            $wc     = (int) preg_match_all( '/[\p{L}\p{N}\p{M}]+/u', $plain );
-            $tcnt   = (int) preg_match_all( '/<table\b/i', $raw );
-            $total_w   += $wc;
-            $total_tbl += $tcnt;
-            $url        = function_exists( 'get_permalink' ) ? (string) get_permalink( $p->ID ) : home_url( '/?p=' . (int) $p->ID );
-            $post_rows[] = sprintf( '- %s | %d words | %d table(s) — %s', (string) ( $p->post_title ?? 'Untitled' ), $wc, $tcnt, $url );
+        $host = (string) wp_parse_url( home_url(), PHP_URL_HOST );
+        $lines = array( '# AdSense Site & Appeal Summary Brief — ' . self::md( $host ), 'Generated ' . gmdate( 'c' ), '' );
+        $audit = UASK_Readiness_Audit::run_audit();
+        $scan = UASK_Audit_Evidence::current();
+        $words = $tables = 0;
+        $inventory = array();
+        foreach ( $scan['items'] ?? array() as $item ) {
+            if ( 'post' !== $item['type'] || $item['protected'] ) { continue; }
+            $words += $item['words'];
+            $tables += $item['tables'];
+            $inventory[] = '- #' . $item['id'] . ' ' . self::md( $item['title'] ) . ' · ' . $item['words'] . ' words · ' . self::md( $item['url'] );
         }
+        $count = count( $inventory );
+        $avg = $count ? (string) round( $words / $count ) : 'not measured';
+        $lines[] = '## ' . $audit['decision'];
+        $lines[] = "Published articles {$audit['published']}. Inspected {$count}. Protected posts and pages excluded {$audit['coverage']['excluded']}.";
+        $lines[] = "Average words across {$count} inspected articles · {$avg}. Tables observed · {$tables}.";
+        $lines[] = "Public pages reached {$audit['coverage']['pages']}/{$audit['coverage']['public']}.";
+        $lines[] = 'Verify corrections and remove private notes before sharing this internal review.';
+        foreach ( $audit['checks'] as $check ) {
+            $lines[] = '- **' . strtoupper( $check['status'] ) . '** ' . self::md( $check['title'] . ' · ' . $check['detail'] );
+        }
+        return implode( "\n", array_merge( $lines, self::evidence_lines( $audit ), array( '', '## Inspected articles' ), $inventory ) ) . "\n";
+    }
 
-        $cnt      = count( $posts );
-        $avg_w    = $cnt > 0 ? (int) round( $total_w / $cnt ) : 0;
-        $pub      = class_exists( 'UASK_AdSense_SEO' ) ? UASK_AdSense_SEO::normalize_pub_id( $seo['adsense_pub_id'] ?? '' ) : sanitize_text_field( (string) ( $seo['adsense_pub_id'] ?? '' ) );
-        $ads_ok   = ( '' !== $pub ) || ( defined( 'ABSPATH' ) && file_exists( ABSPATH . 'ads.txt' ) );
-        $sm_ok    = function_exists( 'wp_sitemaps_get_server' );
-        $cmp_mode = ( ! empty( $design['use_google_cmp'] ) && empty( $design['cookie_notice'] ) )
-            ? 'Official Google AdSense CMP Active (Zero duplicate custom cookie popup)'
-            : 'Review custom cookie banner setting';
+    private static function md( $value ) {
+        return str_replace( array( "\r", "\n", '[', ']', '<', '>', chr( 96 ) ), array( ' ', ' ', '&#91;', '&#93;', '&lt;', '&gt;', '' ), (string) $value );
+    }
 
-        $legal_slugs = array( 'about-us', 'contact-us', 'privacy-policy', 'terms-and-conditions', 'cookie-policy', 'disclaimer', 'editorial-policy', 'html-sitemap' );
-        $legal_ok    = 0;
-        if ( function_exists( 'get_page_by_path' ) ) {
-            foreach ( $legal_slugs as $ls ) {
-                $pg = get_page_by_path( $ls );
-                if ( $pg && 'publish' === ( $pg->post_status ?? '' ) ) {
-                    $legal_ok++;
-                }
+    private static function evidence_lines( $audit ) {
+        $lines = array( '', '## Findings by URL', 'Correct the URL, clear caches and rerun DeepScan.' );
+        foreach ( $audit['issues'] as $it ) {
+            $lines[] = '- #' . $it['id'] . ' ' . self::md( $it['url'] . ' · ' . implode( ' · ', $it['warnings'] ) );
+        }
+        foreach ( $audit['observations'] as $r ) {
+            if ( in_array( $r['status'], array( 'fix', 'unknown' ), true ) ) {
+                $lines[] = '- ' . self::md( $r['kind'] . ' · ' . $r['url'] . ' · ' . $r['agent'] . ' · HTTP ' . ( $r['code'] ?: 'unknown' ) . ' · ' . $r['note'] );
             }
         }
-
-        $lines = array(
-            "# AdSense Site & Appeal Summary Brief — {$host}",
-            'Generated: ' . gmdate( 'Y-m-d H:i:s' ) . ' UTC',
-            '',
-            '## Site Compliance Snapshot',
-            "- **Published Articles:** {$cnt} (Average Depth: {$avg_w} words | Total Data Tables: {$total_tbl})",
-            "- **Core Trust & Legal Pages Published:** {$legal_ok}/8",
-            "- **Consent Mode / GDPR:** {$cmp_mode}",
-            '- **ads.txt & Publisher ID:** ' . ( $ads_ok ? ( '' !== $pub ? "Configured ({$pub}) at " . home_url( '/ads.txt' ) : home_url( '/ads.txt' ) ) : 'Missing' ),
-            '- **XML Sitemap:** ' . ( $sm_ok ? 'Active at ' . home_url( '/wp-sitemap.xml' ) : home_url( '/wp-sitemap.xml' ) ),
-            '',
-            '## Published Article Inventory',
-        );
-        if ( empty( $post_rows ) ) {
-            $lines[] = '- No published posts detected.';
-        } else {
-            foreach ( $post_rows as $pr ) {
-                $lines[] = $pr;
-            }
-        }
-        return implode( "\n", $lines ) . "\n";
+        return $lines;
     }
 
     /**

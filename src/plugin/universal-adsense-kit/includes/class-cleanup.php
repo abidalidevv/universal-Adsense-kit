@@ -58,6 +58,8 @@ class UASK_Cleanup {
         return array(
             'includes/class-readiness-audit.php',
             'includes/class-deep-health.php',
+            'includes/class-audit-probes.php',
+            'includes/class-audit-evidence.php',
             'includes/class-precheck-crawler.php',
             'includes/class-content-ops.php',
             'includes/class-post-quality-metabox.php',
@@ -160,7 +162,7 @@ class UASK_Cleanup {
             throw new RuntimeException( 'Background scan schedule was not cleared.' );
         }
         $remove = array( 'uask_setup_complete', 'uask_deepscan_state', 'uask_deepscan_report', 'uask_writer_pending',
-            'uask_api_settings', 'uask_detector_endpoint', 'uask_autopilot_cfg' );
+            'uask_api_settings', 'uask_detector_endpoint', 'uask_autopilot_cfg', 'uask_audit_confirmations', 'uask_audit_revision' );
         if ( $full_uninstall ) {
             $remove[] = 'uask_indexnow_log';
             $remove[] = 'uask_404_log';

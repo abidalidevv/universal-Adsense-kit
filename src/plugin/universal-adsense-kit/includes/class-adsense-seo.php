@@ -1196,25 +1196,15 @@ class UASK_AdSense_SEO {
             : home_url( '/ads.txt' );
 
         $pub  = self::normalize_pub_id( self::get_settings()['adsense_pub_id'] ?? '' );
-        $resp = wp_remote_get( $url, array( 'timeout' => 2, 'redirection' => 3, 'limit_response_size' => 1048576 ) );
-        if ( is_wp_error( $resp ) ) {
-            return array(
-                'ok'               => true,
-                'loopback_blocked' => true,
-                'code'             => 0,
-                'message'          => 'Host blocked server loopback check — verify ' . $url . ' in your browser.',
-            );
+        if ( ! class_exists( 'UASK_Audit_Probes' ) ) {
+            return array( 'ok' => false, 'loopback_blocked' => true, 'code' => 0, 'message' => 'Verify the public root ads.txt manually.' );
         }
-        $code = (int) wp_remote_retrieve_response_code( $resp );
-        $body = (string) wp_remote_retrieve_body( $resp );
-        $ok   = ( 200 === $code && self::has_google_seller_record( $body, $pub ) );
-        return array(
-            'ok'      => $ok,
-            'code'    => $code,
-            'message' => $ok
-                ? "Verified HTTP 200 OK at {$url}"
-                : "HTTP {$code} at {$url} — check the domain-root seller record and publisher ID.",
-        );
+        $r = UASK_Audit_Probes::request( $url, 'Desktop-Ref', 'seller' );
+        if ( is_wp_error( $r ) ) {
+            return array( 'ok' => false, 'loopback_blocked' => true, 'code' => 0, 'message' => 'Seller response unverified. ' . $r->get_error_message() );
+        }
+        $ok = 200 === $r['code'] && UASK_Audit_Probes::seller( $r['body'], $r['type'], $pub, self::get_settings()['ads_txt_custom'] );
+        return array( 'ok' => $ok, 'code' => $r['code'], 'message' => $ok ? 'Root seller response verified.' : 'Check the public seller ID, response type and root ads.txt.' );
     }
     /* UASK_TOOL_END */
 
@@ -1856,27 +1846,31 @@ class UASK_AdSense_SEO {
         if ( '/' === $path || preg_match( '/\.(?:css|js|png|jpe?g|webp|gif|svg|ico|map|woff2?|php|aspx?|jsp|cgi|sql|bak|zip|tar|gz)$|wp-login|xmlrpc|\.env|phpmyadmin|wp-config|wlwmanifest|wp-content\/(?:plugins|themes)\//i', rawurldecode( $path ) ) ) {
             return;
         }
-        if ( get_transient( 'uask_404_wlock' ) || ! self::claim_lease( 'uask_404_lease', 60 ) ) {
+        if ( preg_match( '~^/uask-check-missing-[a-zA-Z0-9]{18}/?$~', $relative ) || strlen( $path ) > 512 ||
+            ! preg_match( '//u', $path ) || preg_match( '/[\x00-\x1f\x7f]/', rawurldecode( $path ) ) ) {
             return;
         }
-        set_transient( 'uask_404_wlock', 1, 60 );
-        $log = get_option( 'uask_404_log', array() );
-        if ( ! is_array( $log ) ) {
-            $log = array();
+        // Bounded sampling per path. A burst on one missing asset must not hide every other URL.
+        $key = 'uask_404_wlock_' . md5( $path );
+        if ( get_transient( $key ) ) {
+            return;
         }
-        if ( isset( $log[ $path ] ) ) {
-            if ( (int) ( $log[ $path ]['hits'] ?? 0 ) >= 50 ) {
-                return;
-            }
-            $log[ $path ]['hits'] = (int) ( $log[ $path ]['hits'] ?? 0 ) + 1;
-            $log[ $path ]['last'] = time();
-        } else {
-            while ( count( $log ) >= 25 ) {
-                array_shift( $log );
-            }
-            $log[ $path ] = array( 'hits' => 1, 'last' => time() );
+        $lease = self::claim_lease( 'uask_404_lease', 15 );
+        if ( ! $lease ) {
+            return;
         }
-        update_option( 'uask_404_log', $log, false );
+        try {
+            wp_cache_delete( 'uask_404_log', 'options' );
+            $log = (array) get_option( 'uask_404_log', array() );
+            if ( (int) ( $log[ $path ]['last'] ?? 0 ) > time() - 60 ) { return; }
+            $hits = min( 50, (int) ( $log[ $path ]['hits'] ?? 0 ) + 1 );
+            unset( $log[ $path ] );
+            $log[ $path ] = array( 'hits' => $hits, 'last' => time() );
+            update_option( 'uask_404_log', array_slice( $log, -25, null, true ), false );
+            if ( wp_using_ext_object_cache() ) { set_transient( $key, 1, 60 ); }
+        } finally {
+            self::release_lease( 'uask_404_lease', $lease );
+        }
     }
 
     public static function handle_add_404_redirect() {
@@ -1894,11 +1888,18 @@ class UASK_AdSense_SEO {
             }
             $map[ $from ] = $to;
             update_option( 'uask_redirects_301', $map );
+            if ( ( get_option( 'uask_redirects_301', array() )[ $from ] ?? '' ) !== $to ) {
+                wp_die( 'Redirect was not saved. The log entry has been retained.' );
+            }
+            $lease = self::claim_lease( 'uask_404_lease', 15 );
+            if ( ! $lease ) { wp_die( 'Redirect saved. Log busy. Reload to review.' ); }
+            wp_cache_delete( 'uask_404_log', 'options' );
             $log = get_option( 'uask_404_log', array() );
             if ( is_array( $log ) && isset( $log[ $from ] ) ) {
                 unset( $log[ $from ] );
                 update_option( 'uask_404_log', $log, false );
             }
+            self::release_lease( 'uask_404_lease', $lease );
         }
         wp_safe_redirect( self::settings_page_url( array( 'saved' => '1' ) ) );
         exit;
@@ -1909,7 +1910,10 @@ class UASK_AdSense_SEO {
             wp_die( 'Unauthorized' );
         }
         check_admin_referer( 'uask_clear_404_log' );
+        $lease = self::claim_lease( 'uask_404_lease', 15 );
+        if ( ! $lease ) { wp_die( 'Log busy. Please retry.' ); }
         delete_option( 'uask_404_log' );
+        self::release_lease( 'uask_404_lease', $lease );
         wp_safe_redirect( self::settings_page_url( array( 'saved' => '1' ) ) );
         exit;
     }
