@@ -667,3 +667,13 @@ Owner ne agla phase shuru karne ko kaha. [Multilingual repair](dist/UPDATE-REPOR
 Urdu page mein lambi heading ki wajah se 390 px screen par 662 px width mili. Breadcrumb wrapping ke baad 390 px verify hua. Regular aur MU ke language checks match huay. Existing AdVantage Press parent ko 2.3.3 par update karne se pehle custom edits aur website ka backup rakhna hai. Naye labels ki native editorial checking abhi baqi hai.
 
 Agla phase P3 Original Contribution Checker hai. Writer model ka faisla 12 units ke baad rahega.
+
+## 38 · P3 v2.4.0 · 26 December 2026
+
+Owner ne kaha tha ke har post par sawal uski niche aur maqsad ke mutabiq lagne chahiye. Recipe ko software screenshot ya calculator ko lamba intro dene ka target nahi mila. Local checker Q01–Q60 mein se relevant sawal kholta hai. Editor N/A sawal bhi wajah likh kar wapas la sakta hai. Content ka asal faida aur claim ki tasdeeq insaan ke paas hai.
+
+Posts mein Check Now saved post dekhta hai. Edit Post ke neeche Meta Boxes khol kar Original Contribution Checker mein Preview editor text, Check Now aur Save review alag kaam karte hain. Editor ki private notes apne aap publish nahi hoti. Score confirmed editorial progress hai. Approval ka percentage nahi hai. Agar critical issue ho to pehle evidence dekhein.
+
+Stage 1 ke baad checker chalta hai. Stage 2 ya direct Stage 3 se pehle Export private reviews download karein. Purane notes ka automatic archive nahi banta. Raw text ke bajaye status, profile, evidence digest, reviewer aur uski notes save hoti hain. Detailed evidence aur limits [P3 report](dist/UPDATE-REPORT-v2.4.0.md) mein hain.
+
+P4 mein niche profiles, topic map aur localized taxonomy aayenge. Model selection 12 units ke baad hi rahega.

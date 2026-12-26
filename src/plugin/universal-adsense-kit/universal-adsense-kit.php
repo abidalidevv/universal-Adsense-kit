@@ -3,7 +3,7 @@
  * Plugin Name: Universal AdSense & Site Setup Kit
  * Plugin URI: https://github.com/abidalidevv/universal-Adsense-kit
  * Description: All-in-one WordPress setup kit for niche content & AdSense-ready sites. Includes staged post-setup cleanup so setup blueprints and bundled archives can be removed once configuration is finished.
- * Version: 2.3.3
+ * Version: 2.4.0
  * Author: Abid Ali
  * Author URI: https://abidalidev.com
  * Requires at least: 6.0
@@ -18,7 +18,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 }
 
 if ( ! defined( 'UASK_VERSION' ) ) {
-    define( 'UASK_VERSION', '2.3.3' );
+    define( 'UASK_VERSION', '2.4.0' );
 }
 define( 'UASK_FILE', __FILE__ );
 define( 'UASK_PATH', plugin_dir_path( __FILE__ ) );
@@ -47,6 +47,24 @@ $uask_load_admin   = ( 'cli' === PHP_SAPI )
     || ( defined( 'WP_CLI' ) && WP_CLI )
     || ( false !== strpos( $uask_req_uri, '/wp-json/' ) )
     || ( false !== strpos( $uask_req_uri, 'rest_route=' ) );
+
+// Frontend submission plugins can save posts outside admin and REST. Load only on a reviewed write.
+if ( ! $uask_load_admin && file_exists( UASK_PATH . 'includes/class-contribution.php' ) ) {
+    $uask_recheck = static function ( $id ) {
+        if ( metadata_exists( 'post', $id, '_uask_contribution' ) && file_exists( UASK_PATH . 'includes/class-contribution.php' ) ) {
+            require_once UASK_PATH . 'includes/class-contribution.php';
+            UASK_Contribution::invalidate( $id );
+        }
+    };
+    add_action( 'wp_after_insert_post', $uask_recheck );
+    add_action( 'set_object_terms', $uask_recheck );
+    foreach ( array( 'added_post_meta', 'updated_post_meta', 'deleted_post_meta' ) as $uask_hook ) {
+        add_action( $uask_hook, static function ( $mid, $id, $key ) use ( $uask_recheck ) {
+            if ( in_array( $key, array( '_thumbnail_id', '_uask_meta_desc' ), true ) ) { $uask_recheck( $id ); }
+        }, 10, 3 );
+    }
+    unset( $uask_recheck, $uask_hook );
+}
 
 // Lightweight invalidation on public, REST and admin writes. The heavy checks stay admin/cron-only.
 if ( file_exists( UASK_PATH . 'includes/class-audit-evidence.php' ) ) {
@@ -86,6 +104,7 @@ $uask_optional_modules = $uask_load_admin ? array(
     'includes/class-similarity.php',
     'includes/class-autopilot.php',
     'includes/class-post-quality-metabox.php',
+    'includes/class-contribution.php',
     'includes/class-ai-settings.php',
     'includes/class-article-writer.php',
     'includes/class-ai-scanner.php',
@@ -143,6 +162,9 @@ final class UASK_Plugin {
         if ( class_exists( 'UASK_Post_Quality_Metabox' ) ) {
             UASK_Post_Quality_Metabox::init();
         }
+if ( class_exists( 'UASK_Contribution' ) && class_exists( 'UASK_Post_Quality_Metabox' ) ) {
+    UASK_Contribution::init();
+}
         if ( class_exists( 'UASK_AI_Settings' ) ) {
             UASK_AI_Settings::init();
         }
@@ -332,6 +354,9 @@ final class UASK_Plugin {
         $page_q       = sanitize_key( wp_unslash( $_GET['page'] ?? '' ) ); // phpcs:ignore WordPress.Security.NonceVerification.Recommended
         $is_uask_page = ( false !== strpos( $hook, 'universal-adsense-kit' ) || false !== strpos( $hook, 'uask-' ) || 'universal-adsense-kit' === $page_q || 0 === strpos( $page_q, 'uask-' ) );
         $is_editor    = in_array( $hook, array( 'post.php', 'post-new.php' ), true );
+        if ( 'edit.php' === $hook && class_exists( 'UASK_Contribution' ) && 'post' === ( get_current_screen()->post_type ?? '' ) ) {
+            $is_editor = true;
+        }
 
         if ( $is_uask_page ) {
             if ( class_exists( 'UASK_Setup_Wizard' ) && function_exists( 'wp_enqueue_media' ) ) {
@@ -387,6 +412,9 @@ final class UASK_Plugin {
         } elseif ( $is_editor && file_exists( UASK_PATH . 'assets/editor-check.js' ) ) {
             $ed_ver = UASK_VERSION . '.' . (int) @filemtime( UASK_PATH . 'assets/editor-check.js' );
             wp_enqueue_script( 'uask-editor-check', UASK_URL . 'assets/editor-check.js', array(), $ed_ver, true );
+            if ( class_exists( 'UASK_Contribution' ) && file_exists( UASK_PATH . 'assets/contribution.css' ) ) {
+                wp_enqueue_style( 'uask-contribution', UASK_URL . 'assets/contribution.css', array(), $ed_ver );
+            }
         }
     }
 

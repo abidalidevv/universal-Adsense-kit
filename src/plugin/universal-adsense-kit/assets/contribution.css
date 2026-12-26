@@ -1,0 +1,13 @@
+.uask-occ {max-width: 960px; overflow-wrap: anywhere}
+.uask-occ [hidden] {display: none !important}
+.uask-occ-grid {display: grid; grid-template-columns: repeat(auto-fit,minmax(min(100%,190px),1fr)); gap: 12px; margin: 16px 0}
+.uask-occ-grid input,.uask-occ-grid select,.uask-occ textarea {display: block; width: 100%; margin-top: 5px}
+.uask-occ .button {margin-bottom: 5px}
+.uask-occ-stats {padding: 16px; background: #edf5fb; border-inline-start: 4px solid #2271b1}
+.uask-occ-stats strong {font-size: 16px}
+.uask-occ-cards {max-height: 62vh; overflow: auto; margin-top: 12px; padding: 4px}
+.uask-occ section {padding: 14px; border: 1px solid #dcdcde; border-inline-start: 4px solid #8c8f94; margin-bottom: 10px}
+.uask-occ section.uask-occ-improve {border-inline-start-color: #b32d2e}
+.uask-occ section.uask-occ-pass {border-inline-start-color: #008a20}
+.uask-occ q {display: block; background: #f6f7f7; padding: 8px; unicode-bidi: plaintext}
+.uask-occ-status {display: block; overflow-wrap: anywhere}

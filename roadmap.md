@@ -1,10 +1,10 @@
 # Universal AdSense Kit • Development roadmap
 
-**Abid Kit | 26 December 2026 | Current v2.3.3 · P0 baseline v2.3.0**
+**Abid Kit | 26 December 2026 | Current v2.4.0 · P0 baseline v2.3.0**
 
 [Detailed discussion, owner corrections aur Q01–Q60](UASK-DISCUSSION-2026-12-23.md) · [v2.3.0 evidence](dist/UPDATE-REPORT-v2.3.0.md) · [v2.2.1 history](dist/UPDATE-REPORT-v2.2.1.md)
 
-**Start here.** Project root `C:\Users\Ali\Desktop\abc`. [Phase 0 verification](dist/PHASE-0-REPORT.md) complete. [Phase 1 cleanup](dist/UPDATE-REPORT-v2.3.1.md) locally tested. [Phase 2 audit](dist/UPDATE-REPORT-v2.3.2.md) locally tested. [ML repair](dist/UPDATE-REPORT-v2.3.3.md) locally tested. Agla scope P3 hai. Har patch ko alag test aur restore karein. Purana chat ya checkbox akela execution ka proof nahi.
+**Start here.** Project root `C:\Users\Ali\Desktop\abc`. [Phase 0 verification](dist/PHASE-0-REPORT.md) complete. [Phase 1 cleanup](dist/UPDATE-REPORT-v2.3.1.md) locally tested. [Phase 2 audit](dist/UPDATE-REPORT-v2.3.2.md) locally tested. [ML repair](dist/UPDATE-REPORT-v2.3.3.md) locally tested. [P3 contribution review](dist/UPDATE-REPORT-v2.4.0.md) locally tested. Agla scope P4 hai. Har patch ko alag test aur restore karein. Purana chat ya checkbox akela execution ka proof nahi.
 
 ## 1. Decisions jo har release mein follow karne hain
 
@@ -34,7 +34,7 @@
 | Optional after pilot | P11 | 1 |
 | Deferred backlog | F | 1 |
 
-**Resume point** — P0, P1, P2 and ML complete locally, 4 of 12 planned units. P3 Original Contribution Checker is next. Writer model choices, experiments and final tuning follow all 12 units. Optional P11 and future integrations remain separate decisions.
+**Resume point** — P0, P1, P2, ML and P3 complete locally, 5 of 12 planned units. P4 Niche Profiles is next. Writer model choices, experiments and final tuning follow all 12 units. Optional P11 and future integrations remain separate decisions.
 
 Version numbers planning labels hain. P1 aur ML ko alag release candidates mein rakhein. ML ko v2.3.3 ka suggested patch label diya hai taake language bugs full design work ka wait na karein. Actual tag release ke waqt baseline se decide ho.
 
@@ -44,8 +44,8 @@ Version numbers planning labels hain. P1 aur ML ko alag release candidates mein 
 | P1 | v2.3.1 | Safe cleanup, failure recovery, publication after removal | P0 | Complete locally · [Report](dist/UPDATE-REPORT-v2.3.1.md) |
 | P2 | v2.3.2 | Truthful audit, starter protection, useful hosting checks | P0, P1 | Complete locally · [Report](dist/UPDATE-REPORT-v2.3.2.md) |
 | ML | v2.3.3 | Fix localized categories and language direction | P0, retest P1 | Locally tested · [Report](dist/UPDATE-REPORT-v2.3.3.md) |
-| P3 | v2.4.0 | Adaptive Original Contribution Checker | P2, ML | Next |
-| P4 | v2.5.0 | Full Niche Profiles, topic map, localized taxonomy | ML, P3 | Planned |
+| P3 | v2.4.0 | Adaptive Original Contribution Checker | P2, ML | Verified locally |
+| P4 | v2.5.0 | Full Niche Profiles, topic map, localized taxonomy | ML, P3 | Next |
 | P5 | v2.6.0 | Truthful trust pages | P1, P4 | Planned |
 | P6 | v2.7.0 | Design Engine, typography and mobile layouts | P4, P5 | Design direction recorded |
 | P7 | v2.8.0 | Writer and Rewriter safeguards, sources and recovery | P3, P4 | Keep current models during the 12 units |
@@ -221,15 +221,17 @@ On future phases, record baseline ZIP hash, changed paths, new checkpoint/tag, a
 
 **Source of questions.** [Discussion §08](UASK-DISCUSSION-2026-12-23.md) is the canonical 60-question bank, including the owner's 15 original requirements. Integrate with `UASK_Post_Quality_Metabox::render_metabox()`, `save_metabox()`, `editor-check.js`, Posts row actions and Content Ops. A checker available after Stage 1 cannot depend on a setup-only file.
 
-- [ ] Identify niche, sub-niche, language, article type, intent, evidence and review mode. Allow editor correction. Apply universal questions plus relevant conditional questions. No blanket demand for screenshots or charts.
-- [ ] Results per question include ID, applicability, scope, source sentence, evidence, status, confidence where appropriate, suggested action, reviewer and checked revision. No hidden auto-edit. Manual override records justification.
-- [ ] Suggested starting weights are originality 25, facts 20, practical usefulness 20, intent 15, editorial clarity 10, transparency 5 and links/media 5. Recalculate across applicable items only. Unknown/pending stays visible. Zero applicable items gives “Needs review”. Critical facts override overall score.
-- [ ] First pass local and free. Duplicate passages, broken links, marker count, unit mismatch, missing metadata and stale source dates. Meaning and firsthand claims need human confirmation. Optional AI with explicit privacy choice. Preserve previous human decisions only if evidence is unchanged.
-- [ ] Posts list action “Check Now”, status column, filters for weak, unknown and stale. At editor end show original contribution, factual review, similar posts and editable improvement suggestions. Access follows post-level permissions. No page-load call to a paid or remote model.
-- [ ] Existing published post must not be demoted by checking it. Protect unresolved editor markers on new publishing. Preserve Classic and Gutenberg content, revision handling, autosaves, previews and REST saves.
-- [ ] Store only needed results by revision and rules version. Export before Stage 2. Specify which data stays for next install and which private annotations are purged.
+- [x] Identify niche, sub-niche, language, article type, intent, evidence and review mode. Allow editor correction. Apply universal questions plus relevant conditional questions. No blanket demand for screenshots or charts.
+- [x] Results per question include ID, applicability, scope, source sentence, evidence, status, confidence where appropriate, suggested action, reviewer and checked revision. No hidden auto-edit. Manual override records justification.
+- [x] Suggested starting weights are originality 25, facts 20, practical usefulness 20, intent 15, editorial clarity 10, transparency 5 and links/media 5. Recalculate across applicable items only. Unknown/pending stays visible. Zero applicable items gives “Needs review”. Critical facts override overall score.
+- [x] First pass local and free. Duplicate passages, broken links, marker count, unit mismatch, missing metadata and stale source dates. Meaning and firsthand claims need human confirmation. Optional AI remains deferred. Require explicit privacy choice if ever added. Preserve previous human decisions only if evidence is unchanged.
+- [x] Posts list action “Check Now”, status column, filters for weak, unknown and stale. At editor end show original contribution, factual review, similar posts and editable improvement suggestions. Access follows post-level permissions. No page-load call to a paid or remote model.
+- [x] Existing published post must not be demoted by checking it. Protect unresolved editor markers on new publishing. Preserve Classic and Gutenberg content, revision handling, autosaves, previews and REST saves.
+- [x] Store only needed results by revision and rules version. Export before Stage 2. Specify which data stays for next install and which private annotations are purged.
 
 **Tests.** Recipe with no software version, travel guide with no tool, explainer with no photo and valid calculator with brief text get zero irrelevant deductions. Unsupported “tested” or paid recommendation without basis flagged. Q01–Q60 each have at least one applicable example. Score unchanged on repeated scan. Revised content invalidates stale checks. Language/scoring comparisons exclude English-contraction bias.
+
+**Local verification** · [P3 evidence](raw/phase3/verification.txt). Current review only. A saved check replaces obsolete decisions when evidence changes. Use the private export for history. Keyword and pattern coverage varies by language. Recheck after profile, source or taxonomy changes. No automated factual verdict.
 
 ## 8. P4 · Niche Profiles and topic architecture
 
@@ -444,6 +446,6 @@ Owner requested this order on 23 December 2026. Keep the original evaluation cri
 
 ### Next session
 
-Begin P3 only when requested. Verify the 2.3.3 backup, clone the local `ml-verified` bundle and review [ML limits](dist/UPDATE-REPORT-v2.3.3.md). Preserve the earlier backups. Keep model selection separate.
+Begin P4 only when requested. Verify the 2.4.0 backup, clone the local phase3-verified bundle and review [P3 limits](dist/UPDATE-REPORT-v2.4.0.md). Preserve the previous backups and manual profile corrections. Keep model selection separate.
 
 **Phase log template** — Phase ID · scope · starting ZIP hash · backup path/hash · baseline Git state · approved decisions · changed files/symbols · tests and failing cases · MU size · artifacts · remaining live verification · rollback instructions · next phase.

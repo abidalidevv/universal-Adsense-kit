@@ -5,7 +5,7 @@
 
 $root = dirname( __DIR__ );
 define( 'ABSPATH', $root . '/' );
-define( 'UASK_VERSION', '2.3.3' );
+define( 'UASK_VERSION', '2.4.0' );
 define( 'UASK_PATH', $root . '/src/plugin/universal-adsense-kit/' );
 define( 'UASK_URL', 'https://example.test/wp-content/plugins/universal-adsense-kit/' );
 define( 'OBJECT', 'OBJECT' );
@@ -728,12 +728,12 @@ $cln_src  = file_get_contents( $root . '/src/plugin/universal-adsense-kit/includ
 assert( false !== strpos( $dh_src, 'uask_deep_health_action' ) && false !== strpos( $dh_src, 'uask_bg_deepscan_tick' ) && false !== strpos( $dh_src, 'uask-deep-health' ) && false !== strpos( $cln_src, "'includes/class-deep-health.php'" ), 'DeepScan Health module or Stage 2 cleanup path missing' );
 assert( false !== strpos( $acss_src, '.uask-aw-page' ) && false !== strpos( $acss_src, '.uask-scan-page' ) && false !== strpos( $acss_src, '.uask-seo-page' ) && false !== strpos( $acss_src, '.uask-api-settings-page' ) && false !== strpos( $acss_src, '.uask-audit-tools-card' ) && false !== strpos( $acss_src, '.uask-cleanup-card' ) && false !== strpos( $acss_src, '.uask-health-page' ), 'Scoped CSS fixes for Article Writer, Scanner, API Settings, SEO, Audit/Cleanup cards, or DeepScan Health missing' );
 assert( false !== strpos( file_get_contents( $root . '/documentation.html' ), 'data:image/png;base64,' ) && false !== strpos( file_get_contents( $root . '/dist/SETUP-GUIDE-ROMAN-URDU.html' ), 'data:image/png;base64,' ), 'Documentation screenshots missing' );
-assert( false === strpos( $main_php_src, "strpos( \$uask_req_uri, 'wp-admin' )" ) && false !== strpos( $main_php_src, 'https://abidalidev.com' ) && false !== strpos( $main_php_src, 'https://github.com/abidalidevv/universal-Adsense-kit' ) && false !== strpos( $main_php_src, "define( 'UASK_VERSION', '2.3.3' )" ), 'Frontend wp-admin false-trigger fix or v2.3.3 abidalidev.com/GitHub metadata missing' );
+assert( false === strpos( $main_php_src, "strpos( \$uask_req_uri, 'wp-admin' )" ) && false !== strpos( $main_php_src, 'https://abidalidev.com' ) && false !== strpos( $main_php_src, 'https://github.com/abidalidevv/universal-Adsense-kit' ) && false !== strpos( $main_php_src, "define( 'UASK_VERSION', '2.4.0' )" ), 'Frontend wp-admin false-trigger fix or v2.4.0 abidalidev.com/GitHub metadata missing' );
 assert( false !== strpos( $cln_src, 'uask_bg_deepscan_tick' ) && false !== strpos( $cln_src, 'uask_404_log' ) && false !== strpos( $cln_src, 'uask_api_settings' ), 'Stage 2/3 orphan cron or option cleanup missing' );
 assert( false !== strpos( $seo_src, 'uask_clear_404_log' ) && false !== strpos( $seo_src, 'uask_404_wlock' ) && false !== strpos( $seo_src, 'phpmyadmin' ) && false !== strpos( $seo_src, 'small logos/screenshots skipped' ) && false !== strpos( $seo_src, '$orig_sz <= 102400' ), '404 clear/throttle, scanner probe filter, or small-image WebP skip missing' );
 assert( false !== strpos( $wiz_src, 'LiteSpeed Host Detected' ) && false !== strpos( $audit_src, "\$depth_ok ? 'pass' : 'advisory'" ), 'LiteSpeed auto-detect default or 15-article ADVISORY check missing' );
 assert( false !== strpos( $main_php_src, 'function get_parent_menu_slug()' ) && false !== strpos( $aw_src, 'get_parent_menu_slug' ) && false !== strpos( $scan_php, 'get_parent_menu_slug' ) && false !== strpos( $set_php, 'get_parent_menu_slug' ) && false !== strpos( $cops_src, 'get_parent_menu_slug' ) && false !== strpos( $dh_src, 'get_parent_menu_slug' ), 'Dynamic Stage 1 submenu slug helper missing across admin modules' );
-assert( false !== strpos( $seo_src, 'function settings_page_url(' ) && false !== strpos( $dh_src, 'UASK_Audit_Evidence::advance' ) && false !== strpos( file_get_contents( $root . '/src/theme/advantage-press/functions.php' ), "define( 'AP_THEME_VERSION', '2.3.3' )" ), 'Stage 3 settings_page_url(), DeepScan cached parity, or AP_THEME_VERSION 2.3.3 missing' );
+assert( false !== strpos( $seo_src, 'function settings_page_url(' ) && false !== strpos( $dh_src, 'UASK_Audit_Evidence::advance' ) && false !== strpos( file_get_contents( $root . '/src/theme/advantage-press/functions.php' ), "define( 'AP_THEME_VERSION', '2.4.0' )" ), 'Stage 3 settings_page_url(), DeepScan cached parity, or AP_THEME_VERSION 2.4.0 missing' );
 
 $long_html = '';
 for ( $h = 1; $h <= 100; $h++ ) {
@@ -832,3 +832,56 @@ assert( strlen( $mu_generated ) < 90000 && false === strpos( $mu_generated, '_ua
 echo "SPRINT 1 SMOKE PASSED (validation, pagination, recovery wiring, cleanup)\n";
 
 echo "ALL SMOKE TESTS PASSED: 14 niches x 3 variants (42 matrix runs), 10 languages, 6 styles x 24 SVG icons, 6 skins, compound domain splitter, theme hygiene, MU-plugin stub, and full ZIP archive verified.\n";
+
+/* Phase 3 contribution review — deterministic, offline and separate from publication. */
+require_once $root . '/src/plugin/universal-adsense-kit/includes/class-contribution.php';
+function p3_sample( $type, $html, $lang = 'en', $mode = 'standard' ) {
+    list( , $repeat ) = UASK_Contribution::paragraphs( $html );
+    return UASK_Contribution::evaluate( array(
+        'profile' => array( 'type' => $type, 'intent' => 'auto', 'mode' => $mode, 'language' => $lang, 'niche' => '', 'sub' => '' ),
+        'html' => $html, 'title' => 'Fixture', 'year' => 2026, 'markers' => 0, 'thumb' => false, 'repeat' => $repeat,
+        'links' => array( 'external' => 1, 'internal' => 1, 'bad' => array() ), 'related' => array( 'items' => array() ),
+    ) );
+}
+$all = array();
+foreach ( array(
+    array( 'recipe', 'Ingredients. Mix for 10 minutes.' ),
+    array( 'travel', 'We visited in 2025 and paid $12.' ),
+    array( 'explainer', 'A neutral description.' ),
+    array( 'calculator', '1 kg = 1000 g' ),
+    array( 'troubleshooting', '<img src="a"><h2>Screenshot</h2>Beginner checklist and download' ),
+    array( 'comparison', '<table></table>We tested this sponsored unit. According to a study 18% prefer it.', 'ar' ),
+    array( 'gardening', 'باغبانی کا طریقہ', 'ur' ),
+    array( 'news', 'Current announcement in 2025.' ),
+) as $fixture ) {
+    $example = p3_sample( ...$fixture );
+    $rows = $example['rows'];
+    assert( 60 === count( $rows ) && $fixture[0] === $example['type'] );
+    foreach ( $rows as $qid => $row ) {
+        if ( 'na' !== $row['status'] ) { $all[ $qid ] = true; }
+        assert( $row['question'] && $row['reason'] && $row['action'] );
+    }
+    $grade = UASK_Contribution::grade( $rows );
+    assert( $grade === UASK_Contribution::grade( p3_sample( ...$fixture )['rows'] ) );
+    if ( 'comparison' === $fixture[0] ) {
+        assert( $grade['critical'] && 'improve' === $rows['Q12']['status'] && 'improve' === $rows['Q57']['status'] );
+    } else { assert( 0 === $grade['counts']['improve'] ); }
+    foreach ( array( 'recipe' => 'Q13', 'travel' => 'Q18', 'explainer' => 'Q55', 'calculator' => 'Q31' ) as $kind => $id ) {
+        if ( $fixture[0] === $kind ) { assert( 'na' === $rows[ $id ]['status'] ); }
+    }
+}
+assert( 60 === count( $all ), implode( ',', array_diff( array_keys( $rows ), array_keys( $all ) ) ) );
+assert( 'recipe' === p3_sample( 'auto', 'اجزاء اور ترکیب', 'ur' )['type'] );
+assert( 'travel' === p3_sample( 'auto', 'رحلة إلى المدينة', 'ar' )['type'] );
+foreach ( array( 'en', 'ar', 'ur', 'hi' ) as $language ) {
+    $sample = p3_sample( 'explainer', 'Technical notes.', $language );
+    assert( 0 === UASK_Contribution::grade( $sample['rows'] )['counts']['improve'] );
+}
+assert( '1 kg = 100 g' === UASK_Contribution::unit_issue( '1 kg = 100 g' ) );
+assert( '' === UASK_Contribution::unit_issue( '1 kg = 1000 g' ) );
+assert( 'Needs review' === UASK_Contribution::grade( array() )['decision'] );
+$mini = array( array( 'id' => 'Q01', 'status' => 'pass', 'group' => 'intent' ), array( 'id' => 'Q21', 'status' => 'pending', 'group' => 'facts' ), array( 'id' => 'Q14', 'status' => 'na', 'group' => 'originality' ) );
+assert( 42.9 === UASK_Contribution::grade( $mini )['score'] );
+assert( UASK_Contribution::grade( $mini, 1 )['critical'] );
+assert( in_array( 'includes/class-contribution.php', UASK_Cleanup::stage2_paths(), true ) && ! in_array( 'includes/class-contribution.php', UASK_Cleanup::stage1_paths(), true ) );
+echo "PASS P3 Q01-Q60 applicable, 8 article cases, language, anti-quota, stability, weighted score and critical hold\n";

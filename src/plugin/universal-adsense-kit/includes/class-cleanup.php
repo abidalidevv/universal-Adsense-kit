@@ -63,6 +63,7 @@ class UASK_Cleanup {
             'includes/class-precheck-crawler.php',
             'includes/class-content-ops.php',
             'includes/class-post-quality-metabox.php',
+            'includes/class-contribution.php',
             'includes/class-ai-writer.php',
             'includes/class-ai-settings.php',
             'includes/class-article-writer.php',
@@ -70,6 +71,7 @@ class UASK_Cleanup {
             'assets/article-writer.js',
             'assets/ai-scanner.js',
             'assets/editor-check.js',
+            'assets/contribution.css',
             'assets/admin.css',
             'assets',
         );
@@ -118,10 +120,15 @@ class UASK_Cleanup {
     /** Serialize authenticated kit writes with cleanup, including AJAX exits. */
     public static function protect_writes() {
         $action = isset( $_REQUEST['action'] ) && is_string( $_REQUEST['action'] ) ? sanitize_key( wp_unslash( $_REQUEST['action'] ) ) : '';
-        if ( 0 !== strpos( $action, 'uask_' ) || in_array( $action, array( 'uask_cleanup', 'uask_export_snapshot', 'uask_cleanup_export' ), true )
+        if ( 0 !== strpos( $action, 'uask_' ) || in_array( $action, array( 'uask_cleanup', 'uask_export_snapshot', 'uask_cleanup_export', 'uask_contribution' ), true )
             || ! current_user_can( 'manage_options' ) || ! method_exists( 'UASK_AdSense_SEO', 'claim_lease' ) ) {
             return;
         }
+        self::lock_review();
+    }
+
+    /** Also used by authenticated post editors after their post-specific nonce check. */
+    public static function lock_review() {
         if ( self::pending( get_option( self::JOURNAL, array() ) ) ) {
             wp_die( 'Resolve the interrupted cleanup in Kit Settings first.', '', array( 'response' => 409 ) );
         }
@@ -178,6 +185,12 @@ class UASK_Cleanup {
         delete_post_meta_by_key( '_uask_writer_session' );
         if ( $wpdb->get_var( "SELECT meta_id FROM {$wpdb->postmeta} WHERE meta_key='_uask_writer_session' LIMIT 1" ) || $wpdb->last_error ) {
             throw new RuntimeException( 'Writer session cleanup incomplete. Published content and drafts were retained.' );
+        }
+        foreach ( array( '_uask_contribution', '_uask_contribution_state' ) as $key ) {
+            delete_post_meta_by_key( $key );
+            if ( $wpdb->get_var( $wpdb->prepare( "SELECT meta_id FROM {$wpdb->postmeta} WHERE meta_key=%s LIMIT 1", $key ) ) || $wpdb->last_error ) {
+                throw new RuntimeException( 'Contribution review cleanup incomplete. Retry cleanup.' );
+            }
         }
     }
 
@@ -673,6 +686,7 @@ UASK_PROBE;
             <p><strong>Last operation</strong> <?php echo esc_html( $job['stage'] . ' · ' . $job['state'] . ' · ' . $job['updated'] . ' · ' . $job['message'] ); ?></p>
           <?php endif; ?>
           <p>Save the review before removing the audit. It includes content hashes, public URLs, form locations and crawl coverage. Check incomplete results manually. The separate inbox file contains personal information. Store it privately and verify its count.</p>
+            <?php if ( class_exists( 'UASK_Contribution' ) ) { UASK_Contribution::shortcuts( false ); } ?>
           <p>
           <?php foreach ( array( 'review' => 'Export review and inventory', 'inbox' => 'Export private inbox' ) as $type => $label ) : ?>
             <a class="button" href="<?php echo esc_url( wp_nonce_url( admin_url( 'admin-post.php?action=uask_cleanup_export&kind=' . $type ), 'uask_cleanup_export_' . $type ) ); ?>"><?php echo esc_html( $label ); ?></a>

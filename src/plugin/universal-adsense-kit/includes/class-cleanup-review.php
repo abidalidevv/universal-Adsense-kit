@@ -135,6 +135,7 @@ final class UASK_Cleanup_Review {
         $meta = self::rows( $wpdb->prepare(
             "SELECT m.post_id,m.meta_value FROM {$wpdb->postmeta} m JOIN {$wpdb->posts} p ON m.post_id=p.ID
              WHERE p.post_type <> 'revision' AND p.post_status NOT IN ('trash','auto-draft')
+                 AND m.meta_key NOT IN ('_uask_contribution','_uask_contribution_state')
              AND (m.meta_value LIKE %s OR m.meta_value LIKE %s OR m.meta_value LIKE %s) ORDER BY m.meta_id",
             '%[uask\_%', '%[contact-form-7%', '%wp:contact-form-7/%'
         ) );

@@ -117,6 +117,9 @@ class UASK_Post_Quality_Metabox {
             'side',
             'high'
         );
+        if ( class_exists( 'UASK_Contribution' ) ) {
+            add_meta_box( 'uask_contribution_box', 'Original Contribution Checker', array( 'UASK_Contribution', 'render' ), 'post', 'normal', 'low' );
+        }
     }
 
     /**
@@ -144,7 +147,7 @@ class UASK_Post_Quality_Metabox {
         $ph_src    = $post->post_title . "\n" . $post->post_content . "\n" . $post->post_excerpt;
         $ed_ph     = self::count_placeholders( $ph_src );
         $depth_tip = $words > 2500
-            ? 'Word count > 2,500w: verify no padded fluff exists (sweet spot ~1,000–1,400w).'
+            ? 'Long article. Check for unnecessary padding.'
             : ( $words < 400 ? 'Very short (<400w): add useful specifics if needed for standalone depth.' : '' );
         $cliche_rx = '/\b(delve into|in today\'s fast-paced digital world|game-?changer|seamless experience|double-edged sword|unlock the power of)\b/i';
         preg_match_all( $cliche_rx, wp_strip_all_tags( (string) $post->post_content ), $cl_hits );
@@ -166,9 +169,12 @@ class UASK_Post_Quality_Metabox {
         }
         ?>
         <div id="uask-quality-meter" style="font-size:12px;line-height:1.5;">
-          <p style="margin:0 0 8px;"><strong>Live Article Targets (AdSense Safety):</strong></p>
+            <p><strong>Article details</strong></p>
+            <?php if ( 'post' === $post->post_type && class_exists( 'UASK_Contribution' ) ) : ?>
+                <a href="#uask_contribution_box">Review original contribution</a>
+            <?php endif; ?>
           <ul style="margin:0 0 10px 16px;list-style:disc;">
-            <li id="uask-qm-words">Words: <strong><?php echo esc_html( (string) $words ); ?></strong> (sweet spot ~1,000–1,400w)</li>
+            <li id="uask-qm-words">Words: <strong><?php echo esc_html( (string) $words ); ?></strong></li>
             <li id="uask-qm-headings">Subheadings (H2/H3): <strong><?php echo esc_html( (string) (int) $headings ); ?></strong> (as intent fits)</li>
             <li id="uask-qm-links">Links: <strong><?php echo esc_html( (string) (int) $int_links ); ?></strong> internal &middot; <strong><?php echo esc_html( (string) $ext_links ); ?></strong> external</li>
             <li>FAQPage Schema Ready: <strong><?php echo $has_faq ? 'Yes' : 'Optional (FAQ H2 + H3)'; ?></strong></li>
@@ -261,18 +267,28 @@ class UASK_Post_Quality_Metabox {
         if ( ! isset( $_POST['uask_post_meta_nonce'] ) || ! wp_verify_nonce( sanitize_text_field( wp_unslash( $_POST['uask_post_meta_nonce'] ) ), 'uask_save_post_meta' ) ) {
             return;
         }
-        if ( defined( 'DOING_AUTOSAVE' ) && DOING_AUTOSAVE ) {
+        if ( ( defined( 'DOING_AUTOSAVE' ) && DOING_AUTOSAVE ) || wp_is_post_revision( $post_id ) || wp_is_post_autosave( $post_id ) ) {
             return;
         }
         if ( ! current_user_can( 'edit_post', $post_id ) ) {
             return;
         }
 
-        update_post_meta( $post_id, '_uask_meta_desc', sanitize_textarea_field( wp_unslash( $_POST['uask_meta_desc'] ?? '' ) ) );
-        update_post_meta( $post_id, '_uask_focus_keyword', sanitize_text_field( wp_unslash( $_POST['uask_focus_keyword'] ?? '' ) ) );
-        update_post_meta( $post_id, '_uask_is_job_posting', ! empty( $_POST['uask_is_job_posting'] ) ? '1' : '0' );
-        update_post_meta( $post_id, '_uask_job_org', sanitize_text_field( wp_unslash( $_POST['uask_job_org'] ?? '' ) ) );
-        update_post_meta( $post_id, '_uask_job_location', sanitize_text_field( wp_unslash( $_POST['uask_job_location'] ?? '' ) ) );
-        update_post_meta( $post_id, '_uask_job_valid_through', sanitize_text_field( wp_unslash( $_POST['uask_job_valid_through'] ?? '' ) ) );
+        if ( isset( $_POST['uask_meta_desc'] ) && is_string( $_POST['uask_meta_desc'] ) ) {
+            update_post_meta( $post_id, '_uask_meta_desc', sanitize_textarea_field( wp_unslash( $_POST['uask_meta_desc'] ?? '' ) ) );
+        }
+        if ( isset( $_POST['uask_focus_keyword'] ) && is_string( $_POST['uask_focus_keyword'] ) ) {
+            update_post_meta( $post_id, '_uask_focus_keyword', sanitize_text_field( wp_unslash( $_POST['uask_focus_keyword'] ?? '' ) ) );
+        }
+        if ( isset( $_POST['uask_job_org'] ) && is_string( $_POST['uask_job_org'] ) ) {
+            update_post_meta( $post_id, '_uask_is_job_posting', ! empty( $_POST['uask_is_job_posting'] ) ? '1' : '0' );
+            update_post_meta( $post_id, '_uask_job_org', sanitize_text_field( wp_unslash( $_POST['uask_job_org'] ?? '' ) ) );
+        }
+        if ( isset( $_POST['uask_job_location'] ) && is_string( $_POST['uask_job_location'] ) ) {
+            update_post_meta( $post_id, '_uask_job_location', sanitize_text_field( wp_unslash( $_POST['uask_job_location'] ?? '' ) ) );
+        }
+        if ( isset( $_POST['uask_job_valid_through'] ) && is_string( $_POST['uask_job_valid_through'] ) ) {
+            update_post_meta( $post_id, '_uask_job_valid_through', sanitize_text_field( wp_unslash( $_POST['uask_job_valid_through'] ?? '' ) ) );
+        }
     }
 }

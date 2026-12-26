@@ -503,6 +503,7 @@ class UASK_Content_Ops {
         ?>
         <div class="wrap uask-wrap">
             <h1><?php esc_html_e( 'Content Ops, Auto-Stagger & Thin-Post Consolidator', 'universal-adsense-kit' ); ?></h1>
+            <?php if ( class_exists( 'UASK_Contribution' ) ) { UASK_Contribution::shortcuts(); } ?>
             <?php $pending = get_option( 'uask_merge_recovery' ); if ( $pending ) : ?>
                 <form class="notice notice-error" method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>">
                     <input type="hidden" name="action" value="uask_consolidate_posts">
