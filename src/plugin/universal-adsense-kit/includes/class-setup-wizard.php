@@ -221,7 +221,10 @@ class UASK_Setup_Wizard {
         $mode         = sanitize_key( wp_unslash( $_POST['mode'] ?? 'offline' ) );
         $language     = sanitize_key( wp_unslash( $_POST['language'] ?? 'en' ) );
         $langs        = class_exists( 'UASK_Languages' ) ? UASK_Languages::get_supported_languages() : array();
-        $niche        = sanitize_key( wp_unslash( $_POST['niche'] ?? 'technology' ) );
+        $niche = sanitize_key( wp_unslash( $_POST['niche'] ?? 'technology' ) );
+        if ( ! isset( $langs[ $language ] ) ) {
+            wp_send_json_error( array( 'message' => 'Select a supported website language.' ) );
+        }
         $custom_niche = sanitize_text_field( wp_unslash( $_POST['custom_niche'] ?? '' ) );
         $site_name    = sanitize_text_field( wp_unslash( $_POST['site_name'] ?? get_bloginfo( 'name' ) ) );
         $domain       = sanitize_text_field( wp_unslash( $_POST['domain'] ?? wp_parse_url( home_url(), PHP_URL_HOST ) ) );
@@ -237,7 +240,10 @@ class UASK_Setup_Wizard {
         $author_role  = sanitize_text_field( wp_unslash( $_POST['author_role'] ?? 'Managing Editor' ) );
         $variant      = absint( $_POST['copy_variant'] ?? 0 );
         $cats_raw     = sanitize_text_field( wp_unslash( $_POST['categories_csv'] ?? '' ) );
-        $selected     = array_values( array_filter( array_map( 'trim', explode( ',', $cats_raw ) ) ) );
+        $selected = array_values( array_filter( array_map( 'trim', preg_split( '/[,،]/u', $cats_raw ) ) ) );
+        if ( 'custom' === $niche && '' === trim( $custom_niche ) ) {
+            wp_send_json_error( array( 'message' => 'Enter your Custom topic to preview pages.' ) );
+        }
 
         $offline = UASK_Niche_Blueprints::build_offline_pages( array(
             'language'             => $language,
@@ -415,7 +421,7 @@ class UASK_Setup_Wizard {
         $language     = sanitize_key( wp_unslash( $_POST['site_language'] ?? 'en' ) );
         $supported_ls = UASK_Languages::get_supported_languages();
         if ( ! isset( $supported_ls[ $language ] ) ) {
-            $language = 'en';
+            return new WP_Error( 'uask_bad_language', 'Select a supported website language. Setup is incomplete.' );
         }
 
         $raw_pub = trim( (string) wp_unslash( $_POST['adsense_pub_id'] ?? '' ) );
@@ -434,10 +440,35 @@ class UASK_Setup_Wizard {
         $sub_angle    = sanitize_text_field( wp_unslash( $_POST['sub_angle'] ?? '' ) );
         $copy_variant = absint( $_POST['copy_variant'] ?? 0 );
 
-        $pool_cats  = array_map( 'sanitize_text_field', (array) wp_unslash( $_POST['selected_cats'] ?? array() ) );
-        $custom_csv = sanitize_text_field( wp_unslash( $_POST['custom_cats_csv'] ?? '' ) );
-        $extra_cats = array_filter( array_map( 'trim', explode( ',', $custom_csv ) ) );
-        $all_cats   = array_values( array_unique( array_merge( $pool_cats, $extra_cats ) ) );
+        $catalog = UASK_Languages::category_catalog( $niche, $language, $custom_niche );
+        if ( ! $catalog ) {
+            return new WP_Error( 'uask_no_topics', 'Enter a specific Custom topic and review categories in Step 4.' );
+        }
+        $selected = (array) wp_unslash( $_POST['selected_cats'] ?? array() );
+        $labels = array();
+        foreach ( $selected as $label ) {
+            $label = UASK_Languages::clean_label( $label );
+            if ( ! isset( $catalog[ $label ] ) ) {
+                return new WP_Error( 'uask_old_topics', 'Category choices changed. Review Step 4 or add a manual label.' );
+            }
+            $labels[] = $label;
+        }
+        $manual = wp_unslash( $_POST['custom_cats_csv'] ?? '' );
+        $labels = array_merge( $labels, preg_split( '/[,،]/u', is_string( $manual ) ? $manual : '' ) );
+        $unique = array();
+        foreach ( $labels as $label ) {
+            $label = UASK_Languages::clean_label( $label );
+            $key = UASK_Languages::label_key( $label );
+            if ( '' === $key || isset( $unique[ $key ] ) ) { continue; }
+            if ( ! preg_match( '/[\p{L}\p{N}]/u', $label ) || preg_match( '/^.{201}/us', $label ) ) {
+                return new WP_Error( 'uask_bad_label', 'Use a category name with letters or digits and at most 200 characters.' );
+            }
+            $unique[ $key ] = $label;
+        }
+        $all_cats = array_values( $unique );
+        if ( count( $all_cats ) < 4 || count( $all_cats ) > 6 ) {
+            return new WP_Error( 'uask_topic_count', 'Select 4–6 distinct categories in Step 4. Repeated names count once.' );
+        }
 
         $entity_location      = sanitize_text_field( wp_unslash( $_POST['entity_location'] ?? '' ) );
         $affiliate_disclosure = ! empty( $_POST['affiliate_disclosure'] ) ? 1 : 0;
@@ -508,9 +539,9 @@ class UASK_Setup_Wizard {
         if ( isset( $ai_cat_descs[ $cat_name ] ) && '' !== trim( (string) $ai_cat_descs[ $cat_name ] ) ) {
             return sanitize_text_field( (string) $ai_cat_descs[ $cat_name ] );
         }
-        $needle = function_exists( 'mb_strtolower' ) ? mb_strtolower( trim( $cat_name ) ) : strtolower( trim( $cat_name ) );
+        $needle = UASK_Languages::label_key( $cat_name );
         foreach ( $ai_cat_descs as $k => $v ) {
-            $norm_k = function_exists( 'mb_strtolower' ) ? mb_strtolower( trim( (string) $k ) ) : strtolower( trim( (string) $k ) );
+            $norm_k = UASK_Languages::label_key( (string) $k );
             if ( $norm_k === $needle && '' !== trim( (string) $v ) ) {
                 return sanitize_text_field( (string) $v );
             }
@@ -565,11 +596,46 @@ class UASK_Setup_Wizard {
     }
 
     /**
-     * Launch Phase 2: Save language, identity, author slug, design system, branding PNG/SVG, and categories.
-     *
-     * @return array Created category ID map.
+     * Match on normalized names instead of assuming that a matching slug means the same term.
+     * Existing term descriptions, slugs, parents and post relationships remain editor-owned.
+     */
+    private static function save_categories( $req ) {
+        $descs = json_decode( (string) wp_unslash( $_POST['cat_descriptions_json'] ?? '{}' ), true );
+        $descs = is_array( $descs ) ? array_filter( $descs, 'is_string' ) : array();
+        $terms = get_terms( array( 'taxonomy' => 'category', 'hide_empty' => false, 'fields' => 'id=>name' ) );
+        if ( is_wp_error( $terms ) ) { return $terms; }
+        $known = array();
+        foreach ( $terms as $id => $name ) {
+            $known[ UASK_Languages::label_key( $name ) ][] = (int) $id;
+        }
+        $ids = array();
+        foreach ( $req['all_cats'] as $name ) {
+            $key = UASK_Languages::label_key( $name );
+            $matches = $known[ $key ] ?? array();
+            if ( count( $matches ) > 1 ) {
+                return new WP_Error( 'uask_ambiguous_topic', 'Several categories match ' . $name . '. Review them in Posts before continuing.' );
+            }
+            if ( $matches ) {
+                $ids[ $name ] = $matches[0];
+                continue;
+            }
+            $desc = self::match_category_description( $name, $descs, $req['offline']['categories'], $req['language'] );
+            $term = wp_insert_term( $name, 'category', array( 'description' => $desc ) );
+            if ( is_wp_error( $term ) || empty( $term['term_id'] ) ) {
+                return new WP_Error( 'uask_term_save', 'Could not create ' . $name . '. Review Posts → Categories and retry. Earlier terms are retained.' );
+            }
+            $ids[ $name ] = (int) $term['term_id'];
+        }
+        return $ids;
+    }
+
+    /**
+     * Launch Phase 2. Save language, identity, author slug, branding and selected categories.
+     * @return array|WP_Error Created category ID map or a recoverable error.
      */
     private static function phase_brand_and_categories( $req ) {
+        $created_cat_ids = self::save_categories( $req );
+        if ( is_wp_error( $created_cat_ids ) ) { return $created_cat_ids; }
         update_option( 'uask_site_language', $req['language'] );
         if ( '' !== $req['site_name'] ) {
             update_option( 'blogname', $req['site_name'] );
@@ -585,6 +651,8 @@ class UASK_Setup_Wizard {
             'site_name'   => $req['site_name'],
             'domain'      => $req['domain'],
             'niche'       => $req['niche'],
+            'category_ids' => array_values( $created_cat_ids ),
+            'custom_niche' => $req['custom_niche'],
             'niche_label' => $niche_lbl,
             'sub_angle'   => $req['sub_angle'],
             'audience'    => $req['audience'],
@@ -682,34 +750,6 @@ class UASK_Setup_Wizard {
             $word_b64 = trim( (string) wp_unslash( $_POST['generated_logo_png_b64'] ?? '' ) );
             $use_png  = ! empty( $_POST['attach_png_logo'] );
             UASK_Branding_Generator::apply_brand_assets( $req['site_name'], $logo_style, $accent, $pair[1], $logo_icon, $fav_b64, $word_b64, $use_png, $custom_upload_id );
-        }
-
-        $ai_cat_descs_raw = wp_unslash( $_POST['cat_descriptions_json'] ?? '{}' );
-        $ai_cat_descs     = json_decode( (string) $ai_cat_descs_raw, true );
-        if ( ! is_array( $ai_cat_descs ) ) {
-            $ai_cat_descs = array();
-        }
-
-        $created_cat_ids = array();
-        foreach ( $req['all_cats'] as $cat_name ) {
-            $cat_name = sanitize_text_field( $cat_name );
-            if ( '' === $cat_name ) {
-                continue;
-            }
-            $desc = self::match_category_description( $cat_name, $ai_cat_descs, $req['offline']['categories'], $req['language'] );
-            $term = term_exists( $cat_name, 'category' );
-            if ( ! $term ) {
-                $res = wp_insert_term( $cat_name, 'category', array( 'description' => $desc ) );
-                if ( ! is_wp_error( $res ) && ! empty( $res['term_id'] ) ) {
-                    $created_cat_ids[ $cat_name ] = (int) $res['term_id'];
-                }
-            } else {
-                $tid = (int) ( is_array( $term ) ? $term['term_id'] : $term );
-                if ( '' !== $desc ) {
-                    wp_update_term( $tid, 'category', array( 'description' => $desc ) );
-                }
-                $created_cat_ids[ $cat_name ] = $tid;
-            }
         }
 
         if ( $req['cleanup_defaults'] && ! empty( $created_cat_ids ) ) {
@@ -1045,6 +1085,7 @@ class UASK_Setup_Wizard {
 
         if ( '2' === $phase ) {
             $cats = self::phase_brand_and_categories( $req );
+            if ( is_wp_error( $cats ) ) { wp_send_json_error( array( 'message' => $cats->get_error_message() ) ); }
             set_transient( $cat_k, $cats, 600 );
             update_option( $cat_opt, $cats, false );
             wp_send_json_success( array(
@@ -1054,38 +1095,23 @@ class UASK_Setup_Wizard {
             ) );
         }
 
-        $resolve_cats = function () use ( $cat_k, $cat_opt ) {
-            $raw_json = trim( (string) wp_unslash( $_POST['created_cat_ids_json'] ?? '' ) );
-            if ( '' !== $raw_json ) {
-                $decoded = json_decode( $raw_json, true );
-                if ( is_array( $decoded ) && ! empty( $decoded ) ) {
-                    $clean = array();
-                    foreach ( $decoded as $cname => $cid ) {
-                        if ( (int) $cid > 0 ) {
-                            $clean[ sanitize_text_field( (string) $cname ) ] = (int) $cid;
-                        }
-                    }
-                    if ( ! empty( $clean ) ) {
-                        return $clean;
-                    }
+        // Use only the current operator's saved phase 2 IDs, never arbitrary IDs sent by a browser.
+        $resolve_cats = static function () use ( $cat_k, $cat_opt, $req ) {
+            $ids = get_option( $cat_opt, array() ) ?: get_transient( $cat_k );
+            if ( ! is_array( $ids ) || array_map( 'strval', array_keys( $ids ) ) !== $req['all_cats']
+                || UASK_Languages::current_lang() !== $req['language'] ) {
+                wp_send_json_error( array( 'message' => 'Setup choices changed. Restart launch to verify category IDs.' ) );
+            }
+            foreach ( $ids as $name => $id ) {
+                $term = get_term( (int) $id, 'category' );
+                if ( ! $term || is_wp_error( $term ) || UASK_Languages::label_key( $term->name ) !== UASK_Languages::label_key( (string) $name ) ) {
+                    wp_send_json_error( array( 'message' => 'A selected category changed. Review your categories and restart launch.' ) );
                 }
             }
-            $opt = get_option( $cat_opt, array() );
-            if ( is_array( $opt ) && ! empty( $opt ) ) {
-                return $opt;
-            }
-            $tr = get_transient( $cat_k );
-            if ( is_array( $tr ) && ! empty( $tr ) ) {
-                return $tr;
-            }
-            return array();
+            return $ids;
         };
 
         if ( '3' === $phase ) {
-            $cats = get_transient( $cat_k );
-            if ( ! is_array( $cats ) ) {
-                $cats = array();
-            }
             $cats = $resolve_cats();
             $result = self::phase_pages_menus_and_seo( $req, $cats );
             if ( is_wp_error( $result ) ) {
@@ -1095,10 +1121,6 @@ class UASK_Setup_Wizard {
         }
 
         if ( '4' === $phase ) {
-            $cats = get_transient( $cat_k );
-            if ( ! is_array( $cats ) ) {
-                $cats = array();
-            }
             $cats        = $resolve_cats();
             $starter_res = self::phase_optional_starter_post( $req, $cats );
             delete_transient( $cat_k );
@@ -1152,6 +1174,7 @@ class UASK_Setup_Wizard {
         }
 
         $created_cat_ids = self::phase_brand_and_categories( $req );
+        if ( is_wp_error( $created_cat_ids ) ) { wp_die( esc_html( $created_cat_ids->get_error_message() ) ); }
         $result = self::phase_pages_menus_and_seo( $req, $created_cat_ids );
         if ( is_wp_error( $result ) ) {
             wp_die( esc_html( $result->get_error_message() ) );
@@ -1490,7 +1513,7 @@ class UASK_Setup_Wizard {
                           <?php endforeach; ?>
                         </select>
                         <div class="uask-policy-note">
-                          Official AdSense languages (categories auto-translate). <strong>Avoid Roman Urdu</strong> &mdash; Google AdSense rejects Roman Urdu.
+                    The setup screen stays in English. Review existing pages, menus and article language after switching. Use native script for Urdu.
                         </div>
                       </div>
 
@@ -1981,13 +2004,13 @@ class UASK_Setup_Wizard {
                   <div class="uask-welcome-hero compact">
                     <span class="uask-step-kicker">Step 4 of 6 &middot; Content Pillars</span>
                     <h2>Choose Categories for Your Topics Menu</h2>
-                    <p>10&ndash;14 domain-shuffled categories tailored to your Step 1 Niche &amp; Language. Keep between 4 and 6 categories selected.</p>
+                <p>Review suggestions in your website language. Choose 4–6 distinct topics. Existing terms retain their descriptions and URLs.</p>
                   </div>
 
                   <div class="uask-cat-header" style="margin-top:16px;">
                     <div>
                       <label class="uask-field-label" style="margin:0;">Select Categories for This Website <span class="req">*</span> <span id="uask-cat-count-pill" class="uask-status-pill neutral" style="margin-left:6px;">0 selected (Pick 4&ndash;6)</span></label>
-                      <span class="uask-hint">Auto-shuffled per domain so 100 sites avoid identical category menus. Keep between 4 and 6 categories.</span>
+                  <span class="uask-hint">Custom topics need editor review. You can also enter your own categories below.</span>
                     </div>
                     <button type="button" class="uask-btn uask-btn-outline" id="uask-shuffle-cats-btn">&#127922; Shuffle Unique 5</button>
                   </div>

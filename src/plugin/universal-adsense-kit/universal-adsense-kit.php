@@ -3,7 +3,7 @@
  * Plugin Name: Universal AdSense & Site Setup Kit
  * Plugin URI: https://github.com/abidalidevv/universal-Adsense-kit
  * Description: All-in-one WordPress setup kit for niche content & AdSense-ready sites. Includes staged post-setup cleanup so setup blueprints and bundled archives can be removed once configuration is finished.
- * Version: 2.3.2
+ * Version: 2.3.3
  * Author: Abid Ali
  * Author URI: https://abidalidev.com
  * Requires at least: 6.0
@@ -18,7 +18,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 }
 
 if ( ! defined( 'UASK_VERSION' ) ) {
-    define( 'UASK_VERSION', '2.3.2' );
+    define( 'UASK_VERSION', '2.3.3' );
 }
 define( 'UASK_FILE', __FILE__ );
 define( 'UASK_PATH', plugin_dir_path( __FILE__ ) );
@@ -225,6 +225,20 @@ final class UASK_Plugin {
         }
     }
 
+    /** Read the current names of the last selected terms, including editor renames. */
+    private static function wizard_topics() {
+        $profile = (array) get_option( 'uask_site_profile', array() );
+        $names = array();
+        foreach ( (array) ( $profile['category_ids'] ?? array() ) as $id ) {
+            $term = get_term( (int) $id, 'category' );
+            if ( $term && ! is_wp_error( $term ) ) {
+                $names[] = html_entity_decode( $term->name, ENT_QUOTES, 'UTF-8' );
+            }
+        }
+        return array( 'language' => $profile['language'] ?? '', 'niche' => $profile['niche'] ?? '',
+            'topic' => $profile['custom_niche'] ?? '', 'names' => $names );
+    }
+
     /**
      * Resolve current top-level plugin menu slug dynamically (survives Stage 1 Wizard deletion).
      *
@@ -345,7 +359,8 @@ final class UASK_Plugin {
                     'nonce'         => wp_create_nonce( 'uask_wizard_ajax' ),
                     'blueprints'       => UASK_Niche_Blueprints::get_js_metadata(),
                     'authorPools'      => class_exists( 'UASK_Languages' ) ? UASK_Languages::get_author_name_pools() : array(),
-                    'localizedCats'    => class_exists( 'UASK_Languages' ) ? UASK_Languages::get_localized_categories_map() : array(),
+                    'localizedCats'    => 'universal-adsense-kit' === $page_q && class_exists( 'UASK_Languages' ) ? UASK_Languages::get_localized_categories_map() : array(),
+                    'savedTopics'  => 'universal-adsense-kit' === $page_q ? self::wizard_topics() : array(),
                     'localizedCatDesc' => class_exists( 'UASK_Languages' ) ? UASK_Languages::get_category_desc_templates() : array(),
                     'logoIcons'        => class_exists( 'UASK_Branding_Generator' ) ? UASK_Branding_Generator::get_icons() : array(),
                     'hasCf7'           => class_exists( 'WPCF7' ) || defined( 'WPCF7_VERSION' ),

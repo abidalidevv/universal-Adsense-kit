@@ -101,8 +101,8 @@ $render_author_widget = function () {
     $u       = ! empty( $authors[0] ) ? $authors[0] : null;
     $name    = $u ? $u->display_name : get_bloginfo( 'name' );
     $bio     = $u && trim( (string) $u->description ) ? $u->description : get_bloginfo( 'description' );
-    $role    = $u ? ( get_user_meta( $u->ID, 'uask_author_role', true ) ?: __( 'Managing Editor', 'advantage-press' ) ) : __( 'Editorial Team', 'advantage-press' );
-    $init    = strtoupper( substr( preg_replace( '/[^a-zA-Z0-9]/', '', $name ), 0, 2 ) );
+    $role    = $u ? ( get_user_meta( $u->ID, 'uask_author_role', true ) ?: ap_t( __( 'Managing Editor', 'advantage-press' ), 'editor' ) ) : ap_t( __( 'Editorial Team', 'advantage-press' ), 'team' );
+    $init    = ap_text_initials( $name );
     ?>
     <div class="ap-ftr-author">
       <?php
@@ -114,7 +114,7 @@ $render_author_widget = function () {
       ?>
       <div>
         <strong><?php echo esc_html( $name ); ?></strong>
-        <span class="ap-ftr-author-role"><?php echo esc_html( $role ); ?></span>
+        <span class="ap-ftr-author-role"><?php echo esc_html( ap_public_role( $role ) ); ?></span>
         <p><?php echo esc_html( wp_trim_words( (string) $bio, 24 ) ); ?></p>
         <?php
         if ( $u && function_exists( 'ap_get_author_social_links_html' ) ) {
@@ -371,7 +371,7 @@ $render_author_widget = function () {
 <?php endif; ?>
 
 <div class="ap-wrap ap-back-top-wrap">
-  <a class="ap-back-top" href="#top" aria-label="<?php esc_attr_e( 'Back to top', 'advantage-press' ); ?>">&uarr; <?php esc_html_e( 'Back to top', 'advantage-press' ); ?></a>
+  <a class="ap-back-top" href="#top" aria-label="<?php echo esc_attr( ap_t( __( 'Back to top', 'advantage-press' ), 'back_to_top' ) ); ?>">&uarr; <?php echo esc_html( ap_t( __( 'Back to top', 'advantage-press' ), 'back_to_top' ) ); ?></a>
 </div>
 </footer>
 

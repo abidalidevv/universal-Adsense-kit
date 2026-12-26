@@ -657,3 +657,13 @@ Owner ne next phase aur continuation maangi. [v2.3.2 audit report](dist/UPDATE-R
 Setup mein starter default skip rahega. Opt-in karne par draft banta hai aur existing post preserve hoti hai. AI failure par demo publish nahi hota. Reports cleanup se pehle export kar lein. Stage 3 ke baad MU active rehta hai.
 
 Agla kaam ML v2.3.3 hai. Local backup aur private Git bundle rakhein. Design, Original Contribution Checker aur model selection is release ka hissa nahi hain.
+
+## 37 · ML v2.3.3 · 26 December 2026
+
+Owner ne agla phase shuru karne ko kaha. [Multilingual repair](dist/UPDATE-REPORT-v2.3.3.md) aur [verification](raw/ml/verification.txt) save ki. Ab 4/12 units local tests se guzar chuke hain.
+
+117 mein se 21 dedicated combinations thay. Ab 117 ke apne topics hain. English aur Custom ko mila kar 140 lists test huin. Wizard English mein rehta hai. Language ya niche badalne ke baad manually likhe huay naam, Step 5 ki copy aur existing menus review karein. Pehle se published articles automatically translate nahi hote.
+
+Urdu page mein lambi heading ki wajah se 390 px screen par 662 px width mili. Breadcrumb wrapping ke baad 390 px verify hua. Regular aur MU ke language checks match huay. Existing AdVantage Press parent ko 2.3.3 par update karne se pehle custom edits aur website ka backup rakhna hai. Naye labels ki native editorial checking abhi baqi hai.
+
+Agla phase P3 Original Contribution Checker hai. Writer model ka faisla 12 units ke baad rahega.

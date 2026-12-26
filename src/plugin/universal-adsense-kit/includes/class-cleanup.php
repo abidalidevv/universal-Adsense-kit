@@ -499,6 +499,10 @@ class UASK_Cleanup {
             ? "( function_exists( 'gzuncompress' ) ? json_decode( gzuncompress( base64_decode( '" . base64_encode( $data ) . "' ) ), true ) : array() )"
             : var_export( $ui_strings, true );
 
+        $source = file_get_contents( UASK_PATH . 'includes/class-languages.php' );
+        if ( ! $source || ! preg_match( '~// UASK_PUBLIC_LOCALE_BEGIN(.*?)// UASK_PUBLIC_LOCALE_END~s', $source, $methods ) ) {
+            return new WP_Error( 'uask_mu_locale', 'Missing public locale methods. Restore the plugin before cleanup.' );
+        }
         $lang_stub = "class UASK_Languages {\n"
             . "    public static function init() {\n"
             . "        add_filter( 'language_attributes', array( __CLASS__, 'filter_language_attributes' ) );\n"
@@ -515,20 +519,11 @@ class UASK_Cleanup {
             . "        \$all = self::get_supported_languages();\n"
             . "        return isset( \$all[ \$l ] ) ? \$l : 'en';\n"
             . "    }\n"
-            . "    public static function filter_language_attributes( \$out ) {\n"
-            . "        if ( is_admin() ) return \$out;\n"
-            . "        \$l = self::current_lang();\n"
-            . "        if ( 'en' === \$l ) return \$out;\n"
-            . "        \$all = self::get_supported_languages();\n"
-            . "        if ( empty( \$all[ \$l ] ) ) return \$out;\n"
-            . "        \$m = \$all[ \$l ];\n"
-            . "        \$out = preg_replace( '/lang=\"[^\"]*\"/i', 'lang=\"' . esc_attr( \$m['bcp47'] ) . '\"', \$out );\n"
-            . "        if ( ! empty( \$m['rtl'] ) && false === stripos( \$out, 'dir=' ) ) \$out .= ' dir=\"rtl\"';\n"
-            . "        return \$out;\n"
-            . "    }\n"
+            . $methods[1]
             . "    public static function translate_ui( \$default, \$key ) {\n"
             . "        \$dict = self::get_ui_dictionary();\n"
             . "        \$l = self::current_lang();\n"
+            . "        if ( 'en' === \$l ) return \$default;\n"
             . "        return \$dict[ \$l ][ \$key ] ?? \$default;\n"
             . "    }\n"
             . "}";

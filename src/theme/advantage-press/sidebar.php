@@ -3,12 +3,12 @@ if ( ! defined( 'ABSPATH' ) ) {
     exit;
 }
 ?>
-<aside class="ap-sidebar" aria-label="<?php esc_attr_e( 'Sidebar', 'advantage-press' ); ?>">
+<aside class="ap-sidebar" aria-label="<?php echo esc_attr( ap_t( __( 'Sidebar', 'advantage-press' ), 'sidebar' ) ); ?>">
   <section class="ap-widget">
     <h3 class="ap-widget-title"><?php echo esc_html( ap_t( __( 'Search Guides', 'advantage-press' ), 'search_guides' ) ); ?></h3>
     <form role="search" method="get" class="ap-search-form" action="<?php echo esc_url( home_url( '/' ) ); ?>">
       <label class="skip-link" for="ap-side-search"><?php echo esc_html( ap_t( __( 'Search', 'advantage-press' ), 'search' ) ); ?></label>
-      <input id="ap-side-search" type="search" name="s" value="<?php echo esc_attr( get_search_query() ); ?>" placeholder="<?php echo esc_attr( ap_t( __( 'Search...', 'advantage-press' ), 'search' ) ); ?>">
+      <input id="ap-side-search" type="search" name="s" value="<?php echo esc_attr( get_search_query( false ) ); ?>" placeholder="<?php echo esc_attr( ap_t( __( 'Search...', 'advantage-press' ), 'search' ) ); ?>">
       <button type="submit"><?php echo esc_html( ap_t( __( 'Go', 'advantage-press' ), 'go' ) ); ?></button>
     </form>
   </section>

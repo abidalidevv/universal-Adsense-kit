@@ -541,7 +541,7 @@ class UASK_AdSense_SEO {
         $section   = '';
         $lang_c    = class_exists( 'UASK_Languages' ) ? UASK_Languages::current_lang() : 'en';
         $langs     = class_exists( 'UASK_Languages' ) ? UASK_Languages::get_supported_languages() : array();
-        $locale    = str_replace( '-', '_', $langs[ $lang_c ]['bcp47'] ?? 'en_US' );
+        $locale    = str_replace( '-', '_', method_exists( 'UASK_Languages', 'public_tag' ) ? UASK_Languages::public_tag() : 'en-US' );
 
         if ( is_singular() ) {
             global $post;
@@ -632,7 +632,7 @@ class UASK_AdSense_SEO {
         $site    = get_bloginfo( 'name' );
         $lang_c  = class_exists( 'UASK_Languages' ) ? UASK_Languages::current_lang() : 'en';
         $langs   = class_exists( 'UASK_Languages' ) ? UASK_Languages::get_supported_languages() : array();
-        $in_lang = $langs[ $lang_c ]['bcp47'] ?? 'en-US';
+        $in_lang = method_exists( 'UASK_Languages', 'public_tag' ) ? UASK_Languages::public_tag() : 'en-US';
 
         $s_seo   = self::get_settings();
         $org_obj = array(
@@ -729,7 +729,7 @@ class UASK_AdSense_SEO {
 
                 // BreadcrumbList.
                 $items = array(
-                    array( '@type' => 'ListItem', 'position' => 1, 'name' => 'Home', 'item' => $home ),
+                    array( '@type' => 'ListItem', 'position' => 1, 'name' => apply_filters( 'uask_translate_ui', 'Home', 'home' ), 'item' => $home ),
                 );
                 $pos   = 2;
                 if ( ! empty( $cats ) ) {
@@ -1004,6 +1004,10 @@ class UASK_AdSense_SEO {
           <ul>
             <?php
             $pages = get_pages( array( 'sort_column' => 'post_title', 'post_status' => 'publish', 'number' => 200 ) );
+            $pages = wp_list_filter( $pages, array( 'post_password' => '' ) );
+            if ( ! $pages ) {
+                echo '<li>' . esc_html( apply_filters( 'uask_translate_ui', 'No public pages yet.', 'no_pages' ) ) . '</li>';
+            }
             foreach ( $pages as $p ) {
                     if ( '' !== (string) $p->post_password ) {
                         continue;
@@ -1032,7 +1036,7 @@ class UASK_AdSense_SEO {
             <?php
             $posts = get_posts( array( 'post_type' => 'post', 'post_status' => 'publish', 'has_password' => false, 'numberposts' => 50 ) );
             if ( empty( $posts ) ) {
-                echo '<li>' . esc_html__( 'Articles will appear here once published.', 'universal-adsense-kit' ) . '</li>';
+                echo '<li>' . esc_html( apply_filters( 'uask_translate_ui', 'Articles will appear here once published.', 'no_posts' ) ) . '</li>';
             } else {
                 foreach ( $posts as $post_obj ) {
                     echo '<li><a href="' . esc_url( get_permalink( $post_obj->ID ) ) . '">' . esc_html( $post_obj->post_title ) . '</a></li>';

@@ -10,7 +10,7 @@ $has_sidebar = in_array( $home_layout, array( 'magazine', 'list' ), true );
 
 $hero_title = ! empty( $d['hero_heading'] ) ? $d['hero_heading'] : get_bloginfo( 'name' );
 $hero_sub   = ! empty( $d['hero_subtext'] ) ? $d['hero_subtext'] : get_bloginfo( 'description' );
-$eyebrow    = ! empty( $d['hero_eyebrow'] ) ? $d['hero_eyebrow'] : __( 'Independent Guides & Insights', 'advantage-press' );
+$eyebrow    = ! empty( $d['hero_eyebrow'] ) ? $d['hero_eyebrow'] : ap_t( __( 'Independent Guides & Insights', 'advantage-press' ), 'guide' );
 $pop_cats   = get_categories( array(
     'hide_empty' => true,
     'number'     => 6,
@@ -29,7 +29,7 @@ $pop_cats   = get_categories( array(
           <p><?php echo esc_html( $hero_sub ); ?></p>
         </div>
         <?php if ( ! empty( $pop_cats ) ) : ?>
-          <div class="ap-cat-pills" aria-label="<?php esc_attr_e( 'Browse topics', 'advantage-press' ); ?>">
+          <div class="ap-cat-pills" aria-label="<?php echo esc_attr( ap_t( __( 'Browse topics', 'advantage-press' ), 'browse' ) ); ?>">
             <?php foreach ( $pop_cats as $cat ) : ?>
               <a class="ap-cat-pill" href="<?php echo esc_url( get_category_link( $cat->term_id ) ); ?>">
                 <?php echo esc_html( $cat->name ); ?>
@@ -100,8 +100,8 @@ $pop_cats   = get_categories( array(
             <?php
             echo wp_kses_post( paginate_links( array(
                 'mid_size'  => 2,
-                'prev_text' => __( '&larr; Previous', 'advantage-press' ),
-                'next_text' => __( 'Next &rarr;', 'advantage-press' ),
+                'prev_text' => ap_t( __( '&larr; Previous', 'advantage-press' ), 'prev' ),
+                'next_text' => ap_t( __( 'Next &rarr;', 'advantage-press' ), 'next' ),
             ) ) );
             ?>
           </div>

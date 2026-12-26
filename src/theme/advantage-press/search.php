@@ -12,10 +12,10 @@ get_header();
     <section class="ap-hero">
       <span class="ap-eyebrow"><?php echo esc_html( ap_t( __( 'Search Results', 'advantage-press' ), 'search_results' ) ); ?></span>
       <h1>
-        <?php echo esc_html( ap_t( __( 'Search', 'advantage-press' ), 'search' ) . ': "' . get_search_query() . '"' ); ?>
+        <?php echo esc_html( ap_t( __( 'Search', 'advantage-press' ), 'search' ) . ': "' . get_search_query( false ) . '"' ); ?>
       </h1>
       <form role="search" method="get" class="ap-search-form" style="margin:16px 0 0;" action="<?php echo esc_url( home_url( '/' ) ); ?>">
-        <input type="search" name="s" value="<?php echo esc_attr( get_search_query() ); ?>" placeholder="<?php echo esc_attr( ap_t( __( 'Search...', 'advantage-press' ), 'search' ) ); ?>">
+        <input type="search" dir="auto" aria-label="<?php echo esc_attr( ap_t( 'Search', 'search' ) ); ?>" name="s" value="<?php echo esc_attr( get_search_query( false ) ); ?>" placeholder="<?php echo esc_attr( ap_t( __( 'Search...', 'advantage-press' ), 'search' ) ); ?>">
         <button type="submit"><?php echo esc_html( ap_t( __( 'Search', 'advantage-press' ), 'search' ) ); ?></button>
       </form>
     </section>
@@ -30,7 +30,7 @@ get_header();
         ?>
       </div>
       <div class="ap-pagination">
-        <?php echo wp_kses_post( paginate_links() ); ?>
+        <?php echo wp_kses_post( paginate_links( array( 'prev_text' => ap_t( 'Previous', 'prev' ), 'next_text' => ap_t( 'Next', 'next' ) ) ) ); ?>
       </div>
     <?php else : ?>
       <div class="ap-empty-box">

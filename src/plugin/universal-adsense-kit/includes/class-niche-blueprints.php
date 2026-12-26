@@ -434,7 +434,13 @@ class UASK_Niche_Blueprints {
         $country    = ! empty( $ctx['country'] ) ? $ctx['country'] : 'international readers';
         $author     = ! empty( $ctx['author_name'] ) ? $ctx['author_name'] : 'Editorial Team';
         $role       = ! empty( $ctx['author_role'] ) ? $ctx['author_role'] : 'Managing Editor';
-        $cats       = ! empty( $ctx['selected_cats'] ) ? $ctx['selected_cats'] : array_keys( array_slice( $cfg['categories'], 0, 5, true ) );
+        $catalog = UASK_Languages::category_catalog( $niche_key, $ctx['language'] ?? 'en', $ctx['custom_niche'] ?? '' );
+        $cats = ! empty( $ctx['selected_cats'] ) ? $ctx['selected_cats'] : array_keys( array_slice( $catalog, 0, 5, true ) );
+        foreach ( $cats as $label ) {
+            if ( ! isset( $catalog[ $label ] ) ) {
+                $catalog[ $label ] = UASK_Languages::format_localized_category_desc( $ctx['language'] ?? 'en', $label );
+            }
+        }
         $variant    = abs( (int) ( $ctx['copy_variant'] ?? 0 ) ) % 3;
         $today      = date_i18n( get_option( 'date_format' ) );
         $use_cf7    = ! empty( $ctx['use_cf7'] );
@@ -595,6 +601,12 @@ class UASK_Niche_Blueprints {
         $lang        = sanitize_key( (string) ( $ctx['language'] ?? 'en' ) );
 
         if ( 'en' !== $lang && class_exists( 'UASK_Languages' ) ) {
+            $words = UASK_Languages::get_strings_for( $lang );
+            if ( isset( $words[ 'niche_' . $niche_key ] ) ) {
+                $e_niche = esc_html( $words[ 'niche_' . $niche_key ] );
+                if ( empty( $ctx['sub_angle'] ) ) { $e_angle = $e_niche; }
+            }
+            if ( 'Managing Editor' === $role ) { $e_role = esc_html( $words['editor'] ); }
             $loc = UASK_Languages::build_localized_offline_pack( $lang, array(
                 'site'       => $e_site,
                 'domain'     => $e_domain,
@@ -610,24 +622,7 @@ class UASK_Niche_Blueprints {
                 'affiliate'  => $affiliate,
             ) );
             if ( is_array( $loc ) ) {
-                $loc_map      = UASK_Languages::get_localized_categories_map();
-                $lang_cat_arr = $loc_map[ $lang ][ $niche_key ] ?? ( $loc_map[ $lang ]['_default'] ?? array() );
-                $loc_cats     = array();
-                foreach ( $lang_cat_arr as $loc_name ) {
-                    $loc_cats[ $loc_name ] = UASK_Languages::format_localized_category_desc( $lang, $loc_name );
-                }
-                foreach ( (array) $cats as $sel_cat ) {
-                    if ( ! isset( $loc_cats[ $sel_cat ] ) ) {
-                        $loc_cats[ $sel_cat ] = UASK_Languages::format_localized_category_desc( $lang, $sel_cat );
-                    }
-                }
-                // Preserve English key fallback too in case English names were also chosen.
-                foreach ( $cfg['categories'] as $en_name => $en_desc ) {
-                    if ( ! isset( $loc_cats[ $en_name ] ) ) {
-                        $loc_cats[ $en_name ] = $en_desc;
-                    }
-                }
-                $loc['categories'] = $loc_cats;
+                $loc['categories'] = $catalog;
                 return $loc;
             }
         }
@@ -655,7 +650,7 @@ class UASK_Niche_Blueprints {
                 $sub_angle,
                 $aud_bio
             ),
-            'categories'   => $cfg['categories'],
+            'categories'   => $catalog,
             'pages'        => array(
                 'about-us' => array(
                     'title'   => 'About Us',

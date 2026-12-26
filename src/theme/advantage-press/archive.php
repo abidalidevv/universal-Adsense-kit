@@ -19,10 +19,10 @@ $has_sidebar = in_array( $d['home_layout'], array( 'magazine', 'list' ), true );
       $a_name      = $author_obj && ! empty( $author_obj->display_name ) ? $author_obj->display_name : get_the_author();
       $a_role      = $a_id ? get_user_meta( $a_id, 'uask_author_role', true ) : '';
       $a_bio       = $a_id ? get_the_author_meta( 'description', $a_id ) : '';
-      $a_initials  = strtoupper( substr( preg_replace( '/[^a-zA-Z0-9]/', '', $a_name ), 0, 2 ) );
+      $a_initials  = ap_text_initials( $a_name );
       ?>
       <section class="ap-hero">
-        <span class="ap-eyebrow"><?php echo esc_html( ap_t( __( 'Author Profile & Articles', 'advantage-press' ), 'by' ) ); ?></span>
+        <span class="ap-eyebrow"><?php echo esc_html( ap_t( __( 'Author Profile & Articles', 'advantage-press' ), 'author' ) ); ?></span>
         <aside class="ap-author-box" style="margin-top:12px;">
           <?php
           if ( function_exists( 'ap_get_author_avatar_html' ) ) {
@@ -33,7 +33,7 @@ $has_sidebar = in_array( $d['home_layout'], array( 'magazine', 'list' ), true );
           ?>
           <div>
             <h1 class="ap-author-name" style="margin:0 0 4px;font-size:1.75rem;"><?php echo esc_html( $a_name ); ?></h1>
-            <div class="ap-author-role"><?php echo esc_html( $a_role ? $a_role : __( 'Managing Editor', 'advantage-press' ) ); ?></div>
+            <div class="ap-author-role"><?php echo esc_html( $a_role ? ap_public_role( $a_role ) : ap_t( __( 'Managing Editor', 'advantage-press' ), 'editor' ) ); ?></div>
             <?php if ( '' !== trim( (string) $a_bio ) ) : ?>
               <p class="ap-author-bio"><?php echo esc_html( $a_bio ); ?></p>
             <?php endif; ?>
@@ -48,7 +48,7 @@ $has_sidebar = in_array( $d['home_layout'], array( 'magazine', 'list' ), true );
     <?php else : ?>
       <section class="ap-hero">
         <span class="ap-eyebrow"><?php echo esc_html( ap_t( __( 'Topic Archive', 'advantage-press' ), 'topic_archive' ) ); ?></span>
-        <h1><?php the_archive_title(); ?></h1>
+        <h1><?php if ( is_category() || is_tag() || is_tax() ) { single_term_title(); } else { the_archive_title(); } ?></h1>
         <?php if ( get_the_archive_description() ) : ?>
           <div><?php the_archive_description(); ?></div>
         <?php endif; ?>
@@ -72,8 +72,8 @@ $has_sidebar = in_array( $d['home_layout'], array( 'magazine', 'list' ), true );
             <?php
             echo wp_kses_post( paginate_links( array(
                 'mid_size'  => 2,
-                'prev_text' => __( '&larr; Previous', 'advantage-press' ),
-                'next_text' => __( 'Next &rarr;', 'advantage-press' ),
+                'prev_text' => ap_t( __( '&larr; Previous', 'advantage-press' ), 'prev' ),
+                'next_text' => ap_t( __( 'Next &rarr;', 'advantage-press' ), 'next' ),
             ) ) );
             ?>
           </div>

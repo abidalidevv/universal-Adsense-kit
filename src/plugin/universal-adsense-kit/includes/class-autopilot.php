@@ -117,17 +117,8 @@ class UASK_Autopilot {
         return sprintf( '#%02x%02x%02x', $rgb[0], $rgb[1], $rgb[2] );
     }
 
-    private static function category_names( $niche_key, $lang ) {
-        $niches = UASK_Niche_Blueprints::get_niches();
-        $en     = array_keys( $niches[ $niche_key ]['categories'] ?? array() );
-        if ( 'en' !== $lang && class_exists( 'UASK_Languages' ) ) {
-            $map = UASK_Languages::get_localized_categories_map();
-            $arr = $map[ $lang ][ $niche_key ] ?? ( $map[ $lang ]['_default'] ?? array() );
-            if ( is_array( $arr ) && ! empty( $arr ) ) {
-                return array_values( $arr );
-            }
-        }
-        return $en;
+    private static function category_names( $niche_key, $lang, $topic = '' ) {
+        return array_keys( UASK_Languages::category_catalog( $niche_key, $lang, $topic ) );
     }
 
     private static function words_count( $s ) {
@@ -343,7 +334,10 @@ class UASK_Autopilot {
             wp_send_json_error( array( 'message' => 'Unknown niche' ) );
         }
         $niche_label = ( 'custom' === $niche && '' !== $custom ) ? $custom : $niches[ $niche ]['label'];
-        $cats        = self::category_names( $niche, $lang );
+        $cats = self::category_names( $niche, $lang, $custom );
+        if ( count( $cats ) < 4 ) {
+            wp_send_json_error( array( 'message' => 'Choose a supported language and enter a topic for Custom before continuing.' ) );
+        }
         $count       = count( $cats );
         $cat_lines   = array();
         foreach ( $cats as $i => $c ) {
@@ -464,7 +458,7 @@ class UASK_Autopilot {
 
         $descs = array();
         $raw_d = is_array( $data['category_descriptions'] ?? null ) ? $data['category_descriptions'] : array();
-        $default_descs = array_values( (array) ( $niches[ $niche ]['categories'] ?? array() ) );
+        $default_descs = array_values( UASK_Languages::category_catalog( $niche, $lang, $custom ) );
         foreach ( $idx as $i ) {
             $text = sanitize_text_field( (string) ( $raw_d[ (string) $i ] ?? ( $raw_d[ $i ] ?? '' ) ) );
             if ( '' === $text && isset( $default_descs[ $i ] ) ) {
@@ -522,6 +516,7 @@ class UASK_Autopilot {
             'contact_intro_html'    => $pages['contact'],
             'disclaimer_html'       => $offline['pages']['disclaimer']['content'] ?? '',
             'category_indexes'      => $idx,
+            'category_labels' => $cats,
             'category_descriptions' => $descs,
             'similarity'            => array(
                 'ok'        => $ok,

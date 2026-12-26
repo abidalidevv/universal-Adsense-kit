@@ -4,7 +4,7 @@ Theme URI: https://github.com/abidalidevv/universal-Adsense-kit
 Author: Abid Ali
 Author URI: https://abidalidev.com
 Description: Ultra-lightweight, Core Web Vitals optimized editorial WordPress theme inspired by clean typography-first publishing themes. Features 200+ layout, header, palette, and font combinations, zero jQuery, smart category navigation, breadcrumbs, table of contents, author E-E-A-T bio cards, and related posts.
-Version: 2.3.2
+Version: 2.3.3
 Requires at least: 6.0
 Tested up to: 6.7
 Requires PHP: 7.4
@@ -2487,3 +2487,16 @@ body.ap-skin-dark-newsroom .ap-drawer .ap-icon-btn { color: var(--ap-ink); backg
   .ap-ticker-inner, .ap-footer .ap-header-row--3col { justify-content: center; }
   .ap-header-tools .ap-icon-links, .ap-footer .ap-icon-links { flex-wrap: wrap; }
 }
+
+/* Use local script fonts. Let nested language and direction attributes win. */
+html[dir="rtl"] :is(h1,h2,h3,h4,h5,h6,.ap-brand-name,.ap-drawer-title) {
+  font-family: "Noto Naskh Arabic", "Segoe UI", Tahoma, Arial, sans-serif;
+  line-height: 1.55;
+  letter-spacing: normal;
+}
+html[lang^="ur"] .ap-entry-content { line-height: 2; }
+.ap-main :is(h1,h2,h3,h4,.ap-entry-content,.ap-author-name,.ap-card-title),
+.ap-drawer a, .ap-breadcrumbs > * { min-width: 0; overflow-wrap: anywhere; }
+.ap-main :is(code,pre,kbd,samp):not([dir]),
+.ap-main a[href^="mailto:"]:not([dir]) { direction: ltr; unicode-bidi: isolate; }
+.ap-entry-content a, .ap-main time, .ap-badge, .ap-author-name { unicode-bidi: isolate; }

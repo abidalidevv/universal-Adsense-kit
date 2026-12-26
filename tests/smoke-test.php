@@ -5,7 +5,7 @@
 
 $root = dirname( __DIR__ );
 define( 'ABSPATH', $root . '/' );
-define( 'UASK_VERSION', '2.3.2' );
+define( 'UASK_VERSION', '2.3.3' );
 define( 'UASK_PATH', $root . '/src/plugin/universal-adsense-kit/' );
 define( 'UASK_URL', 'https://example.test/wp-content/plugins/universal-adsense-kit/' );
 define( 'OBJECT', 'OBJECT' );
@@ -31,6 +31,7 @@ function wp_parse_url( $u, $c = -1 ) { return parse_url( $u, $c ); }
 function get_bloginfo( $k = '' ) { return 'name' === $k ? 'Sample Portal' : 'Helpful guides'; }
 function get_option( $k, $def = false ) {
     if ( 'uask_seo_settings' === $k && isset( $GLOBALS['uask_test_seo'] ) ) return $GLOBALS['uask_test_seo'];
+    if ( isset( $GLOBALS['ml_options'][ $k ] ) ) return $GLOBALS['ml_options'][ $k ];
     if ( 'date_format' === $k ) return 'F j, Y';
     if ( 'admin_email' === $k ) return 'contact@sampledomain.test';
     return $def;
@@ -140,6 +141,49 @@ foreach ( array_keys( $niches ) as $nkey ) {
 
 $pools    = UASK_Languages::get_author_name_pools();
 $loc_cats = UASK_Languages::get_localized_categories_map();
+function is_admin() { return ! empty( $GLOBALS['ml_admin'] ); }
+$ml_total = $ml_labels = 0;
+foreach ( $langs as $code => $meta ) {
+    $seen = array();
+    $strings = UASK_Languages::get_strings_for( $code );
+    assert( ! array_diff_key( $ui_dict['en'], $strings ) && ! in_array( '', $strings, true ) );
+    foreach ( $niches as $niche => $config ) {
+        $topic = 'Solar';
+        $list = UASK_Languages::category_catalog( $niche, $code, $topic );
+        $keys = array_map( array( 'UASK_Languages', 'label_key' ), array_keys( $list ) );
+        assert( count( $keys ) >= 6 && ! in_array( '', $keys, true ) && count( $keys ) === count( array_unique( $keys ) ), "$code/$niche" );
+        $pack = UASK_Niche_Blueprints::build_offline_pages( array(
+            'domain' => 'fixture.test', 'site_name' => 'Fixture', 'email' => 'editor@fixture.test',
+            'language' => $code, 'niche' => $niche, 'custom_niche' => $topic,
+        ) );
+        assert( $pack['categories'] === $list && ! in_array( '', $list, true ) );
+        if ( 'custom' === $niche ) {
+            assert( ! UASK_Languages::category_catalog( $niche, $code ) );
+            foreach ( array_keys( $list ) as $name ) { assert( 0 === strpos( $name, 'Solar — ' ) ); }
+        } elseif ( 'en' === $code ) {
+            assert( $config['categories'] === $list );
+        } else {
+            assert( $loc_cats[ $code ][ $niche ] === array_keys( $list ) );
+            assert( $loc_cats[ $code ]['_default'] !== array_keys( $list ) && ! in_array( $keys, $seen, true ) );
+            $seen[] = $keys;
+            ++$ml_total;
+            $ml_labels += count( $list );
+        }
+    }
+}
+assert( 117 === $ml_total && ! UASK_Languages::category_catalog( 'gardening', 'hi' ) );
+assert( in_array( 'بالکونی میں باغبانی', $loc_cats['ur']['gardening'], true ) && in_array( 'Balkongarten', $loc_cats['de']['gardening'], true ) );
+foreach ( array( 'ur' => 'rtl', 'ar' => 'rtl', 'fr' => 'ltr', 'en' => 'ltr' ) as $code => $dir ) {
+    $GLOBALS['ml_options'] = array( 'uask_site_language' => $code, 'WPLANG' => 'en_GB' );
+    $tag = 'en' === $code ? 'en-GB' : $code;
+    $attr = UASK_Languages::filter_language_attributes( 'DiR = "ltr" lang=\'de\' xml:lang="de" data-lang="stay" title="keep lang=word" DIR=rtl' );
+    assert( 'data-lang="stay" title="keep lang=word" lang="' . $tag . '" xml:lang="' . $tag . '" dir="' . $dir . '"' === $attr, $attr );
+    assert( 'lang="' . $tag . '" dir="' . $dir . '"' === UASK_Languages::filter_language_attributes( '' ) );
+}
+$GLOBALS['ml_admin'] = true;
+assert( 'dir="rtl"' === UASK_Languages::filter_language_attributes( 'dir="rtl"' ) );
+unset( $GLOBALS['ml_admin'], $GLOBALS['ml_options'] );
+echo "PASS ML $ml_total pairs, $ml_labels localized labels, 13 English and 10 Custom catalogs, language attributes and admin isolation\n";
 foreach ( array_keys( $langs ) as $lcode ) {
     assert( ! empty( $pools[ $lcode ] ), "Missing author pool for {$lcode}" );
     if ( 'en' !== $lcode ) {
@@ -435,6 +479,7 @@ assert( false !== strpos( $precheck_source, 'p.ID IS NULL' ) && false !== strpos
 assert( false !== strpos( $precheck_source, 'link.textContent = it.title' ) );
 
 $mu_generated = UASK_Cleanup::build_mu_runtime_code();
+assert( is_string( $mu_generated ) && false === strpos( $mu_generated, 'category_catalog' ) && false === strpos( $mu_generated, 'Balkongarten' ) );
 assert( is_string( $mu_generated ) && false !== strpos( $mu_generated, 'UASK_AdSense_SEO::init()' ) && false !== strpos( $mu_generated, 'UASK_Languages::init()' ), 'MU-plugin runtime generation failed' );
 foreach ( array( 'get_supported_languages', 'get_ui_dictionary', 'get_strings_for', 'current_lang', 'filter_language_attributes', 'translate_ui' ) as $stub_m ) {
     assert( false !== strpos( $mu_generated, "function {$stub_m}(" ), "MU UASK_Languages stub missing {$stub_m}()" );
@@ -683,12 +728,12 @@ $cln_src  = file_get_contents( $root . '/src/plugin/universal-adsense-kit/includ
 assert( false !== strpos( $dh_src, 'uask_deep_health_action' ) && false !== strpos( $dh_src, 'uask_bg_deepscan_tick' ) && false !== strpos( $dh_src, 'uask-deep-health' ) && false !== strpos( $cln_src, "'includes/class-deep-health.php'" ), 'DeepScan Health module or Stage 2 cleanup path missing' );
 assert( false !== strpos( $acss_src, '.uask-aw-page' ) && false !== strpos( $acss_src, '.uask-scan-page' ) && false !== strpos( $acss_src, '.uask-seo-page' ) && false !== strpos( $acss_src, '.uask-api-settings-page' ) && false !== strpos( $acss_src, '.uask-audit-tools-card' ) && false !== strpos( $acss_src, '.uask-cleanup-card' ) && false !== strpos( $acss_src, '.uask-health-page' ), 'Scoped CSS fixes for Article Writer, Scanner, API Settings, SEO, Audit/Cleanup cards, or DeepScan Health missing' );
 assert( false !== strpos( file_get_contents( $root . '/documentation.html' ), 'data:image/png;base64,' ) && false !== strpos( file_get_contents( $root . '/dist/SETUP-GUIDE-ROMAN-URDU.html' ), 'data:image/png;base64,' ), 'Documentation screenshots missing' );
-assert( false === strpos( $main_php_src, "strpos( \$uask_req_uri, 'wp-admin' )" ) && false !== strpos( $main_php_src, 'https://abidalidev.com' ) && false !== strpos( $main_php_src, 'https://github.com/abidalidevv/universal-Adsense-kit' ) && false !== strpos( $main_php_src, "define( 'UASK_VERSION', '2.3.2' )" ), 'Frontend wp-admin false-trigger fix or v2.3.2 abidalidev.com/GitHub metadata missing' );
+assert( false === strpos( $main_php_src, "strpos( \$uask_req_uri, 'wp-admin' )" ) && false !== strpos( $main_php_src, 'https://abidalidev.com' ) && false !== strpos( $main_php_src, 'https://github.com/abidalidevv/universal-Adsense-kit' ) && false !== strpos( $main_php_src, "define( 'UASK_VERSION', '2.3.3' )" ), 'Frontend wp-admin false-trigger fix or v2.3.3 abidalidev.com/GitHub metadata missing' );
 assert( false !== strpos( $cln_src, 'uask_bg_deepscan_tick' ) && false !== strpos( $cln_src, 'uask_404_log' ) && false !== strpos( $cln_src, 'uask_api_settings' ), 'Stage 2/3 orphan cron or option cleanup missing' );
 assert( false !== strpos( $seo_src, 'uask_clear_404_log' ) && false !== strpos( $seo_src, 'uask_404_wlock' ) && false !== strpos( $seo_src, 'phpmyadmin' ) && false !== strpos( $seo_src, 'small logos/screenshots skipped' ) && false !== strpos( $seo_src, '$orig_sz <= 102400' ), '404 clear/throttle, scanner probe filter, or small-image WebP skip missing' );
 assert( false !== strpos( $wiz_src, 'LiteSpeed Host Detected' ) && false !== strpos( $audit_src, "\$depth_ok ? 'pass' : 'advisory'" ), 'LiteSpeed auto-detect default or 15-article ADVISORY check missing' );
 assert( false !== strpos( $main_php_src, 'function get_parent_menu_slug()' ) && false !== strpos( $aw_src, 'get_parent_menu_slug' ) && false !== strpos( $scan_php, 'get_parent_menu_slug' ) && false !== strpos( $set_php, 'get_parent_menu_slug' ) && false !== strpos( $cops_src, 'get_parent_menu_slug' ) && false !== strpos( $dh_src, 'get_parent_menu_slug' ), 'Dynamic Stage 1 submenu slug helper missing across admin modules' );
-assert( false !== strpos( $seo_src, 'function settings_page_url(' ) && false !== strpos( $dh_src, 'UASK_Audit_Evidence::advance' ) && false !== strpos( file_get_contents( $root . '/src/theme/advantage-press/functions.php' ), "define( 'AP_THEME_VERSION', '2.3.2' )" ), 'Stage 3 settings_page_url(), DeepScan cached parity, or AP_THEME_VERSION 2.3.2 missing' );
+assert( false !== strpos( $seo_src, 'function settings_page_url(' ) && false !== strpos( $dh_src, 'UASK_Audit_Evidence::advance' ) && false !== strpos( file_get_contents( $root . '/src/theme/advantage-press/functions.php' ), "define( 'AP_THEME_VERSION', '2.3.3' )" ), 'Stage 3 settings_page_url(), DeepScan cached parity, or AP_THEME_VERSION 2.3.3 missing' );
 
 $long_html = '';
 for ( $h = 1; $h <= 100; $h++ ) {

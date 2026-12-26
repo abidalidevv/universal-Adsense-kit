@@ -129,24 +129,24 @@ class UASK_Contact_Form {
             <input type="hidden" name="uask_cf_submit" value="1">
             <input type="hidden" name="uask_cf_ts" value="<?php echo esc_attr( (string) $ts ); ?>">
             <div class="uask-cf-hp" aria-hidden="true">
-              <label for="uask_website_hp">Website</label>
+              <label for="uask_website_hp"><?php echo esc_html( apply_filters( 'uask_translate_ui', 'Website', 'website' ) ); ?></label>
               <input id="uask_website_hp" type="text" name="uask_website_hp" tabindex="-1" autocomplete="off">
             </div>
             <div class="uask-cf-row">
               <label for="uask_cf_name"><?php echo esc_html( apply_filters( 'uask_translate_ui', __( 'Your Name', 'universal-adsense-kit' ), 'cf_name' ) ); ?> *</label>
-              <input id="uask_cf_name" type="text" name="uask_cf_name" required maxlength="100">
+              <input dir="auto" id="uask_cf_name" type="text" name="uask_cf_name" required maxlength="100">
             </div>
             <div class="uask-cf-row">
               <label for="uask_cf_email"><?php echo esc_html( apply_filters( 'uask_translate_ui', __( 'Email Address', 'universal-adsense-kit' ), 'cf_email' ) ); ?> *</label>
-              <input id="uask_cf_email" type="email" name="uask_cf_email" required maxlength="140">
+              <input dir="ltr" id="uask_cf_email" type="email" name="uask_cf_email" required maxlength="140">
             </div>
             <div class="uask-cf-row">
               <label for="uask_cf_subject"><?php echo esc_html( apply_filters( 'uask_translate_ui', __( 'Subject', 'universal-adsense-kit' ), 'cf_subject' ) ); ?> *</label>
-              <input id="uask_cf_subject" type="text" name="uask_cf_subject" required maxlength="160">
+              <input dir="auto" id="uask_cf_subject" type="text" name="uask_cf_subject" required maxlength="160">
             </div>
             <div class="uask-cf-row">
               <label for="uask_cf_message"><?php echo esc_html( apply_filters( 'uask_translate_ui', __( 'Message', 'universal-adsense-kit' ), 'cf_message' ) ); ?> *</label>
-              <textarea id="uask_cf_message" name="uask_cf_message" rows="5" required maxlength="3000"></textarea>
+              <textarea dir="auto" id="uask_cf_message" name="uask_cf_message" rows="5" required maxlength="3000"></textarea>
             </div>
             <button type="submit" class="ap-btn"><?php echo esc_html( apply_filters( 'uask_translate_ui', __( 'Send Message', 'universal-adsense-kit' ), 'cf_send' ) ); ?></button>
           </form>

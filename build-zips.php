@@ -1,6 +1,6 @@
 <?php
 /**
- * Build script for Universal AdSense Kit v2.3.2.
+ * Build script for Universal AdSense Kit v2.3.3.
  * Generates theme screenshot, bundles theme into 1-ZIP plugin, and packages clean UNIX-slash ZIPs.
  */
 

@@ -1,10 +1,10 @@
 # Universal AdSense Kit • Development roadmap
 
-**Abid Kit | 26 December 2026 | Current v2.3.2 · P0 baseline v2.3.0**
+**Abid Kit | 26 December 2026 | Current v2.3.3 · P0 baseline v2.3.0**
 
 [Detailed discussion, owner corrections aur Q01–Q60](UASK-DISCUSSION-2026-12-23.md) · [v2.3.0 evidence](dist/UPDATE-REPORT-v2.3.0.md) · [v2.2.1 history](dist/UPDATE-REPORT-v2.2.1.md)
 
-**Start here.** Project root `C:\Users\Ali\Desktop\abc`. [Phase 0 verification](dist/PHASE-0-REPORT.md) complete. [Phase 1 cleanup](dist/UPDATE-REPORT-v2.3.1.md) locally tested. [Phase 2 audit](dist/UPDATE-REPORT-v2.3.2.md) locally tested. Agla scope ML hai. Har patch ko alag test aur restore karein. Purana chat ya checkbox akela execution ka proof nahi.
+**Start here.** Project root `C:\Users\Ali\Desktop\abc`. [Phase 0 verification](dist/PHASE-0-REPORT.md) complete. [Phase 1 cleanup](dist/UPDATE-REPORT-v2.3.1.md) locally tested. [Phase 2 audit](dist/UPDATE-REPORT-v2.3.2.md) locally tested. [ML repair](dist/UPDATE-REPORT-v2.3.3.md) locally tested. Agla scope P3 hai. Har patch ko alag test aur restore karein. Purana chat ya checkbox akela execution ka proof nahi.
 
 ## 1. Decisions jo har release mein follow karne hain
 
@@ -34,7 +34,7 @@
 | Optional after pilot | P11 | 1 |
 | Deferred backlog | F | 1 |
 
-**Resume point** — P0, P1 and P2 complete locally, 3 of 12 planned units. ML multilingual repair is next. Writer model choices, experiments and final tuning follow all 12 units. Optional P11 and future integrations remain separate decisions.
+**Resume point** — P0, P1, P2 and ML complete locally, 4 of 12 planned units. P3 Original Contribution Checker is next. Writer model choices, experiments and final tuning follow all 12 units. Optional P11 and future integrations remain separate decisions.
 
 Version numbers planning labels hain. P1 aur ML ko alag release candidates mein rakhein. ML ko v2.3.3 ka suggested patch label diya hai taake language bugs full design work ka wait na karein. Actual tag release ke waqt baseline se decide ho.
 
@@ -43,8 +43,8 @@ Version numbers planning labels hain. P1 aur ML ko alag release candidates mein 
 | P0 | v2.3.0 baseline | Verified rollback copy, fixtures, baseline audit | Existing project | Complete · [Report](dist/PHASE-0-REPORT.md) · [94 captures](raw/phase0/index.html) |
 | P1 | v2.3.1 | Safe cleanup, failure recovery, publication after removal | P0 | Complete locally · [Report](dist/UPDATE-REPORT-v2.3.1.md) |
 | P2 | v2.3.2 | Truthful audit, starter protection, useful hosting checks | P0, P1 | Complete locally · [Report](dist/UPDATE-REPORT-v2.3.2.md) |
-| ML | v2.3.3 | Fix localized categories and language direction | P0, retest P1 | Next · defect reproduced |
-| P3 | v2.4.0 | Adaptive Original Contribution Checker | P2, ML | Planned |
+| ML | v2.3.3 | Fix localized categories and language direction | P0, retest P1 | Locally tested · [Report](dist/UPDATE-REPORT-v2.3.3.md) |
+| P3 | v2.4.0 | Adaptive Original Contribution Checker | P2, ML | Next |
 | P4 | v2.5.0 | Full Niche Profiles, topic map, localized taxonomy | ML, P3 | Planned |
 | P5 | v2.6.0 | Truthful trust pages | P1, P4 | Planned |
 | P6 | v2.7.0 | Design Engine, typography and mobile layouts | P4, P5 | Design direction recorded |
@@ -201,15 +201,19 @@ On future phases, record baseline ZIP hash, changed paths, new checkpoint/tag, a
 
 ## 6. ML · Focused multilingual repair
 
+**26 December 2026** · [ML verification](raw/ml/verification.txt) · [Release report](dist/UPDATE-REPORT-v2.3.3.md). Scope below verified in local fixtures. Tag `ml-verified` in `raw/versions/uask-v2.3.3-ml.bundle`. Frozen release `dist/universal-adsense-kit-v2.3.3-backup.zip`.
+
+- [ ] Obtain native editorial sign-off in all nine languages. Test device font coverage, additional mobile browsers and real language packs on staging. Chrome visual checks covered Urdu. No bulk translation of existing material.
+
 **Root.** `UASK_Languages::get_localized_categories_map()`, `format_localized_category_desc()`, `filter_language_attributes()`, `get_ui_dictionary()`, `UASK_Autopilot::category_names()`, wizard `match_category_description()`, `admin.js` category functions, language stub in `UASK_Cleanup::build_mu_runtime_code()`, theme template strings.
 
-- [ ] Give each existing named niche a curated topic set in 9 non-English languages. Cover 117/117 pairs semantically. An alias to the same generic list does not count. English baseline checked separately. Native examples in discussion §27.
-- [ ] Use shared data for offline setup, Autopilot, browser preview, POST validation, selected term creation, descriptions and Writer context. Support Custom before generic fallback. If unable to provide appropriate localized suggestions ask for editor input and mark draft incomplete.
-- [ ] Preserve manual labels, selected terms, translated descriptions, slugs and existing post assignments across language changes. Preview changed values, flag outdated page text, avoid duplicate normalized terms. No automatic changes to live permalinks.
-- [ ] Replace conflicting `dir` and `lang` consistently. Test LTR → RTL, RTL → LTR, missing attribute, single/double quotes, mixed case, existing xml:lang and unrelated attributes. Preserve intentional nested directions and code/URL isolation. English setup UI must not switch public locale unintentionally.
-- [ ] Test normal plugin and generated MU for identical public behavior, including en-US/en-GB decisions. Keep the category catalog outside MU. Translate form labels, validation, search, 404, sitemap empty states, navigation, author, metadata, related posts and accessibility strings.
-- [ ] Validate Urdu/Arabic mixed numbers, URLs, punctuation, short and long headings, ALT text without mbstring, readable font coverage and RTL drawer keyboard behavior. Do not treat a dictionary key existing as proof of native quality.
-- [ ] Review missing unsupported locales separately. No accidental English fallback marketed as full language support. Hindi detector tests do not automatically add Hindi to the setup list.
+- [x] Give each existing named niche a curated topic set in 9 non-English languages. Cover 117/117 pairs semantically. An alias to the same generic list does not count. English baseline checked separately. Native examples in discussion §27.
+- [x] Use shared data for offline setup, Autopilot, browser preview, POST validation, selected term creation, descriptions and Writer context. Support Custom before generic fallback. If unable to provide appropriate localized suggestions ask for editor input and mark draft incomplete.
+- [x] Preserve manual labels, selected terms, translated descriptions, slugs and existing post assignments across language changes. Preview changed values, flag outdated page text, avoid duplicate normalized terms. No automatic changes to live permalinks.
+- [x] Replace conflicting `dir` and `lang` consistently. Test LTR → RTL, RTL → LTR, missing attribute, single/double quotes, mixed case, existing xml:lang and unrelated attributes. Preserve intentional nested directions and code/URL isolation. English setup UI must not switch public locale unintentionally.
+- [x] Test normal plugin and generated MU for identical public behavior, including en-US/en-GB decisions. Keep the category catalog outside MU. Translate form labels, validation, search, 404, sitemap empty states, navigation, author, metadata, related posts and accessibility strings.
+- [x] Validate Urdu/Arabic mixed numbers, URLs, punctuation, short and long headings, ALT text without mbstring, readable font coverage and RTL drawer keyboard behavior. Do not treat a dictionary key existing as proof of native quality.
+- [x] Review missing unsupported locales separately. No accidental English fallback marketed as full language support. Hindi detector tests do not automatically add Hindi to the setup list.
 
 **Acceptance.** Automated coverage count, no duplicate or blank terms per pair, native sample review for each language, all 10 locales tested in both runtime states, language switch and Custom tests. No locked admin CSS changes. Document any unreviewed languages.
 
@@ -440,6 +444,6 @@ Owner requested this order on 23 December 2026. Keep the original evaluation cri
 
 ### Next session
 
-Begin ML only when requested. Start from `phase2-verified`. Verify the v2.3.2 backup, read the [P2 limits](dist/UPDATE-REPORT-v2.3.2.md) and use disposable installations. Keep earlier checkpoints. Only one tool should edit a release at a time.
+Begin P3 only when requested. Verify the 2.3.3 backup, clone the local `ml-verified` bundle and review [ML limits](dist/UPDATE-REPORT-v2.3.3.md). Preserve the earlier backups. Keep model selection separate.
 
 **Phase log template** — Phase ID · scope · starting ZIP hash · backup path/hash · baseline Git state · approved decisions · changed files/symbols · tests and failing cases · MU size · artifacts · remaining live verification · rollback instructions · next phase.

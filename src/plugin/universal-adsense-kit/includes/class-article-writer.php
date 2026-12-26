@@ -72,7 +72,7 @@ class UASK_Article_Writer {
         $user  = $uid > 0 ? get_userdata( $uid ) : null;
         $role  = $uid > 0 ? (string) get_user_meta( $uid, 'uask_author_role', true ) : '';
 
-        $lang_c    = ! empty( $saved['language'] ) ? (string) $saved['language'] : ( class_exists( 'UASK_Languages' ) ? UASK_Languages::current_lang() : 'en' );
+        $lang_c    = class_exists( 'UASK_Languages' ) ? UASK_Languages::current_lang() : ( $saved['language'] ?? 'en' );
         $raw_site  = ! empty( $saved['site_name'] ) ? (string) $saved['site_name'] : trim( (string) get_bloginfo( 'name' ) );
         $host      = wp_parse_url( home_url(), PHP_URL_HOST ) ?: '';
         $clean_h   = preg_replace( '/^www\./i', '', strtolower( (string) $host ) );
@@ -452,7 +452,15 @@ class UASK_Article_Writer {
             return;
         }
         $ctx      = self::get_site_context();
-        $cats     = get_categories( array( 'hide_empty' => false, 'orderby' => 'name' ) );
+        $cats = get_categories( array( 'hide_empty' => false, 'orderby' => 'name' ) );
+        // Show the actual saved WordPress terms first, including any later editor renames.
+        $profile = (array) get_option( 'uask_site_profile', array() );
+        $priority = array_flip( array_map( 'intval', (array) ( $profile['category_ids'] ?? array() ) ) );
+        if ( $priority ) {
+            usort( $cats, static function ( $a, $b ) use ( $priority ) {
+                return ( $priority[ $a->term_id ] ?? PHP_INT_MAX ) <=> ( $priority[ $b->term_id ] ?? PHP_INT_MAX );
+            } );
+        }
         $langs    = class_exists( 'UASK_Languages' ) ? UASK_Languages::get_supported_languages() : array( 'en' => array( 'label' => 'English' ) );
         $def_prov    = class_exists( 'UASK_AI_Writer' ) ? UASK_AI_Writer::get_default_provider() : 'cerebras';
         $ready_provs = array();

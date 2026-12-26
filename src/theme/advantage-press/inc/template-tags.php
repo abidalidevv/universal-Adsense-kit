@@ -39,7 +39,7 @@ function ap_render_brand_logo() {
     }
 
     $name     = get_bloginfo( 'name' );
-    $initials = strtoupper( substr( preg_replace( '/[^a-zA-Z0-9]/', '', $name ), 0, 2 ) );
+    $initials = ap_text_initials( $name );
     if ( '' === $initials ) {
         $initials = 'AP';
     }
@@ -101,7 +101,7 @@ function ap_render_breadcrumbs() {
         return;
     }
 
-    echo '<nav class="ap-breadcrumbs" aria-label="' . esc_attr__( 'Breadcrumb', 'advantage-press' ) . '">';
+    echo '<nav class="ap-breadcrumbs" aria-label="' . esc_attr( ap_t( __( 'Breadcrumb', 'advantage-press' ), 'crumb' ) ) . '">';
     echo '<a href="' . esc_url( home_url( '/' ) ) . '">' . esc_html( ap_t( __( 'Home', 'advantage-press' ), 'home' ) ) . '</a>';
 
     if ( is_single() ) {
@@ -236,28 +236,20 @@ function ap_render_author_box() {
     $bio       = get_the_author_meta( 'description' );
     $role      = get_user_meta( $author_id, 'uask_author_role', true );
     if ( '' === $role ) {
-        $role = __( 'Editorial Contributor', 'advantage-press' );
-    }
-    if ( '' === $bio ) {
-        $bio = sprintf(
-            /* translators: 1: author name, 2: site name */
-            __( '%1$s contributes researched, reader-focused articles and practical guides for %2$s.', 'advantage-press' ),
-            $name,
-            get_bloginfo( 'name' )
-        );
+        $role = ap_t( __( 'Editorial Contributor', 'advantage-press' ), 'contributor' );
     }
 
-    $initials = strtoupper( substr( preg_replace( '/[^a-zA-Z0-9]/', '', $name ), 0, 2 ) );
+    $initials = ap_text_initials( $name );
     if ( '' === $initials ) {
         $initials = 'ED';
     }
     ?>
-    <aside class="ap-author-box" aria-label="<?php esc_attr_e( 'About the author', 'advantage-press' ); ?>">
+    <aside class="ap-author-box" aria-label="<?php echo esc_attr( ap_t( __( 'About the author', 'advantage-press' ), 'author' ) ); ?>">
       <?php echo ap_get_author_avatar_html( $author_id, $initials, $name ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
       <div>
         <h3 class="ap-author-name"><a href="<?php echo esc_url( get_author_posts_url( $author_id ) ); ?>"><?php echo esc_html( $name ); ?></a></h3>
-        <div class="ap-author-role"><?php echo esc_html( $role ); ?></div>
-        <p class="ap-author-bio"><?php echo esc_html( $bio ); ?></p>
+        <div class="ap-author-role"><?php echo esc_html( ap_public_role( $role ) ); ?></div>
+            <?php if ( trim( (string) $bio ) ) : ?><p class="ap-author-bio"><?php echo esc_html( $bio ); ?></p><?php endif; ?>
         <?php echo ap_get_author_social_links_html( $author_id ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
       </div>
     </aside>
@@ -282,7 +274,7 @@ function ap_get_author_avatar_html( $author_id, $initials = 'ED', $name = '' ) {
         }
     }
     if ( '' !== $photo ) {
-        $alt_txt = '' !== $name ? $name : __( 'Author portrait', 'advantage-press' );
+        $alt_txt = '' !== $name ? $name : ap_t( __( 'Author portrait', 'advantage-press' ), 'portrait' );
         return '<div class="ap-author-avatar"><img src="' . esc_url( $photo ) . '" alt="' . esc_attr( $alt_txt ) . '" width="60" height="60" loading="lazy" decoding="async"></div>';
     }
     return '<div class="ap-author-avatar" aria-hidden="true">' . esc_html( $initials ? $initials : 'ED' ) . '</div>';
@@ -312,7 +304,7 @@ function ap_get_author_social_links_html( $author_id ) {
         ),
         'website' => array(
             'url'   => trim( (string) ( get_user_meta( $author_id, 'uask_author_website', true ) ?: get_the_author_meta( 'user_url', $author_id ) ) ),
-            'label' => __( 'Website', 'advantage-press' ),
+            'label' => ap_t( __( 'Website', 'advantage-press' ), 'website' ),
             'svg'   => '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3.6 9h16.8M3.6 15h16.8M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/></svg>',
         ),
     );
@@ -395,7 +387,7 @@ function ap_render_related_posts() {
         return;
     }
     ?>
-    <section class="ap-related" aria-label="<?php esc_attr_e( 'Related articles', 'advantage-press' ); ?>">
+    <section class="ap-related" aria-label="<?php echo esc_attr( ap_t( __( 'Related articles', 'advantage-press' ), 'related' ) ); ?>">
       <div class="ap-section-head">
         <h2><?php echo esc_html( ap_t( __( 'Keep Reading', 'advantage-press' ), 'keep_reading' ) ); ?></h2>
       </div>
@@ -434,7 +426,7 @@ function ap_render_brand_block( $show_desc = false ) {
  */
 function ap_render_primary_nav( $extra_cls = '' ) {
     ?>
-    <nav class="ap-nav <?php echo esc_attr( $extra_cls ); ?>" aria-label="<?php esc_attr_e( 'Primary navigation', 'advantage-press' ); ?>">
+    <nav class="ap-nav <?php echo esc_attr( $extra_cls ); ?>" aria-label="<?php echo esc_attr( ap_t( __( 'Primary navigation', 'advantage-press' ), 'nav' ) ); ?>">
       <?php
       wp_nav_menu( array(
           'theme_location' => 'primary',
@@ -503,21 +495,21 @@ function ap_render_svg_icons_cluster( $cls = 'ap-icon-links' ) {
     $sitemap_p = get_page_by_path( 'html-sitemap' );
     $email     = ap_get_public_contact_email();
     ?>
-    <div class="<?php echo esc_attr( $cls ); ?>" aria-label="<?php esc_attr_e( 'Site shortcuts', 'advantage-press' ); ?>">
-      <a href="<?php echo esc_url( get_feed_link() ); ?>" title="<?php esc_attr_e( 'RSS Feed', 'advantage-press' ); ?>" aria-label="RSS Feed">
+    <div class="<?php echo esc_attr( $cls ); ?>" aria-label="<?php echo esc_attr( ap_t( __( 'Site shortcuts', 'advantage-press' ), 'shortcuts' ) ); ?>">
+      <a href="<?php echo esc_url( get_feed_link() ); ?>" title="<?php echo esc_attr( ap_t( __( 'RSS Feed', 'advantage-press' ), 'rss' ) ); ?>" aria-label="<?php echo esc_attr( ap_t( __( 'RSS Feed', 'advantage-press' ), 'rss' ) ); ?>">
         <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 11a9 9 0 0 1 9 9"/><path d="M4 4a16 16 0 0 1 16 16"/><circle cx="5" cy="19" r="1"/></svg>
       </a>
       <?php if ( $contact_p && 'publish' === $contact_p->post_status ) : ?>
-        <a href="<?php echo esc_url( get_permalink( $contact_p->ID ) ); ?>" title="<?php esc_attr_e( 'Contact Us', 'advantage-press' ); ?>" aria-label="Contact Us">
+        <a href="<?php echo esc_url( get_permalink( $contact_p->ID ) ); ?>" title="<?php echo esc_attr( ap_t( __( 'Contact Us', 'advantage-press' ), 'contact' ) ); ?>" aria-label="<?php echo esc_attr( ap_t( __( 'Contact Us', 'advantage-press' ), 'contact' ) ); ?>">
           <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="20" height="16" x="2" y="4" rx="2"/><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"/></svg>
         </a>
       <?php elseif ( is_email( $email ) && false === strpos( $email, 'example.com' ) ) : ?>
-        <a href="mailto:<?php echo esc_attr( $email ); ?>" title="<?php echo esc_attr( $email ); ?>" aria-label="Email">
+        <a href="mailto:<?php echo esc_attr( $email ); ?>" title="<?php echo esc_attr( $email ); ?>" aria-label="<?php echo esc_attr( ap_t( __( 'Email', 'advantage-press' ), 'email' ) ); ?>">
           <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="20" height="16" x="2" y="4" rx="2"/><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"/></svg>
         </a>
       <?php endif; ?>
       <?php if ( $sitemap_p && 'publish' === $sitemap_p->post_status ) : ?>
-        <a href="<?php echo esc_url( get_permalink( $sitemap_p->ID ) ); ?>" title="<?php esc_attr_e( 'Sitemap', 'advantage-press' ); ?>" aria-label="Sitemap">
+        <a href="<?php echo esc_url( get_permalink( $sitemap_p->ID ) ); ?>" title="<?php echo esc_attr( ap_t( __( 'Sitemap', 'advantage-press' ), 'sitemap' ) ); ?>" aria-label="<?php echo esc_attr( ap_t( __( 'Sitemap', 'advantage-press' ), 'sitemap' ) ); ?>">
           <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20"/><path d="M2 12h20"/></svg>
         </a>
       <?php endif; ?>
@@ -571,7 +563,7 @@ function ap_render_inline_search_box( $cls = 'ap-inline-search' ) {
     ?>
     <form role="search" method="get" class="<?php echo esc_attr( $cls ); ?>" action="<?php echo esc_url( home_url( '/' ) ); ?>">
       <label class="skip-link" for="ap-inline-s"><?php echo esc_html( ap_t( __( 'Search', 'advantage-press' ), 'search' ) ); ?></label>
-      <input id="ap-inline-s" type="search" name="s" value="<?php echo esc_attr( get_search_query() ); ?>" placeholder="<?php echo esc_attr( ap_t( __( 'Type and hit enter...', 'advantage-press' ), 'search_placeholder' ) ); ?>">
+      <input id="ap-inline-s" type="search" name="s" value="<?php echo esc_attr( get_search_query( false ) ); ?>" placeholder="<?php echo esc_attr( ap_t( __( 'Type and hit enter...', 'advantage-press' ), 'search_placeholder' ) ); ?>">
       <button type="submit" aria-label="<?php echo esc_attr( ap_t( __( 'Search', 'advantage-press' ), 'search' ) ); ?>">
         <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
       </button>
@@ -598,7 +590,7 @@ function ap_render_ticker_strip( $with_date = true, $with_cta = true ) {
           <?php if ( $with_date ) : ?>
             <span class="ap-hdr-date"><?php echo esc_html( date_i18n( get_option( 'date_format' ) ) ); ?></span>
           <?php endif; ?>
-          <span class="ap-ticker-badge"><?php esc_html_e( 'LATEST', 'advantage-press' ); ?></span>
+          <span class="ap-ticker-badge"><?php echo esc_html( ap_t( __( 'LATEST', 'advantage-press' ), 'latest' ) ); ?></span>
           <?php if ( ! empty( $latest ) ) : ?>
             <a class="ap-ticker-link" href="<?php echo esc_url( get_permalink( $latest[0]->ID ) ); ?>"><?php echo esc_html( $latest[0]->post_title ); ?></a>
           <?php else : ?>
@@ -647,7 +639,7 @@ function ap_render_compact_posts_list( $limit = 3, $with_thumbs = true ) {
         if ( $with_thumbs && '' !== (string) $thumb ) {
             echo '<img class="ap-compact-thumb" src="' . esc_url( $thumb ) . '" alt="" loading="lazy" width="56" height="56">';
         } elseif ( $with_thumbs ) {
-            $init = strtoupper( substr( preg_replace( '/[^a-zA-Z0-9]/', '', $p->post_title ), 0, 2 ) );
+            $init = ap_text_initials( $p->post_title );
             echo '<span class="ap-compact-thumb ap-thumb-monogram" aria-hidden="true">' . esc_html( $init ? $init : 'G' ) . '</span>';
         }
         echo '<span class="ap-compact-meta"><strong>' . esc_html( wp_trim_words( $p->post_title, 10 ) ) . '</strong><small>' . esc_html( get_the_date( '', $p->ID ) ) . '</small></span>';
@@ -662,15 +654,15 @@ function ap_render_compact_posts_list( $limit = 3, $with_thumbs = true ) {
 function ap_render_offcanvas_drawer() {
     ?>
     <div id="ap-drawer-backdrop" class="ap-drawer-backdrop" hidden></div>
-    <aside id="ap-offcanvas-drawer" class="ap-drawer" role="dialog" aria-modal="true" aria-label="<?php esc_attr_e( 'Site Navigation Drawer', 'advantage-press' ); ?>" hidden>
+    <aside id="ap-offcanvas-drawer" class="ap-drawer" role="dialog" aria-modal="true" aria-label="<?php echo esc_attr( ap_t( __( 'Site Navigation Drawer', 'advantage-press' ), 'menu' ) ); ?>" hidden>
       <div class="ap-drawer-head">
         <?php ap_render_brand_block( false ); ?>
-        <button type="button" class="ap-icon-btn" data-ap-drawer-close aria-label="<?php esc_attr_e( 'Close menu', 'advantage-press' ); ?>">
+        <button type="button" class="ap-icon-btn" data-ap-drawer-close aria-label="<?php echo esc_attr( ap_t( __( 'Close menu', 'advantage-press' ), 'close' ) ); ?>">
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
         </button>
       </div>
       <div class="ap-drawer-body">
-        <nav class="ap-drawer-nav" aria-label="<?php esc_attr_e( 'Mobile and drawer menu', 'advantage-press' ); ?>">
+        <nav class="ap-drawer-nav" aria-label="<?php echo esc_attr( ap_t( __( 'Mobile and drawer menu', 'advantage-press' ), 'menu' ) ); ?>">
           <?php
           wp_nav_menu( array(
               'theme_location' => 'primary',
@@ -706,20 +698,42 @@ function ap_render_share_links() {
     $url   = rawurlencode( (string) get_permalink() );
     $title = rawurlencode( wp_strip_all_tags( (string) get_the_title() ) );
     ?>
-    <div class="ap-share-row" aria-label="<?php esc_attr_e( 'Share this article', 'advantage-press' ); ?>">
-      <span class="ap-share-label"><?php esc_html_e( 'Share:', 'advantage-press' ); ?></span>
-      <a href="https://twitter.com/intent/tweet?url=<?php echo esc_attr( $url ); ?>&amp;text=<?php echo esc_attr( $title ); ?>" target="_blank" rel="noopener noreferrer" aria-label="Share on X">
+    <div class="ap-share-row" aria-label="<?php echo esc_attr( ap_t( __( 'Share this article', 'advantage-press' ), 'share' ) ); ?>">
+      <span class="ap-share-label"><?php echo esc_html( ap_t( __( 'Share:', 'advantage-press' ), 'share' ) ); ?></span>
+      <a href="https://twitter.com/intent/tweet?url=<?php echo esc_attr( $url ); ?>&amp;text=<?php echo esc_attr( $title ); ?>" target="_blank" rel="noopener noreferrer" aria-label="<?php echo esc_attr( ap_t( 'Share', 'share' ) . ' · ' . 'X' ); ?>">
         <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M18.24 2H21.55L14.32 10.26L22.83 22H16.17L10.95 14.95L4.98 22H1.67L9.4 13.17L1.25 2H8.08L12.8 8.43L18.24 2ZM17.08 19.99H18.91L7.08 3.9H5.11L17.08 19.99Z"/></svg>
         <span>X</span>
       </a>
-      <a href="https://www.linkedin.com/sharing/share-offsite/?url=<?php echo esc_attr( $url ); ?>" target="_blank" rel="noopener noreferrer" aria-label="Share on LinkedIn">
+      <a href="https://www.linkedin.com/sharing/share-offsite/?url=<?php echo esc_attr( $url ); ?>" target="_blank" rel="noopener noreferrer" aria-label="<?php echo esc_attr( ap_t( 'Share', 'share' ) . ' · ' . 'LinkedIn' ); ?>">
         <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M19 3A2 2 0 0 1 21 5V19A2 2 0 0 1 19 21H5A2 2 0 0 1 3 19V5A2 2 0 0 1 5 3H19M8.5 17.5V10.5H6.2V17.5H8.5M7.3 9.5A1.3 1.3 0 1 0 7.3 6.9A1.3 1.3 0 0 0 7.3 9.5M18 17.5V13.4C18 11.4 16.9 10.3 15.1 10.3C13.8 10.3 13 11 12.7 11.5V10.5H10.5V17.5H12.8V13.8C12.8 12.8 13.3 12.2 14.3 12.2C15.2 12.2 15.7 12.8 15.7 13.8V17.5H18Z"/></svg>
         <span>LinkedIn</span>
       </a>
-      <a href="mailto:?subject=<?php echo esc_attr( $title ); ?>&amp;body=<?php echo esc_attr( $url ); ?>" aria-label="Share via Email">
+      <a href="mailto:?subject=<?php echo esc_attr( $title ); ?>&amp;body=<?php echo esc_attr( $url ); ?>" aria-label="<?php echo esc_attr( ap_t( 'Share', 'share' ) . ' · ' . ap_t( 'Email', 'email' ) ); ?>">
         <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><polyline points="3 7 12 13 21 7"/></svg>
-        <span>Email</span>
+        <span><?php echo esc_html( ap_t( 'Email', 'email' ) ); ?></span>
       </a>
     </div>
     <?php
 }
+
+/** Preserve non-Latin letters and combining marks, even on hosts without mbstring. */
+function ap_text_initials( $value ) {
+    preg_match_all( '/[\p{L}\p{N}]\p{M}*/u', wp_strip_all_tags( $value ), $parts );
+    $text = implode( '', array_slice( $parts[0], 0, 2 ) );
+    return function_exists( 'mb_strtoupper' ) ? mb_strtoupper( $text, 'UTF-8' ) : strtoupper( $text );
+}
+
+function ap_public_role( $role ) {
+    return 'Managing Editor' === $role ? ap_t( $role, 'editor' ) : $role;
+}
+
+/** Core may have a different language pack than the public website. */
+function ap_local_title( $parts ) {
+    if ( is_search() ) {
+        $parts['title'] = ap_t( 'Search Results', 'search_results' ) . ' — ' . esc_html( get_search_query( false ) );
+    } elseif ( is_404() ) {
+        $parts['title'] = ap_t( 'Page Not Found', 'not_found_title' );
+    }
+    return $parts;
+}
+add_filter( 'document_title_parts', 'ap_local_title' );

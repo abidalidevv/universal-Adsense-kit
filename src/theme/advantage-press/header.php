@@ -16,7 +16,7 @@ $sticky_cls = ! empty( $d['sticky_header'] ) ? ' ap-header--sticky' : '';
 </head>
 <body id="top" <?php body_class(); ?>>
 <?php wp_body_open(); ?>
-<a class="skip-link" href="#main-content"><?php esc_html_e( 'Skip to content', 'advantage-press' ); ?></a>
+<a class="skip-link" href="#main-content"><?php echo esc_html( ap_t( __( 'Skip to content', 'advantage-press' ), 'skip' ) ); ?></a>
 
 <header class="ap-header ap-hdr--<?php echo esc_attr( $hdr . $sticky_cls ); ?>">
 
@@ -31,7 +31,7 @@ $sticky_cls = ! empty( $d['sticky_header'] ) ? ' ap-header--sticky' : '';
     <?php ap_render_brand_block( $show_desc ); ?>
     <?php ap_render_primary_nav( 'ap-nav--center ap-nav--underline' ); ?>
     <div class="ap-header-tools">
-      <button type="button" class="ap-icon-btn ap-icon-btn--plain" data-ap-theme-toggle aria-label="<?php esc_attr_e( 'Toggle dark reading mode', 'advantage-press' ); ?>">
+      <button type="button" class="ap-icon-btn ap-icon-btn--plain" data-ap-theme-toggle aria-label="<?php echo esc_attr( ap_t( __( 'Toggle dark reading mode', 'advantage-press' ), 'dark' ) ); ?>">
         <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>
       </button>
       <?php ap_render_search_btn( 'ap-icon-btn ap-icon-btn--plain' ); ?>
@@ -265,7 +265,7 @@ $sticky_cls = ! empty( $d['sticky_header'] ) ? ' ap-header--sticky' : '';
     <div class="ap-wrap">
       <form role="search" method="get" class="ap-search-form" action="<?php echo esc_url( home_url( '/' ) ); ?>">
         <label class="skip-link" for="ap-header-search"><?php echo esc_html( ap_t( __( 'Search', 'advantage-press' ), 'search' ) ); ?></label>
-        <input id="ap-header-search" type="search" name="s" value="<?php echo esc_attr( get_search_query() ); ?>" placeholder="<?php echo esc_attr( ap_t( __( 'Search guides, topics, and articles...', 'advantage-press' ), 'search_placeholder' ) ); ?>">
+        <input id="ap-header-search" type="search" name="s" value="<?php echo esc_attr( get_search_query( false ) ); ?>" placeholder="<?php echo esc_attr( ap_t( __( 'Search guides, topics, and articles...', 'advantage-press' ), 'search_placeholder' ) ); ?>">
         <button type="submit"><?php echo esc_html( ap_t( __( 'Search', 'advantage-press' ), 'search' ) ); ?></button>
       </form>
     </div>

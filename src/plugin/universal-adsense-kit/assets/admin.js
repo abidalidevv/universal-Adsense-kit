@@ -198,6 +198,9 @@
         (document.getElementById('uask_audience') || {}).value || '',
         (document.getElementById('uask_country') || {}).value || ''
       ];
+      vals.push(JSON.stringify(Array.from(form.querySelectorAll('input[name="selected_cats[]"]:checked'), function (box) { return box.value; })));
+      vals.push((document.getElementById('uask_custom_cats') || {}).value || '');
+      vals.push((document.getElementById('uask_custom_niche') || {}).value || '');
       return vals.join('|');
     }
 
@@ -209,14 +212,17 @@
       staleBanner.style.display = show ? 'flex' : 'none';
     }
 
+    function topicKey(name) {
+      return name.normalize('NFC').replace(/[\u200b\u200e\u200f\ufeff\u0640]/g, '').trim().replace(/\s+/g, ' ').toLowerCase();
+    }
+
     function getSelectedCategoryCount() {
-      var checkedCount = form.querySelectorAll('input[name="selected_cats[]"]:checked').length;
-      var cEl = document.getElementById('uask_custom_cats');
-      var extraCount = 0;
-      if (cEl && cEl.value.trim()) {
-        extraCount = cEl.value.split(',').map(function (s) { return s.trim(); }).filter(Boolean).length;
-      }
-      return checkedCount + extraCount;
+      var names = new Set();
+      form.querySelectorAll('input[name="selected_cats[]"]:checked').forEach(function (cb) { names.add(topicKey(cb.value)); });
+      ((document.getElementById('uask_custom_cats') || {}).value || '').split(/[,،]/).forEach(function (label) {
+        if (topicKey(label)) names.add(topicKey(label));
+      });
+      return names.size;
     }
 
     function markInvalid(el, msg) {
@@ -702,38 +708,50 @@
         return enDesc;
       }
       var tpl = (cfg.localizedCatDesc && cfg.localizedCatDesc[lang]) || 'Practical guides and helpful resources on %s.';
-      return tpl.replace('%s', label);
+      return tpl.replace('%s', function () { return label; });
+    }
+
+    var topicDrafts = new Map();
+    var activeTopics = '';
+    var savedTopics = cfg.savedTopics || {};
+    if (nicheSel && !nicheSel.value && savedTopics.niche && cfg.blueprints[savedTopics.niche]) {
+      nicheSel.value = savedTopics.niche;
+      if (customNicheInput && !customNicheInput.value) customNicheInput.value = savedTopics.topic || '';
     }
 
     function getCategoryMap(nicheKey) {
       var lang = langSel ? langSel.value : 'en';
       var bp = (cfg.blueprints && cfg.blueprints[nicheKey]) || {};
-      var enCats = bp.categories || {};
-      if ('en' !== lang && cfg.localizedCats && cfg.localizedCats[lang]) {
-        var locArr = cfg.localizedCats[lang][nicheKey] || cfg.localizedCats[lang]._default;
-        if (Array.isArray(locArr) && locArr.length > 0) {
-          var locMap = {};
-          locArr.forEach(function (label) {
-            locMap[label] = formatLocalizedDescJS(lang, label, '');
-          });
-          return locMap;
-        }
-      }
-      if ('custom' === nicheKey && customNicheInput && customNicheInput.value.trim()) {
-        var topic = customNicheInput.value.trim();
-        var customMap = {};
-        Object.keys(enCats).forEach(function (k) {
-          customMap[topic + ' ' + k] = formatLocalizedDescJS(lang, topic + ' ' + k, enCats[k]);
-        });
-        return customMap;
-      }
-      return enCats;
+      var custom = nicheKey === 'custom';
+      var topic = custom && customNicheInput ? customNicheInput.value.trim().replace(/\s+/g, ' ') : '';
+      if (custom && !topic) return {};
+      if (!custom && lang === 'en') return bp.categories || {};
+      var local = (cfg.localizedCats || {})[lang] || {};
+      var labels = lang === 'en' ? Object.keys(bp.categories || {}) : local[custom ? '_default' : nicheKey];
+      var result = Object.create(null);
+      (labels || []).forEach(function (name) {
+        var label = custom ? topic + ' — ' + name : name;
+        result[label] = formatLocalizedDescJS(lang, label, '');
+      });
+      return result;
     }
 
     function renderCategories(nicheKey, shuffleMode, warnText) {
       if (!catPoolEl) {
         return;
       }
+      var lang = langSel ? langSel.value : 'en';
+      var topic = nicheKey === 'custom' && customNicheInput ? customNicheInput.value.trim().replace(/\s+/g, ' ') : '';
+      var current = JSON.stringify([lang, nicheKey, topic]);
+      if (activeTopics) {
+        topicDrafts.set(activeTopics, {
+          names: Array.from(catPoolEl.querySelectorAll('input:checked'), function (box) { return box.value; }),
+          descriptions: catDescJsonEl ? catDescJsonEl.value : '{}'
+        });
+      }
+      activeTopics = current;
+      var prior = topicDrafts.get(current);
+      if (catDescJsonEl) catDescJsonEl.value = prior ? prior.descriptions : '{}';
       if (!nicheKey || !cfg.blueprints || !cfg.blueprints[nicheKey]) {
         if (customNicheRow) customNicheRow.style.display = 'none';
         catPoolEl.innerHTML = '<div class="uask-hint" style="grid-column:1 / -1;padding:12px;background:#f8fafc;border:1px dashed #cbd5e1;border-radius:8px;">Select your <strong>Primary Niche</strong> above to generate domain-unique categories and audience presets.</div>';
@@ -757,9 +775,19 @@
         ? seededShuffleArray(names, seedStr + '|' + Math.random())
         : seededShuffleArray(names, seedStr);
 
-      shuffled.slice(0, Math.min(5, shuffled.length)).forEach(function (n) {
-        pickedSet.add(n);
-      });
+      var initial = shuffled.slice(0, 5);
+      if (!shuffleMode && prior) {
+        initial = prior.names;
+      } else if (!shuffleMode && savedTopics.language === lang && savedTopics.niche === nicheKey &&
+                 (nicheKey !== 'custom' || savedTopics.topic === topic) && (savedTopics.names || []).length) {
+        initial = savedTopics.names;
+        if (customCatsEl && !customCatsEl.value) {
+          customCatsEl.value = initial.filter(function (name) { return names.indexOf(name) < 0; }).join(', ');
+        }
+      }
+      initial.forEach(function (n) { pickedSet.add(n); });
+      if (!names.length) warnText = 'Setup incomplete. Enter a specific Custom topic and review the suggestions.';
+      else if (!warnText && catStatusEl) catStatusEl.style.display = 'none';
 
       catPoolEl.innerHTML = '';
       names.forEach(function (cname) {
@@ -770,8 +798,9 @@
         cb.name = 'selected_cats[]';
         cb.value = cname;
         cb.checked = pickedSet.has(cname);
-        cb.addEventListener('change', updateCategoryCounter);
+        cb.addEventListener('change', function () { updateCategoryCounter(); updateStep5StaleBanner(); });
         var txt = document.createElement('div');
+        txt.dir = 'auto';
         txt.innerHTML = '<strong>' + escapeHtml(cname) + '</strong><br><span style="font-size:12px;color:#475569;">' + escapeHtml(cats[cname] || '') + '</span>';
         lbl.appendChild(cb);
         lbl.appendChild(txt);
@@ -783,10 +812,11 @@
         catStatusEl.style.display = 'block';
       }
       updateCategoryCounter();
+      updateStep5StaleBanner();
     }
 
     if (customCatsEl) {
-      customCatsEl.addEventListener('input', updateCategoryCounter);
+      customCatsEl.addEventListener('input', function () { updateCategoryCounter(); updateStep5StaleBanner(); });
     }
     if (customNicheInput) {
       var customNicheTimer = null;
@@ -824,9 +854,6 @@
 
     if (nicheSel) {
       nicheSel.addEventListener('change', function () {
-        if (catDescJsonEl) {
-          catDescJsonEl.value = '{}';
-        }
         renderCategories(nicheSel.value, false, loadedOfflineOnce ? 'Niche changed: category list refreshed (Step 5 text was kept untouched).' : '');
         renderLiveBrandAssets();
         updateNicheRiskBadge();
@@ -838,9 +865,6 @@
 
     if (langSel) {
       langSel.addEventListener('change', function () {
-        if (catDescJsonEl) {
-          catDescJsonEl.value = '{}';
-        }
         updateAudienceCountryHint(nicheSel ? nicheSel.value : '');
         if (nicheSel && nicheSel.value) {
           renderCategories(nicheSel.value, false, 'Language changed: categories updated (review 4–6 selections; Step 5 text was preserved).');
@@ -1501,7 +1525,7 @@
         selectedCats.push(cb.value);
       });
       if (customCatsEl && customCatsEl.value.trim()) {
-        customCatsEl.value.split(',').forEach(function (c) {
+        customCatsEl.value.split(/[,،]/).forEach(function (c) {
           if (c.trim()) {
             selectedCats.push(c.trim());
           }
@@ -2180,6 +2204,10 @@
       }
 
       function applyPages(d) {
+      var labels = Array.from(catPoolEl.querySelectorAll('input'), function (box) { return box.value; });
+      if (JSON.stringify(labels) !== JSON.stringify(d.category_labels)) {
+        throw new Error('The language or category list changed. Review Step 4 and retry.');
+      }
         setVal('uask_preview_about', d.about_html);
         setVal('uask_preview_editorial', d.editorial_html);
         setVal('uask_preview_contact', d.contact_intro_html);
@@ -2199,6 +2227,7 @@
         if (catDescJsonEl) {
           catDescJsonEl.value = JSON.stringify(map);
         }
+      updateCategoryCounter();
         loadedOfflineOnce = true;
         lastStep5Snapshot = getStep5Snapshot();
         updateStep5StaleBanner();

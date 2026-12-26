@@ -67,7 +67,7 @@ get_header();
             $tags = get_the_tags();
             if ( $tags ) :
                 ?>
-                <div class="ap-cat-pills" aria-label="<?php esc_attr_e( 'Article tags', 'advantage-press' ); ?>">
+                <div class="ap-cat-pills" aria-label="<?php echo esc_attr( ap_t( __( 'Article tags', 'advantage-press' ), 'tags' ) ); ?>">
                   <?php foreach ( $tags as $tag ) : ?>
                     <a class="ap-cat-pill" href="<?php echo esc_url( get_tag_link( $tag->term_id ) ); ?>">#<?php echo esc_html( $tag->name ); ?></a>
                   <?php endforeach; ?>
@@ -78,7 +78,7 @@ get_header();
 
             <?php ap_render_author_box(); ?>
 
-            <nav class="ap-post-nav" aria-label="<?php esc_attr_e( 'Post navigation', 'advantage-press' ); ?>">
+            <nav class="ap-post-nav" aria-label="<?php echo esc_attr( ap_t( __( 'Post navigation', 'advantage-press' ), 'post_nav' ) ); ?>">
               <div>
                 <?php
                 $prev = get_previous_post();
