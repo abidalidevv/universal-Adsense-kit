@@ -245,6 +245,12 @@ class UASK_Setup_Wizard {
             wp_send_json_error( array( 'message' => 'Enter your Custom topic to preview pages.' ) );
         }
 
+        $tf_preview = array();
+        if ( isset( $_POST['trust_facts'] ) && is_array( $_POST['trust_facts'] ) ) {
+            $tf_preview = array_map( static function ( $v ) { return is_scalar( $v ) ? wp_unslash( $v ) : ''; }, $_POST['trust_facts'] );
+        } elseif ( class_exists( 'UASK_Trust_Pages' ) ) {
+            $tf_preview = UASK_Trust_Pages::get_facts();
+        }
         $offline = UASK_Niche_Blueprints::build_offline_pages( array(
             'language'             => $language,
             'niche'                => $niche,
@@ -261,6 +267,7 @@ class UASK_Setup_Wizard {
             'copy_variant'         => $variant,
             'entity_location'      => sanitize_text_field( wp_unslash( $_POST['entity_location'] ?? ( $_POST['publisher_location'] ?? '' ) ) ),
             'affiliate_disclosure' => ! empty( $_POST['affiliate_disclosure'] ),
+            'trust_facts'          => $tf_preview,
         ) );
 
         if ( 'ai' === $mode ) {
@@ -489,6 +496,19 @@ class UASK_Setup_Wizard {
         $exp_rev              = $has_exp_rev ? absint( wp_unslash( $_POST['expected_profile_revision'] ) ) : null;
         $topic_target_count   = max( 30, min( 42, absint( $_POST['topic_target_count'] ?? 36 ) ) );
 
+        $trust_facts = array();
+        if ( isset( $_POST['trust_facts'] ) && is_array( $_POST['trust_facts'] ) ) {
+            $trust_facts = array_map( static function ( $v ) { return is_scalar( $v ) ? wp_unslash( $v ) : ''; }, $_POST['trust_facts'] );
+        } elseif ( class_exists( 'UASK_Trust_Pages' ) ) {
+            $trust_facts = UASK_Trust_Pages::get_facts();
+        }
+        if ( $affiliate_disclosure ) {
+            $trust_facts['has_affiliate'] = 1;
+        }
+        if ( '' !== $entity_location && empty( $trust_facts['operating_location'] ) ) {
+            $trust_facts['operating_location'] = $entity_location;
+        }
+
         $offline = UASK_Niche_Blueprints::build_offline_pages( array(
             'language'             => $language,
             'niche'                => $niche,
@@ -507,6 +527,7 @@ class UASK_Setup_Wizard {
             'cf7_shortcode'        => sanitize_text_field( wp_unslash( $_POST['cf7_shortcode'] ?? '' ) ),
             'entity_location'      => $entity_location,
             'affiliate_disclosure' => (bool) $affiliate_disclosure,
+            'trust_facts'          => $trust_facts,
         ) );
 
         $raw_tag     = trim( sanitize_text_field( wp_unslash( $_POST['tagline'] ?? '' ) ) );
@@ -560,6 +581,7 @@ class UASK_Setup_Wizard {
             'locked_fields'            => $locked_fields,
             'expected_profile_revision'=> $exp_rev,
             'topic_target_count'       => $topic_target_count,
+            'trust_facts'              => $trust_facts,
         );
     }
 
@@ -895,6 +917,9 @@ class UASK_Setup_Wizard {
 
         // Keep the role when an editor later translates or renames a page.
         update_option( 'uask_trust_page_ids', array_replace( (array) get_option( 'uask_trust_page_ids', array() ), $page_ids ), false );
+        if ( class_exists( 'UASK_Trust_Pages' ) && ! empty( $req['trust_facts'] ) ) {
+            UASK_Trust_Pages::save_facts( (array) $req['trust_facts'] );
+        }
 
         // Primary Header Menu: crisp 4-item bar -> Home + Topics (dropdown of selected categories) + About + Contact.
         $ui_loc     = UASK_Languages::get_strings_for( $req['language'] );
@@ -2261,6 +2286,62 @@ class UASK_Setup_Wizard {
                     </span>
                   </div>
                   <div id="uask-ai-status" class="uask-ai-status" style="margin-top:8px;"></div>
+                  <?php
+                  $tf_cur = class_exists( 'UASK_Trust_Pages' ) ? UASK_Trust_Pages::get_facts() : array();
+                  $tf_miss = class_exists( 'UASK_Trust_Pages' ) ? UASK_Trust_Pages::missing_items( $tf_cur ) : array();
+                  ?>
+                  <details class="uask-accordion" id="uask-trust-facts-box" style="margin-top:12px;">
+                    <summary>Truthful Trust Facts Questionnaire (P5 &mdash; <?php echo count( $tf_miss ); ?> review item(s) pending)</summary>
+                    <div class="uask-accordion-body">
+                      <p class="uask-hint" style="margin-top:0;">Generated pages use <strong>only facts you confirm below</strong> &mdash; blank items stay private review reminders (zero fake reply promises or invented testing claims).</p>
+                      <div class="uask-grid-2">
+                        <div class="uask-field-group">
+                          <label class="uask-field-label" for="uask_tf_who">Who Writes Content?</label>
+                          <select id="uask_tf_who" name="trust_facts[who_writes]" class="uask-select">
+                            <option value="editorial-team" <?php selected( (string) ( $tf_cur['who_writes'] ?? 'editorial-team' ), 'editorial-team' ); ?>>Genuine Editorial Team</option>
+                            <option value="real-author" <?php selected( (string) ( $tf_cur['who_writes'] ?? '' ), 'real-author' ); ?>>Real Author Name</option>
+                            <option value="pen-name" <?php selected( (string) ( $tf_cur['who_writes'] ?? '' ), 'pen-name' ); ?>>Consistent Disclosed Pen Name</option>
+                            <option value="author-reviewer" <?php selected( (string) ( $tf_cur['who_writes'] ?? '' ), 'author-reviewer' ); ?>>Author + Real Reviewer</option>
+                          </select>
+                        </div>
+                        <div class="uask-field-group">
+                          <label class="uask-field-label" for="uask_tf_reply">Actual Contact Reply Window (Optional)</label>
+                          <input class="uask-input" id="uask_tf_reply" name="trust_facts[reply_window]" value="<?php echo esc_attr( (string) ( $tf_cur['reply_window'] ?? '' ) ); ?>" placeholder="Leave blank to avoid fixed promises">
+                        </div>
+                        <div class="uask-field-group">
+                          <label class="uask-field-label" for="uask_tf_retention">Contact Data Retention (Optional)</label>
+                          <input class="uask-input" id="uask_tf_retention" name="trust_facts[data_retention]" value="<?php echo esc_attr( (string) ( $tf_cur['data_retention'] ?? '' ) ); ?>" placeholder="e.g. Deleted after inquiry is resolved">
+                        </div>
+                        <div class="uask-field-group">
+                          <label class="uask-field-label" for="uask_tf_mission">Site Mission (1&ndash;2 honest sentences)</label>
+                          <input class="uask-input" id="uask_tf_mission" name="trust_facts[mission]" value="<?php echo esc_attr( (string) ( $tf_cur['mission'] ?? '' ) ); ?>" placeholder="Why this site exists for its readers">
+                        </div>
+                      </div>
+                      <div class="uask-grid-2" style="margin-top:8px;">
+                        <div class="uask-field-group">
+                          <label class="uask-field-label" for="uask_tf_sources">Actual Research / Source Process (Optional)</label>
+                          <textarea class="uask-input" rows="2" id="uask_tf_sources" name="trust_facts[source_process]" placeholder="Only describe checks your team really performs"><?php echo esc_textarea( (string) ( $tf_cur['source_process'] ?? '' ) ); ?></textarea>
+                        </div>
+                        <div class="uask-field-group">
+                          <label class="uask-field-label" for="uask_tf_corrections">Corrections Process (Optional)</label>
+                          <textarea class="uask-input" rows="2" id="uask_tf_corrections" name="trust_facts[corrections_process]" placeholder="How reader corrections are handled"><?php echo esc_textarea( (string) ( $tf_cur['corrections_process'] ?? '' ) ); ?></textarea>
+                        </div>
+                      </div>
+                      <div class="uask-pill-row" style="margin-top:10px;flex-wrap:wrap;gap:12px;">
+                        <label class="uask-inline-check"><input type="checkbox" name="trust_facts[has_adsense]" value="1" <?php checked( ! empty( $tf_cur['has_adsense'] ) ); ?>> Google AdSense</label>
+                        <label class="uask-inline-check"><input type="checkbox" name="trust_facts[has_analytics]" value="1" <?php checked( ! empty( $tf_cur['has_analytics'] ) ); ?>> Analytics (GA4)</label>
+                        <label class="uask-inline-check"><input type="checkbox" name="trust_facts[has_gtm]" value="1" <?php checked( ! empty( $tf_cur['has_gtm'] ) ); ?>> Tag Manager (GTM)</label>
+                        <label class="uask-inline-check"><input type="checkbox" name="trust_facts[has_affiliate]" value="1" <?php checked( ! empty( $tf_cur['has_affiliate'] ) ); ?>> Affiliate Links</label>
+                        <label class="uask-inline-check"><input type="checkbox" name="trust_facts[uses_ai]" value="1" <?php checked( ! empty( $tf_cur['uses_ai'] ) ); ?>> AI-Assisted Drafts</label>
+                        <label class="uask-inline-check"><input type="checkbox" name="trust_facts[has_testing]" value="1" <?php checked( ! empty( $tf_cur['has_testing'] ) ); ?>> Direct Hands-On Testing</label>
+                        <label class="uask-inline-check"><input type="checkbox" name="trust_facts[has_comments]" value="1" <?php checked( ! empty( $tf_cur['has_comments'] ) ); ?>> Public Comments</label>
+                        <label class="uask-inline-check"><input type="checkbox" name="trust_facts[has_newsletter]" value="1" <?php checked( ! empty( $tf_cur['has_newsletter'] ) ); ?>> Newsletter</label>
+                      </div>
+                      <?php if ( ! empty( $tf_miss ) ) : ?>
+                        <p class="uask-hint" style="margin-top:8px;color:#b45309;"><strong>Private Review Items:</strong> <?php echo esc_html( implode( ' · ', $tf_miss ) ); ?></p>
+                      <?php endif; ?>
+                    </div>
+                  </details>
 
                   <div class="uask-grid-2">
                     <div class="uask-fields-stack">

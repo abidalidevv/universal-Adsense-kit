@@ -467,13 +467,26 @@ class UASK_Niche_Blueprints {
         $e_role   = esc_html( $role );
 
         // 3 distinct structural variants for About Us.
+        $trust_facts = ( isset( $ctx['trust_facts'] ) && is_array( $ctx['trust_facts'] ) )
+            ? ( class_exists( 'UASK_Trust_Pages' ) ? UASK_Trust_Pages::sanitize_facts( $ctx['trust_facts'] ) : $ctx['trust_facts'] )
+            : ( class_exists( 'UASK_Trust_Pages' ) ? UASK_Trust_Pages::get_facts() : array() );
+        if ( ! empty( $affiliate ) ) {
+            $trust_facts['has_affiliate'] = 1;
+        }
+        $trust_blocks = class_exists( 'UASK_Trust_Pages' )
+            ? UASK_Trust_Pages::conditional_blocks( $niche_key, $trust_facts )
+            : array( 'disclaimer_extra' => '', 'privacy_extra' => '', 'editorial_extra' => '' );
+        $trust_missing = class_exists( 'UASK_Trust_Pages' ) ? UASK_Trust_Pages::missing_items( $trust_facts, $niche_key ) : array();
+        $mission_line = ! empty( $trust_facts['mission'] ) ? '<p>' . esc_html( (string) $trust_facts['mission'] ) . '</p>' : '';
+        $reply_line   = ! empty( $trust_facts['reply_window'] ) ? ' ' . esc_html( 'Estimated reply window: ' . (string) $trust_facts['reply_window'] . '.' ) : '';
+
         $about_variants = array(
             0 => '<p>Welcome to <strong>' . $e_site . '</strong> (<a href="' . $e_home . '">' . $e_domain . '</a>), an independent publication dedicated to <strong>' . $e_angle . '</strong> within the broader ' . $e_niche . ' space. We build practical, plain-language resources tailored for ' . $e_aud . ' across ' . $e_region . '.</p>'
                 . '<h2>Why We Started ' . $e_site . '</h2>'
-                . '<p>Finding accurate, well-structured information online often means digging through scattered forum threads or padded articles that skip crucial steps. ' . $e_site . ' was created to organize reliable answers into readable guides with clear headings, real examples, and verifiable references.</p>'
+                . ( '' !== $mission_line ? $mission_line : '<p>Finding clear, well-structured information online often means sorting through scattered forum threads or padded articles. ' . $e_site . ' organizes practical answers into readable guides with clear headings and verifiable references.</p>' )
                 . '<h2>Topics Covered on This Site</h2>' . $cat_bullets
                 . '<h2>Editorial Stewardship &amp; Reader Trust</h2>'
-                . '<p>Content on ' . $e_site . ' is overseen by <strong>' . $e_author . '</strong> (' . $e_role . '). Every guide is structured to answer the core question first, note practical caveats, and link back to primary sources wherever official rules or specs apply.</p>'
+                . '<p>Content on ' . $e_site . ' is overseen by <strong>' . $e_author . '</strong> (' . $e_role . '). Guides aim to answer the main question clearly, note practical limitations, and link to primary sources where official rules or specs apply.</p>'
                 . '<h2>Independence &amp; Corrections</h2>'
                 . '<p>' . $e_site . ' operates independently and is not endorsed by outside brands or institutions unless explicitly stated. Spot an outdated figure or broken reference? Write to us anytime at <a href="mailto:' . $e_mail . '">' . $e_mail . '</a>.</p>',
 
@@ -505,7 +518,8 @@ class UASK_Niche_Blueprints {
 
             1 => '<p><strong>Updated:</strong> ' . esc_html( $today ) . '</p>'
                 . '<p>' . $e_site . ', overseen by ' . $e_author . ' (' . $e_role . '), follows strict editorial principles to keep ' . $e_niche . ' guides dependable and easy to verify.</p>'
-                . '<h2>Accuracy &amp; Fact-Checking</h2><p>Every guide undergoes pre-publication checks for factual alignment, active links, and practical clarity. High-impact topics include explicit informational disclaimers so readers know when to consult official authorities or licensed professionals.</p>'
+                . '<h2>Accuracy &amp; Source Checks</h2><p>Guides aim to match linked primary documentation and practical clarity. High-impact topics include explicit informational disclaimers so readers know when to consult official authorities or licensed professionals.</p>'
+                . $trust_blocks['editorial_extra']
                 . '<h2>Originality Standard</h2><p>We do not republish scraped material or unverified syndications. Content is researched, structured, and reviewed before going live on ' . $e_domain . '.</p>'
                 . '<h2>Feedback &amp; Corrections</h2><p>If something looks unclear or out of date, contact <a href="mailto:' . $e_mail . '">' . $e_mail . '</a> with the article URL and details.</p>',
 
@@ -524,7 +538,7 @@ class UASK_Niche_Blueprints {
             . $loc_line_contact
             . '<strong>Managed by:</strong> ' . $e_author . ' (' . $e_role . ')</p>'
             . '<h2>Send Us a Message</h2>'
-            . '<p>Use the form below and include the relevant page link if you are reporting a correction or technical issue. We typically review messages within 1 to 3 business days.</p>'
+            . '<p>Use the form below and include the relevant page link if you are reporting a correction or technical issue.' . $reply_line . '</p>'
             . $contact_form_block;
 
         $privacy_html = '<p><strong>Effective Date:</strong> ' . esc_html( $today ) . '</p>'
@@ -548,7 +562,8 @@ class UASK_Niche_Blueprints {
             . '<h2>8. Children\'s Information</h2>'
             . '<p>' . $e_site . ' is designed for general informational reading and does not knowingly collect personal data from children under the age requiring parental consent. Contact us immediately if you believe a child submitted personal details so we can remove them.</p>'
             . '<h2>9. External Links &amp; Policy Updates</h2>'
-            . '<p>Our articles link to external reference sites whose privacy practices we do not control. We may revise this Privacy Policy when website services or regulations change, updating the effective date above.</p>';
+            . '<p>Our articles link to external reference sites whose privacy practices we do not control. We may revise this Privacy Policy when website services or regulations change, updating the effective date above.</p>'
+            . $trust_blocks['privacy_extra'];
 
         $terms_html = '<p><strong>Effective Date:</strong> ' . esc_html( $today ) . '</p>'
             . '<p>By accessing or using <strong>' . $e_site . '</strong> (<a href="' . $e_home . '">' . $e_domain . '</a>), you agree to these Terms and Conditions. If you disagree with any part, please discontinue use of the site.</p>'
@@ -583,6 +598,7 @@ class UASK_Niche_Blueprints {
             . '<p>The information published on <strong>' . $e_site . '</strong> (<a href="' . $e_home . '">' . $e_domain . '</a>) is provided in good faith for general informational and educational purposes regarding ' . $e_angle . '.</p>'
             . '<h2>Niche &amp; Subject-Matter Notice</h2>'
             . '<p>' . esc_html( $cfg['disclaimer'] ) . '</p>'
+            . $trust_blocks['disclaimer_extra']
             . '<h2>External Links Disclaimer</h2>'
             . '<p>Articles may reference third-party resources for convenience or verification. We do not control the availability, accuracy, or privacy policies of external domains.</p>'
             . '<h2>Advertising &amp; Affiliate Disclosure</h2>'
@@ -650,7 +666,8 @@ class UASK_Niche_Blueprints {
                 $sub_angle,
                 $aud_bio
             ),
-            'categories'   => $catalog,
+            'categories'         => $catalog,
+            'trust_review_items' => $trust_missing,
             'pages'        => array(
                 'about-us' => array(
                     'title'   => 'About Us',
@@ -662,7 +679,7 @@ class UASK_Niche_Blueprints {
                 ),
                 'editorial-policy' => array(
                     'title'   => 'Editorial Policy',
-                    'content' => $editorial_variants[ $variant ],
+                    'content' => $editorial_variants[ $variant ] . ( 1 !== $variant ? $trust_blocks['editorial_extra'] : '' ),
                 ),
                 'privacy-policy' => array(
                     'title'   => 'Privacy Policy',

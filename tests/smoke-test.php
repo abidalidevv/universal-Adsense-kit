@@ -5,7 +5,7 @@
 
 $root = dirname( __DIR__ );
 define( 'ABSPATH', $root . '/' );
-define( 'UASK_VERSION', '2.5.0' );
+define( 'UASK_VERSION', '2.6.0' );
 define( 'UASK_PATH', $root . '/src/plugin/universal-adsense-kit/' );
 define( 'UASK_URL', 'https://example.test/wp-content/plugins/universal-adsense-kit/' );
 define( 'OBJECT', 'OBJECT' );
@@ -728,12 +728,12 @@ $cln_src  = file_get_contents( $root . '/src/plugin/universal-adsense-kit/includ
 assert( false !== strpos( $dh_src, 'uask_deep_health_action' ) && false !== strpos( $dh_src, 'uask_bg_deepscan_tick' ) && false !== strpos( $dh_src, 'uask-deep-health' ) && false !== strpos( $cln_src, "'includes/class-deep-health.php'" ), 'DeepScan Health module or Stage 2 cleanup path missing' );
 assert( false !== strpos( $acss_src, '.uask-aw-page' ) && false !== strpos( $acss_src, '.uask-scan-page' ) && false !== strpos( $acss_src, '.uask-seo-page' ) && false !== strpos( $acss_src, '.uask-api-settings-page' ) && false !== strpos( $acss_src, '.uask-audit-tools-card' ) && false !== strpos( $acss_src, '.uask-cleanup-card' ) && false !== strpos( $acss_src, '.uask-health-page' ), 'Scoped CSS fixes for Article Writer, Scanner, API Settings, SEO, Audit/Cleanup cards, or DeepScan Health missing' );
 assert( false !== strpos( file_get_contents( $root . '/documentation.html' ), 'data:image/png;base64,' ) && false !== strpos( file_get_contents( $root . '/dist/SETUP-GUIDE-ROMAN-URDU.html' ), 'data:image/png;base64,' ), 'Documentation screenshots missing' );
-assert( false === strpos( $main_php_src, "strpos( \$uask_req_uri, 'wp-admin' )" ) && false !== strpos( $main_php_src, 'https://abidalidev.com' ) && false !== strpos( $main_php_src, 'https://github.com/abidalidevv/universal-Adsense-kit' ) && false !== strpos( $main_php_src, "define( 'UASK_VERSION', '2.5.0' )" ), 'Frontend wp-admin false-trigger fix or v2.5.0 abidalidev.com/GitHub metadata missing' );
+assert( false === strpos( $main_php_src, "strpos( \$uask_req_uri, 'wp-admin' )" ) && false !== strpos( $main_php_src, 'https://abidalidev.com' ) && false !== strpos( $main_php_src, 'https://github.com/abidalidevv/universal-Adsense-kit' ) && false !== strpos( $main_php_src, "define( 'UASK_VERSION', '2.6.0' )" ), 'Frontend wp-admin false-trigger fix or v2.6.0 abidalidev.com/GitHub metadata missing' );
 assert( false !== strpos( $cln_src, 'uask_bg_deepscan_tick' ) && false !== strpos( $cln_src, 'uask_404_log' ) && false !== strpos( $cln_src, 'uask_api_settings' ), 'Stage 2/3 orphan cron or option cleanup missing' );
 assert( false !== strpos( $seo_src, 'uask_clear_404_log' ) && false !== strpos( $seo_src, 'uask_404_wlock' ) && false !== strpos( $seo_src, 'phpmyadmin' ) && false !== strpos( $seo_src, 'small logos/screenshots skipped' ) && false !== strpos( $seo_src, '$orig_sz <= 102400' ), '404 clear/throttle, scanner probe filter, or small-image WebP skip missing' );
 assert( false !== strpos( $wiz_src, 'LiteSpeed Host Detected' ) && false !== strpos( $audit_src, "\$depth_ok ? 'pass' : 'advisory'" ), 'LiteSpeed auto-detect default or 15-article ADVISORY check missing' );
 assert( false !== strpos( $main_php_src, 'function get_parent_menu_slug()' ) && false !== strpos( $aw_src, 'get_parent_menu_slug' ) && false !== strpos( $scan_php, 'get_parent_menu_slug' ) && false !== strpos( $set_php, 'get_parent_menu_slug' ) && false !== strpos( $cops_src, 'get_parent_menu_slug' ) && false !== strpos( $dh_src, 'get_parent_menu_slug' ), 'Dynamic Stage 1 submenu slug helper missing across admin modules' );
-assert( false !== strpos( $seo_src, 'function settings_page_url(' ) && false !== strpos( $dh_src, 'UASK_Audit_Evidence::advance' ) && false !== strpos( file_get_contents( $root . '/src/theme/advantage-press/functions.php' ), "define( 'AP_THEME_VERSION', '2.5.0' )" ), 'Stage 3 settings_page_url(), DeepScan cached parity, or AP_THEME_VERSION 2.5.0 missing' );
+assert( false !== strpos( $seo_src, 'function settings_page_url(' ) && false !== strpos( $dh_src, 'UASK_Audit_Evidence::advance' ) && false !== strpos( file_get_contents( $root . '/src/theme/advantage-press/functions.php' ), "define( 'AP_THEME_VERSION', '2.6.0' )" ), 'Stage 3 settings_page_url(), DeepScan cached parity, or AP_THEME_VERSION 2.6.0 missing' );
 
 $long_html = '';
 for ( $h = 1; $h <= 100; $h++ ) {
@@ -957,3 +957,46 @@ $GLOBALS['p4_store_options'] = false;
 unset( $GLOBALS['ml_options']['uask_editorial_profile'], $GLOBALS['ml_options']['uask_topic_plan'] );
 assert( false !== strpos( file_get_contents( UASK_PATH . 'includes/class-cleanup.php' ), "'uask_editorial_profile'" ) && false !== strpos( file_get_contents( UASK_PATH . 'includes/class-cleanup.php' ), "'uask_topic_plan'" ) );
 echo "PASS P4 Site Profile v1, private/public split, concurrency, locks, fingerprint, cross-domain guard, 47 specializations, DE/UR/Custom 30-42 topic plans & cleanup manifests\n";
+
+/* Phase 5 Truthful Trust Pages, owner-fact questionnaire & disclosure drift. */
+require_once UASK_PATH . 'includes/class-trust-pages.php';
+$GLOBALS['p4_store_options'] = true;
+$blank_tf = UASK_Trust_Pages::defaults();
+$miss_fin = UASK_Trust_Pages::missing_items( $blank_tf, 'finance' );
+assert( count( $miss_fin ) >= 5 );
+$off_plain = UASK_Niche_Blueprints::build_offline_pages( array(
+    'language' => 'en', 'niche' => 'gardening', 'site_name' => 'Balcony Lab', 'domain' => 'balconylab.test',
+    'email' => 'hello@balconylab.test', 'copy_variant' => 1, 'trust_facts' => $blank_tf,
+) );
+assert( false === stripos( $off_plain['pages']['contact-us']['content'], '1 to 3 business days' ) );
+assert( false === stripos( $off_plain['pages']['editorial-policy']['content'], 'Every guide undergoes pre-publication' ) );
+assert( false !== stripos( $off_plain['pages']['disclaimer']['content'], 'Growing Conditions' ) );
+assert( false === stripos( $off_plain['pages']['editorial-policy']['content'], 'AI-Assisted Drafting' ) );
+assert( false === stripos( $off_plain['pages']['privacy-policy']['content'], 'Tag Management' ) );
+assert( ! empty( $off_plain['trust_review_items'] ) );
+
+$confirmed_tf = UASK_Trust_Pages::save_facts( array(
+    'who_writes' => 'editorial-team', 'mission' => 'Honest balcony guides.', 'has_analytics' => 1,
+    'has_gtm' => 1, 'has_affiliate' => 1, 'uses_ai' => 1, 'data_retention' => '90 days', 'reply_window' => 'within 5 days',
+    'source_process' => 'Primary extension sheets.', 'corrections_process' => 'Update dated article.',
+) );
+assert( ! is_wp_error( $confirmed_tf ) && empty( UASK_Trust_Pages::missing_items( $confirmed_tf, 'gardening' ) ) );
+$off_full = UASK_Niche_Blueprints::build_offline_pages( array(
+    'language' => 'en', 'niche' => 'food', 'site_name' => 'Kitchen Lab', 'domain' => 'kitchenlab.test',
+    'email' => 'hi@kitchenlab.test', 'copy_variant' => 0, 'trust_facts' => $confirmed_tf,
+) );
+assert( false !== stripos( $off_full['pages']['contact-us']['content'], 'within 5 days' ) );
+assert( false !== stripos( $off_full['pages']['disclaimer']['content'], 'Recipe Scope' ) && false !== stripos( $off_full['pages']['disclaimer']['content'], 'Affiliate' ) );
+assert( false !== stripos( $off_full['pages']['privacy-policy']['content'], '90 days' ) && false !== stripos( $off_full['pages']['privacy-policy']['content'], 'Tag Management' ) );
+assert( false !== stripos( $off_full['pages']['editorial-policy']['content'], 'AI-Assisted Drafting' ) );
+assert( false === UASK_Trust_Pages::drift_status()['stale'] );
+$GLOBALS['uask_test_seo'] = array( 'ga4_measurement_id' => 'G-TEST1234' );
+assert( true === UASK_Trust_Pages::drift_status()['stale'] );
+unset( $GLOBALS['uask_test_seo'] );
+$chk_bad = UASK_Trust_Pages::check_copy( '<p>Visit https://wrongsite.test and example.com. We reply in 1-3 business days.</p>', 'Balcony Lab', 'balconylab.test', 'hello@balconylab.test' );
+assert( count( $chk_bad ) >= 4 );
+assert( in_array( 'includes/class-trust-pages.php', UASK_Cleanup::stage2_paths(), true ) && ! in_array( 'includes/class-trust-pages.php', UASK_Cleanup::stage1_paths(), true ) );
+assert( false === strpos( $mu_generated, 'class-trust-pages.php' ) && false !== strpos( file_get_contents( UASK_PATH . 'includes/class-cleanup.php' ), "'uask_trust_facts'" ) );
+$GLOBALS['p4_store_options'] = false;
+unset( $GLOBALS['ml_options']['uask_trust_facts'], $GLOBALS['ml_options']['uask_trust_disclosure_sig'] );
+echo "PASS P5 truthful trust pages, zero fake reply/testing claims, conditional disclosures, drift check, copy audit & cleanup manifest\n";

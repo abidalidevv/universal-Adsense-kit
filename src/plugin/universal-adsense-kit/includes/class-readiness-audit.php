@@ -356,6 +356,31 @@ class UASK_Readiness_Audit {
             );
         }
 
+        if ( class_exists( 'UASK_Trust_Pages' ) ) {
+            $drift         = UASK_Trust_Pages::drift_status();
+            $site_prof_opt = (array) get_option( 'uask_site_profile', array() );
+            $missing       = UASK_Trust_Pages::missing_items( null, (string) ( $site_prof_opt['niche'] ?? '' ) );
+            if ( ! empty( $drift['stale'] ) ) {
+                $checks[] = self::item(
+                    'Trust & Legal Disclosures',
+                    'Disclosure Drift vs Active Services',
+                    false,
+                    implode( ' ', $drift['reasons'] ),
+                    admin_url( 'admin.php?page=uask-settings' ),
+                    'advisory'
+                );
+            } else {
+                $checks[] = self::item(
+                    'Trust & Legal Disclosures',
+                    'Trust Facts & Disclosure Review',
+                    empty( $missing ),
+                    empty( $missing ) ? 'No disclosure drift detected against configured analytics/ads/contact flags.' : 'Review items pending: ' . implode( ' · ', array_slice( $missing, 0, 3 ) ),
+                    '',
+                    empty( $missing ) ? 'pass' : 'advisory'
+                );
+            }
+        }
+
         $incomplete = $coverage['processed'] !== $coverage['total'] || ! $coverage['processed'];
         foreach ( $checks as &$chk ) {
             $chk['status'] = $chk['status'] ?? ( $chk['passed'] ? 'pass' : 'fix' );
