@@ -3,7 +3,7 @@
  * Plugin Name: Universal AdSense & Site Setup Kit
  * Plugin URI: https://github.com/abidalidevv/universal-Adsense-kit
  * Description: All-in-one WordPress setup kit for niche content & AdSense-ready sites. Includes staged post-setup cleanup so setup blueprints and bundled archives can be removed once configuration is finished.
- * Version: 3.2.5
+ * Version: 3.2.6
  * Author: Abid Ali
  * Author URI: https://abidalidev.com
  * Requires at least: 6.0
@@ -18,7 +18,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 }
 
 if ( ! defined( 'UASK_VERSION' ) ) {
-    define( 'UASK_VERSION', '3.2.5' );
+    define( 'UASK_VERSION', '3.2.6' );
 }
 define( 'UASK_FILE', __FILE__ );
 define( 'UASK_PATH', plugin_dir_path( __FILE__ ) );
@@ -39,14 +39,15 @@ require_once UASK_PATH . 'includes/class-cleanup.php';
 
 // Runtime context check: skip heavy admin/setup/AI modules on public frontend visitor hits.
 $uask_req_uri      = (string) ( $_SERVER['REQUEST_URI'] ?? '' );
+$uask_req_path     = (string) ( parse_url( $uask_req_uri, PHP_URL_PATH ) ?: '' );
 $uask_load_admin   = ( 'cli' === PHP_SAPI )
     || ( function_exists( 'is_admin' ) && is_admin() )
     || ( defined( 'DOING_CRON' ) && DOING_CRON )
     || ( function_exists( 'wp_doing_cron' ) && wp_doing_cron() )
     || ( defined( 'REST_REQUEST' ) && REST_REQUEST )
     || ( defined( 'WP_CLI' ) && WP_CLI )
-    || ( false !== strpos( $uask_req_uri, '/wp-json/' ) )
-    || ( false !== strpos( $uask_req_uri, 'rest_route=' ) );
+    || ( 0 === strpos( $uask_req_path, '/wp-json/' ) )
+    || isset( $_GET['rest_route'] ); // phpcs:ignore WordPress.Security.NonceVerification.Recommended
 
 // Frontend submission plugins can save posts outside admin and REST. Load only on a reviewed write.
 if ( ! $uask_load_admin && file_exists( UASK_PATH . 'includes/class-contribution.php' ) ) {
@@ -66,7 +67,7 @@ if ( ! $uask_load_admin && file_exists( UASK_PATH . 'includes/class-contribution
     unset( $uask_recheck, $uask_hook );
 }
 
-// Lightweight invalidation on public, REST and admin writes. The heavy checks stay admin/cron-only.
+// Lightweight invalidation on public, REST and admin writes. Synchronous so same-request scan signatures stay exact.
 if ( file_exists( UASK_PATH . 'includes/class-audit-evidence.php' ) ) {
     $uask_dirty = static function () {
         update_option( 'uask_audit_revision', wp_generate_uuid4(), false );
@@ -76,7 +77,7 @@ if ( file_exists( UASK_PATH . 'includes/class-audit-evidence.php' ) ) {
         'litespeed_purged_all', 'after_rocket_clean_domain', 'wp_cache_cleared', 'w3tc_flush_all' ) as $event ) {
         add_action( $event, $uask_dirty, 99, 0 );
     }
-    unset( $uask_dirty );
+    unset( $uask_dirty, $event );
 }
 
 // The 2.2.0 MU file declares its reduced classes before normal plugins load.

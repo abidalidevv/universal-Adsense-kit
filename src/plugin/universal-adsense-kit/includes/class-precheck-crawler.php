@@ -380,7 +380,7 @@ class UASK_Precheck_Crawler {
         $rows[] = UASK_Audit_Evidence::result( 'PHP uploads and ZIP support', $ok ? 'pass' : 'advisory',
             'Upload limit ' . size_format( $max ) . '. Upload directory ' . ( $writable ? 'writable' : 'unverified' ) .
             '. Check file_uploads, post_max_size, upload_max_filesize and ZIP support in the hosting panel.', 'review', '', 'Public site evidence', 'tech_uploads_zip', 'technical_coverage' );
-        $email = get_option( 'ap_public_contact_email', '' ) ?: ( UASK_AdSense_SEO::get_settings()['public_contact_email'] ?? '' );
+        $email = get_option( 'ap_public_contact_email', '' ) ?: ( class_exists( 'UASK_AdSense_SEO' ) ? ( UASK_AdSense_SEO::get_settings()['public_contact_email'] ?? '' ) : '' );
         $rows[] = UASK_Audit_Evidence::result( 'Public contact address', is_email( $email ) ? 'pass' : 'advisory',
             is_email( $email ) ? 'Address format valid. Check mailbox routing and receipt separately.' : 'Verify your preferred contact route. No admin address is assumed.', 'review', '', 'Public site evidence', 'policy_contact_email', 'policy_access' );
         $rows[] = UASK_Audit_Evidence::result( 'RSS preference', get_option( 'rss_use_excerpt' ) ? 'advisory' : 'pass',

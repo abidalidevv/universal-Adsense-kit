@@ -4,7 +4,7 @@ Theme URI: https://github.com/abidalidevv/universal-Adsense-kit
 Author: Abid Ali
 Author URI: https://abidalidev.com
 Description: Ultra-lightweight, Core Web Vitals optimized editorial WordPress theme inspired by clean typography-first publishing themes. Features 200+ layout, header, palette, and font combinations, zero jQuery, smart category navigation, breadcrumbs, table of contents, author E-E-A-T bio cards, and related posts.
-Version: 3.2.5
+Version: 3.2.6
 Requires at least: 6.0
 Tested up to: 6.7
 Requires PHP: 7.4
@@ -2684,8 +2684,8 @@ body.ap-rel-st-compact .ap-related .ap-card {
   .ap-article-shell--sidebar-left .ap-sidebar {
     order: 0;
   }
-  body.ap-rel-st-grid-2 .ap-related-grid,
-  body.ap-rel-st-grid-2 .ap-grid-3 {
+  body.ap-rel-st-grid-2 .ap-related .ap-related-grid,
+  body.ap-rel-st-grid-2 .ap-related .ap-grid-3 {
     grid-template-columns: 1fr;
   }
 }

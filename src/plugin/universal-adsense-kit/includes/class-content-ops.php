@@ -373,6 +373,10 @@ class UASK_Content_Ops {
                 throw new RuntimeException();
             }
             $snapshot['id'] = $id;
+            $phase = 'record recovery snapshot';
+            if ( ! add_option( 'uask_merge_recovery', $snapshot, '', false ) || get_option( 'uask_merge_recovery' ) !== $snapshot ) {
+                throw new RuntimeException();
+            }
             $phase = 'publish replacement';
             $saved = wp_update_post( array( 'ID' => $id, 'post_status' => 'publish' ), true );
             $snapshot['url'] = get_permalink( $id );
@@ -380,10 +384,7 @@ class UASK_Content_Ops {
             if ( is_wp_error( $saved ) || ! $saved || 'publish' !== get_post_status( $id ) || ! $target || isset( $taken[ $target ] ) ) {
                 throw new RuntimeException();
             }
-            $phase = 'record recovery snapshot';
-            if ( ! add_option( 'uask_merge_recovery', $snapshot, '', false ) || get_option( 'uask_merge_recovery' ) !== $snapshot ) {
-                throw new RuntimeException();
-            }
+            update_option( 'uask_merge_recovery', $snapshot, false );
             $phase = 'save redirect map';
             $next = (array) $map;
             foreach ( $snapshot['posts'] as $row ) {
@@ -926,17 +927,19 @@ class UASK_Content_Ops {
                 $lines[] = "## {$bname} ({$binfo['failed']} failed / {$binfo['total']} total)";
                 foreach ( $binfo['items'] as $it ) {
                     $flag = strtoupper( $it['status'] ?? 'unknown' );
-                    $lines[] = "- **[{$flag} · {$it['severity']}] {$it['title']}** " . self::md( $it['detail'] ) . ' ' . $it['reference'];
+                    $lines[] = "- **[{$flag} · {$it['severity']}] " . self::md( $it['title'] ) . '** ' . self::md( $it['detail'] ) . ' ' . self::md( (string) $it['reference'] );
                 }
                 $lines[] = '';
             }
             $lines = array_merge( $lines, self::evidence_lines( $audit ) );
+            nocache_headers();
             header( 'Content-Type: text/markdown; charset=utf-8' );
             header( 'Content-Disposition: attachment; filename="adsense-audit-' . $host . '.md"' );
             echo implode( "\n", $lines ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
             exit;
         }
 
+        nocache_headers();
         header( 'Content-Type: application/json; charset=utf-8' );
         header( 'Content-Disposition: attachment; filename="adsense-audit-' . $host . '.json"' );
         echo wp_json_encode(

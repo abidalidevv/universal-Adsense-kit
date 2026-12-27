@@ -453,7 +453,8 @@ class UASK_Deep_Health {
                   var th = '<table class="widefat striped"><thead><tr><th style="width:96px;">Severity</th><th style="width:170px;">Category</th><th>Issue &amp; Recommended Action</th></tr></thead><tbody>';
                   list.forEach(function(it){
                     var cls = it.severity === 'CRITICAL' ? 'uask-pill-bad' : 'uask-pill-warn';
-                    th += '<tr><td><span class="uask-pill ' + cls + '">' + esc(it.severity) + '</span></td><td><strong>' + esc(it.area) + '</strong></td><td><strong>' + esc(it.title) + '</strong> &mdash; ' + esc(it.detail) + (it.fix_url ? ' <a href="' + esc(it.fix_url) + '" style="margin-left:8px;">Fix &rarr;</a>' : '') + '</td></tr>';
+                    var fixOk = it.fix_url && /^https?:\/\//i.test(String(it.fix_url));
+                    th += '<tr><td><span class="uask-pill ' + cls + '">' + esc(it.severity) + '</span></td><td><strong>' + esc(it.area) + '</strong></td><td><strong>' + esc(it.title) + '</strong> &mdash; ' + esc(it.detail) + (fixOk ? ' <a href="' + esc(it.fix_url) + '" style="margin-left:8px;">Fix &rarr;</a>' : '') + '</td></tr>';
                   });
                   th += '</tbody></table>';
                   issEl.innerHTML = th;

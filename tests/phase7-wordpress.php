@@ -18,7 +18,7 @@ if ( ! defined( 'DB_NAME' ) || 'uaskp7' !== DB_NAME || 'lab_' !== $table_prefix 
     exit( 2 );
 }
 wp_set_current_user( 1 );
-assert( '3.2.5' === UASK_VERSION && array() === array_filter( UASK_AI_Writer::default_api_keys() ) );
+assert( '3.2.6' === UASK_VERSION && array() === array_filter( UASK_AI_Writer::default_api_keys() ) );
 
 // 1. Semantic/polarity/negation/unit/link guards inside real WP runtime.
 assert( is_wp_error( UASK_AI_Writer::guard_rewrite( '<p>Cost 25 <a href="https://example.test/">Source</a></p>', '<p>Cost 75</p>' ) ) );
@@ -49,8 +49,8 @@ assert( false === strpos( $set_html, '1M tokens/day' ) && false === strpos( $set
 assert( false !== strpos( $set_html, 'never written to browser storage' ) );
 assert( '6c07ca1298090f95fa546cb03cfc41bf39f026da536491d8effa97cce21c56d2' === hash_file( 'sha256', UASK_PATH . 'assets/admin.css' ) );
 $mu = UASK_Cleanup::build_mu_runtime_code();
-assert( is_string( $mu ) && 84245 === strlen( $mu ) && strlen( $mu ) < 90000 );
-echo "PASS P7-03 neutral AI settings screen, MU_RUNTIME_BYTES=84245 & locked admin.css\n";
+assert( is_string( $mu ) && 85380 === strlen( $mu ) && strlen( $mu ) < 90000 );
+echo "PASS P7-03 neutral AI settings screen, MU_RUNTIME_BYTES=85380 & locked admin.css\n";
 
 // 4. Writer & Scanner screens render cleanly with empty default keys.
 ob_start(); UASK_Article_Writer::render_page(); $aw_html = ob_get_clean();

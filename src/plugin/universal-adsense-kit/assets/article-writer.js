@@ -698,11 +698,11 @@
 
     if (copyBtn) {
       copyBtn.addEventListener('click', function () {
-        if (!outEl.value.trim()) return;
+        if (!outEl.value.trim() || !navigator.clipboard || !navigator.clipboard.writeText) return;
         navigator.clipboard.writeText(outEl.value).then(function () {
           copyBtn.textContent = 'Copied ✓';
           setTimeout(function () { copyBtn.textContent = '📋 Copy HTML'; }, 1500);
-        });
+        }).catch(function () {});
       });
     }
 

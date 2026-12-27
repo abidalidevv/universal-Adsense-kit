@@ -18,7 +18,7 @@ if ( ! defined( 'DB_NAME' ) || 'uaskp4' !== DB_NAME || 'lab_' !== $table_prefix 
     exit( 2 );
 }
 wp_set_current_user( 1 );
-assert( '3.2.5' === UASK_VERSION );
+assert( '3.2.6' === UASK_VERSION );
 assert( class_exists( 'UASK_Site_Profile' ) && class_exists( 'UASK_Topic_Planner' ) );
 
 // P4-01: Upgrade from legacy v2.4.0 flat uask_site_profile without data loss.
@@ -109,7 +109,7 @@ foreach ( array( 'includes/data-niche-profiles.php', 'includes/class-site-profil
     assert( in_array( $rel, $s2, true ) && ! in_array( $rel, $s1, true ) );
 }
 $mu = UASK_Cleanup::build_mu_runtime_code();
-assert( is_string( $mu ) && strlen( $mu ) < 90000 && strlen( $mu ) === 84245 );
+assert( is_string( $mu ) && strlen( $mu ) < 90000 && strlen( $mu ) === 85380 );
 $tmp = tempnam( sys_get_temp_dir(), 'uask_p4_mu_' );
 file_put_contents( $tmp, $mu );
 exec( escapeshellarg( PHP_BINARY ) . ' -l ' . escapeshellarg( $tmp ) . ' 2>&1', $lo, $lrc );

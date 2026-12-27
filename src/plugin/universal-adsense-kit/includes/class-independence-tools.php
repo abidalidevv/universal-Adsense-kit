@@ -91,7 +91,16 @@ class UASK_Independence_Tools {
                     }
                     $f = get_attached_file( (int) $aid );
                     if ( $f && is_file( $f ) && (int) @filesize( $f ) <= 8 * 1024 * 1024 ) {
-                        $h = @hash_file( 'sha256', $f );
+                        $sig_key = (int) @filesize( $f ) . ':' . (int) @filemtime( $f );
+                        $cached  = get_post_meta( (int) $aid, '_uask_file_sha256', true );
+                        if ( is_string( $cached ) && 0 === strpos( $cached, $sig_key . '|' ) ) {
+                            $h = substr( $cached, strlen( $sig_key ) + 1 );
+                        } else {
+                            $h = (string) @hash_file( 'sha256', $f );
+                            if ( '' !== $h ) {
+                                update_post_meta( (int) $aid, '_uask_file_sha256', $sig_key . '|' . substr( $h, 0, 24 ) );
+                            }
+                        }
                         if ( is_string( $h ) && '' !== $h ) {
                             $media_hashes[] = substr( $h, 0, 24 );
                         }
@@ -151,6 +160,9 @@ class UASK_Independence_Tools {
         $tokens = array();
         $raw_tokens = (array) ( $raw['topic_tokens'] ?? array() );
         foreach ( array_slice( $raw_tokens, 0, 500 ) as $tok ) {
+            if ( ! is_scalar( $tok ) ) {
+                continue;
+            }
             $t = strtolower( trim( sanitize_text_field( (string) $tok ) ) );
             if ( '' !== $t && false === strpos( $t, '@' ) ) {
                 $tokens[] = substr( $t, 0, 48 );

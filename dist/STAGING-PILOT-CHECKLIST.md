@@ -1,6 +1,6 @@
-# Universal AdSense Kit `v3.2.5` — 5–10 Staging Websites Pilot Checklist
+# Universal AdSense Kit `v3.2.6` — 5–10 Staging Websites Pilot Checklist
 
-**Goal:** Validate `dist/universal-adsense-kit-v2.zip` (`SHA-256: 6b88641c70311d297af7adcc5e60b19f3edc5f771de68fad2f1ff75ef13f39ec`) on real **Hostinger / shared hosting** across 5–10 staging websites before rolling out to 100+ sites / 6 team PCs.
+**Goal:** Validate `dist/universal-adsense-kit-v2.zip` (`SHA-256: 7a813abe472d10f0fcad6490cd8228c2aa6a79b2d7a29dcb3128ff386df52e4b`) on real **Hostinger / shared hosting** across 5–10 staging websites before rolling out to 100+ sites / 6 team PCs.
 
 > **Safety Rule:** Always take a full hosting backup (files + database) before running Stage 1/2/3 cleanup on any site. Never run AdSense review traffic tricks or fake clicks.
 
@@ -8,9 +8,9 @@
 
 ## 1. Pre-Pilot Setup (Per Staging Site)
 - [ ] Verify PHP version (`7.4` or `8.x`), WordPress version (`6.0`+), `GD` or `Imagick` enabled, `mbstring` & `zlib` status noted.
-- [ ] Upload & activate `dist/universal-adsense-kit-v2.zip` (confirm version `3.2.5` in Plugins list).
+- [ ] Upload & activate `dist/universal-adsense-kit-v2.zip` (confirm version `3.2.6` in Plugins list).
 - [ ] Complete **all 6 Setup Wizard steps** with genuine domain, niche, language, author/editor name, and email.
-- [ ] Confirm **AdVantage Press** theme (`3.2.5`) installed & active, and `.ap-hero` stays OFF unless intentionally enabled.
+- [ ] Confirm **AdVantage Press** theme (`3.2.6`) installed & active, and `.ap-hero` stays OFF unless intentionally enabled.
 - [ ] If on LiteSpeed host, verify LiteSpeed Cache excludes `/ads.txt`, `/robots.txt`, `/sitemap_index.xml`, and `/llms.txt`.
 - [ ] Configure **FluentSMTP** (or host SMTP) and send 1 real test email via the Contact Form — verify inbox delivery + spam score + Contact Inbox entry.
 

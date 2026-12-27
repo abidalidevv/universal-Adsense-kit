@@ -1,8 +1,8 @@
-# Universal AdSense Kit v3.2.5
+# Universal AdSense Kit v3.2.6
 
-Production-hardened WordPress plugin & bundled **AdVantage Press** theme (`v3.2.5`) for editorial sites, technical SEO, multilingual publishing (10 languages + RTL), privacy-first Google AdSense readiness audits, safe 3-stage cleanup, and independent 6-operator workflows.
+Production-hardened WordPress plugin & bundled **AdVantage Press** theme (`v3.2.6`) for editorial sites, technical SEO, multilingual publishing (10 languages + RTL), privacy-first Google AdSense readiness audits, safe 3-stage cleanup, and independent 6-operator workflows.
 
-- **Plugin & Theme Version:** `3.2.5` (`UASK_VERSION = '3.2.5'`, `AP_THEME_VERSION = '3.2.5'`)
+- **Plugin & Theme Version:** `3.2.6` (`UASK_VERSION = '3.2.6'`, `AP_THEME_VERSION = '3.2.6'`)
 - **Minimum Declared Requirements:** WordPress `6.0+`, PHP `7.4+` (tested locally on PHP `8.3.37` + WordPress `7.1.5` + MariaDB `10.4.32`)
 - **MU Runtime Size:** `84,245` bytes (under `90,000` strict threshold / `102,400` hard cap)
 - **Author:** Abid Ali ([abidalidev.com](https://abidalidev.com)) · [GitHub](https://github.com/abidalidevv/universal-Adsense-kit)
@@ -34,6 +34,6 @@ php -n -d zend.assertions=1 -d assert.exception=1 tests/ml-no-mbstring.php
 php -d zend.assertions=1 -d assert.exception=1 tests/smoke-test.php
 ```
 
-See [roadmap.md](roadmap.md) and [dist/UPDATE-REPORT-v3.2.5.md](dist/UPDATE-REPORT-v3.2.5.md) for the full requirement-by-requirement audit matrix, SHA-256 hashes, and remaining live-hosting test items.
+See [roadmap.md](roadmap.md) and [dist/UPDATE-REPORT-v3.2.6.md](dist/UPDATE-REPORT-v3.2.6.md) for the full requirement-by-requirement audit matrix, SHA-256 hashes, and remaining live-hosting test items.
 
 > **Important:** Local automated checks cannot predict Google AdSense approval decisions. Always run a real staging site test before deploying to live domains.

@@ -1475,6 +1475,14 @@
       fd.append('publisher_location', entLocVal);
       fd.append('entity_location', entLocVal);
       fd.append('affiliate_disclosure', (document.getElementById('uask_affiliate_disclosure') || {}).checked ? '1' : '');
+      var formEl = document.getElementById('uask-wizard-form') || document;
+      Array.prototype.forEach.call(formEl.querySelectorAll('[name^="trust_facts["]'), function (el) {
+        if (el.type === 'checkbox' || el.type === 'radio') {
+          if (el.checked) fd.append(el.name, el.value || '1');
+        } else {
+          fd.append(el.name, el.value || '');
+        }
+      });
       fd.append('research_method', (document.getElementById('uask_research_method') || document.getElementById('uask_ap_facts') || {}).value || '');
       fd.append('copy_variant', (document.getElementById('uask_copy_variant') || {}).value || '0');
       fd.append('categories_csv', selectedCats.join(','));

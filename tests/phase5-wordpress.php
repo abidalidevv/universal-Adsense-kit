@@ -18,7 +18,7 @@ if ( ! defined( 'DB_NAME' ) || 'uaskp5' !== DB_NAME || 'lab_' !== $table_prefix 
     exit( 2 );
 }
 wp_set_current_user( 1 );
-assert( '3.2.5' === UASK_VERSION );
+assert( '3.2.6' === UASK_VERSION );
 assert( class_exists( 'UASK_Trust_Pages' ) );
 
 // 1. Default blank facts yield NO fake 1-3 business day reply promises or unconfirmed fact-checking claims.
@@ -64,13 +64,13 @@ $issues = UASK_Trust_Pages::check_copy( '<p>Visit https://wrongdomain.test — 1
 assert( count( $issues ) >= 4 );
 echo "PASS P5-03 Privacy draft untouched & copy checker catches placeholders, reply promises, and foreign link\n";
 
-// 4. Wizard Step 5 renders P5 questionnaire & Cleanup manifest includes class-trust-pages.php cleanly + MU = 84245.
+// 4. Wizard Step 5 renders P5 questionnaire & Cleanup manifest includes class-trust-pages.php cleanly + MU = 85380.
 ob_start(); UASK_Setup_Wizard::render_page(); $wiz_html = ob_get_clean();
 assert( false !== strpos( $wiz_html, 'uask-trust-facts-box' ) && false !== strpos( $wiz_html, 'uask_tf_reply' ) );
 assert( in_array( 'includes/class-trust-pages.php', UASK_Cleanup::stage2_paths(), true ) && ! in_array( 'includes/class-trust-pages.php', UASK_Cleanup::stage1_paths(), true ) );
 $mu = UASK_Cleanup::build_mu_runtime_code();
-assert( is_string( $mu ) && 84245 === strlen( $mu ) && strlen( $mu ) < 90000 );
+assert( is_string( $mu ) && 85380 === strlen( $mu ) && strlen( $mu ) < 90000 );
 assert( '6c07ca1298090f95fa546cb03cfc41bf39f026da536491d8effa97cce21c56d2' === hash_file( 'sha256', UASK_PATH . 'assets/admin.css' ) );
-echo "PASS P5-04 Wizard questionnaire render, Stage 2 manifest, MU_RUNTIME_BYTES=84245 & locked admin.css\n";
+echo "PASS P5-04 Wizard questionnaire render, Stage 2 manifest, MU_RUNTIME_BYTES=85380 & locked admin.css\n";
 
 echo "ALL PHASE 5 WORDPRESS TESTS PASSED\n";

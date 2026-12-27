@@ -35,14 +35,15 @@
     if (!btn) return;
     var url = btn.getAttribute('data-url');
     if (url && navigator.clipboard && navigator.clipboard.writeText) {
-      navigator.clipboard.writeText(url);
-      var old = btn.textContent;
-      btn.textContent = 'Copied URL!';
-      setTimeout(function () { btn.textContent = old; }, 1200);
+      navigator.clipboard.writeText(url).then(function () {
+        var old = btn.textContent;
+        btn.textContent = 'Copied URL!';
+        setTimeout(function () { btn.textContent = old; }, 1200);
+      }).catch(function () {});
     }
   });
 
-  if (document.getElementById('uask-qm-words')) setInterval(updateMeter, 2500);
+  if (document.getElementById('uask-qm-words')) setInterval(function () { if (!document.hidden) updateMeter(); }, 2500);
 })();
 
 (function () {

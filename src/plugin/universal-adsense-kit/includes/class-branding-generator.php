@@ -119,7 +119,9 @@ class UASK_Branding_Generator {
         $esc_init = esc_html( $initials );
         $icons    = self::get_icons();
         $glyph    = $icons[ $icon_key ]['path'] ?? '';
-        $grad_id  = 'apg_' . substr( md5( $style . $accent . $ink ), 0, 6 );
+        static $gseq = 0;
+        ++$gseq;
+        $grad_id  = 'apg_' . substr( md5( $style . $accent . $ink ), 0, 6 ) . '_' . $gseq;
 
         $defs = '<defs><linearGradient id="' . esc_attr( $grad_id ) . '" x1="0%" y1="0%" x2="100%" y2="100%">'
             . '<stop offset="0%" stop-color="' . esc_attr( $accent ) . '"/>'
@@ -194,7 +196,11 @@ class UASK_Branding_Generator {
                 set_theme_mod( 'custom_logo', $logo_id );
             }
         } elseif ( ! $use_png_logo ) {
-            remove_theme_mod( 'custom_logo' );
+            $cur_logo = (int) get_theme_mod( 'custom_logo', 0 );
+            $gen_logo = (int) get_option( 'uask_brand_logo_id', 0 );
+            if ( $cur_logo > 0 && $gen_logo > 0 && $cur_logo === $gen_logo ) {
+                remove_theme_mod( 'custom_logo' );
+            }
         }
 
         if ( '' !== $favicon_b64 ) {

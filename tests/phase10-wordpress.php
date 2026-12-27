@@ -18,7 +18,7 @@ if ( ! defined( 'DB_NAME' ) || 'uaskp10' !== DB_NAME || 'lab_' !== $table_prefix
     exit( 2 );
 }
 wp_set_current_user( 1 );
-assert( '3.2.5' === UASK_VERSION && class_exists( 'UASK_Hybrid_Starters' ) && class_exists( 'UASK_Maintenance_Planner' ) );
+assert( '3.2.6' === UASK_VERSION && class_exists( 'UASK_Hybrid_Starters' ) && class_exists( 'UASK_Maintenance_Planner' ) );
 
 // 1. All 5 reader tools have explicit labels, aria-live, worked example & 180L garden bed.
 $tools = UASK_Hybrid_Starters::get_tool_templates();
@@ -48,12 +48,12 @@ assert( 'P1-now' === $cal['tasks'][0]['priority'] );
 assert( $before === get_post_field( 'post_content', $p1 ), 'Maintenance scanner must remain read-only!' );
 echo "PASS P10-02 read-only live DB maintenance scan & operator calendar verified\n";
 
-// 3. Stage 2 manifest = 26 (incl. P11 class-independence-tools.php), MU_RUNTIME_BYTES=84245, locked admin.css intact.
+// 3. Stage 2 manifest = 26 (incl. P11 class-independence-tools.php), MU_RUNTIME_BYTES=85380, locked admin.css intact.
 assert( in_array( 'includes/class-maintenance-planner.php', UASK_Cleanup::stage2_paths(), true ) );
 assert( 11 === count( UASK_Cleanup::stage1_paths() ) && 26 === count( UASK_Cleanup::stage2_paths() ) );
 assert( '6c07ca1298090f95fa546cb03cfc41bf39f026da536491d8effa97cce21c56d2' === hash_file( 'sha256', UASK_PATH . 'assets/admin.css' ) );
 $mu = UASK_Cleanup::build_mu_runtime_code();
-assert( is_string( $mu ) && 84245 === strlen( $mu ) && strlen( $mu ) < 90000 );
-echo "PASS P10-03 Stage 1=11, Stage 2=26, MU=84245 & locked admin.css\n";
+assert( is_string( $mu ) && 85380 === strlen( $mu ) && strlen( $mu ) < 90000 );
+echo "PASS P10-03 Stage 1=11, Stage 2=26, MU=85380 & locked admin.css\n";
 
 echo "ALL PHASE 10 WORDPRESS TESTS PASSED\n";

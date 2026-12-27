@@ -3,7 +3,7 @@ if ( ! defined( 'ABSPATH' ) ) {
     exit;
 }
 
-define( 'AP_THEME_VERSION', '3.2.5' );
+define( 'AP_THEME_VERSION', '3.2.6' );
 
 require_once get_template_directory() . '/inc/design-engine.php';
 require_once get_template_directory() . '/inc/performance.php';
@@ -68,9 +68,9 @@ add_action( 'widgets_init', 'ap_widgets_init' );
  * Enqueue single stylesheet and tiny deferred vanilla JS.
  */
 function ap_enqueue_assets() {
-    $css_ver = AP_THEME_VERSION . '.' . (int) @filemtime( get_stylesheet_directory() . '/style.css' );
+    $css_ver = AP_THEME_VERSION . '.' . (int) @filemtime( get_template_directory() . '/style.css' );
     $js_ver  = AP_THEME_VERSION . '.' . (int) @filemtime( get_template_directory() . '/assets/js/main.js' );
-    wp_enqueue_style( 'ap-style', get_stylesheet_uri(), array(), $css_ver );
+    wp_enqueue_style( 'ap-style', get_template_directory_uri() . '/style.css', array(), $css_ver );
     $inline_css = ap_build_dynamic_css();
     if ( '' !== $inline_css ) {
         wp_add_inline_style( 'ap-style', $inline_css );

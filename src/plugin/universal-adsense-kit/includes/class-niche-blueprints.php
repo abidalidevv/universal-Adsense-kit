@@ -671,7 +671,7 @@ class UASK_Niche_Blueprints {
             'pages'        => array(
                 'about-us' => array(
                     'title'   => 'About Us',
-                    'content' => $about_variants[ $variant ],
+                    'content' => $about_html,
                 ),
                 'contact-us' => array(
                     'title'   => 'Contact Us',

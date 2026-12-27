@@ -744,14 +744,18 @@ class UASK_Setup_Wizard {
         $uid = get_current_user_id();
         if ( $uid > 0 ) {
             if ( '' !== $req['author_name'] ) {
+                $name_parts   = preg_split( '/\s+/', trim( $req['author_name'] ), 2 );
                 $new_nicename = sanitize_title( $req['author_name'] );
                 $user_args    = array(
                     'ID'           => $uid,
                     'display_name' => $req['author_name'],
-                    'first_name'   => $req['author_name'],
                     'nickname'     => $req['author_name'],
                     'description'  => $req['author_bio'] ? $req['author_bio'] : $req['offline']['author_bio'],
                 );
+                if ( ! empty( $name_parts[0] ) && false === stripos( $req['author_name'], 'editorial team' ) ) {
+                    $user_args['first_name'] = $name_parts[0];
+                    $user_args['last_name']  = $name_parts[1] ?? '';
+                }
                 if ( '' !== $new_nicename && ! in_array( $new_nicename, array( 'admin', 'administrator', 'user', 'root' ), true ) ) {
                     $existing_slug_user         = get_user_by( 'slug', $new_nicename );
                     $user_args['user_nicename'] = ( ! $existing_slug_user || (int) $existing_slug_user->ID === (int) $uid )
@@ -783,6 +787,9 @@ class UASK_Setup_Wizard {
 
         $prev_design = get_option( 'uask_design_settings', array() );
         $prev_design = is_array( $prev_design ) ? $prev_design : array();
+        $site_prof   = (array) get_option( 'uask_site_profile', array() );
+        $prof_rev    = (int) ( $site_prof['profile_revision'] ?? 0 );
+        $locked_arr  = array_map( 'strval', (array) ( $site_prof['locked_fields'] ?? array() ) );
         $design = array(
             'design_skin'          => sanitize_key( wp_unslash( $_POST['design_skin'] ?? ( $imported['design']['design_skin'] ?? ( $prev_design['design_skin'] ?? 'clean-editorial' ) ) ) ),
             'home_layout'          => sanitize_key( wp_unslash( $_POST['home_layout'] ?? ( $imported['design']['home_layout'] ?? ( $prev_design['home_layout'] ?? 'magazine' ) ) ) ),
@@ -794,15 +801,15 @@ class UASK_Setup_Wizard {
             'author_box_style'     => sanitize_key( wp_unslash( $_POST['author_box_style'] ?? ( $imported['design']['author_box_style'] ?? ( $prev_design['author_box_style'] ?? 'card' ) ) ) ),
             'toc_style'            => sanitize_key( wp_unslash( $_POST['toc_style'] ?? ( $imported['design']['toc_style'] ?? ( $prev_design['toc_style'] ?? 'box' ) ) ) ),
             'related_style'        => sanitize_key( wp_unslash( $_POST['related_style'] ?? ( $imported['design']['related_style'] ?? ( $prev_design['related_style'] ?? 'grid-3' ) ) ) ),
-            'header_style'         => $hdr_legacy[ $raw_hdr ] ?? $raw_hdr,
+            'header_style'         => ( $prof_rev > 0 && in_array( 'header_style', $locked_arr, true ) && ! empty( $prev_design['header_style'] ) ) ? $prev_design['header_style'] : ( $hdr_legacy[ $raw_hdr ] ?? $raw_hdr ),
             'sticky_header'        => ! empty( $_POST['sticky_header'] ) ? 1 : 0,
             'show_header_tagline'  => ! empty( $_POST['show_header_tagline'] ) ? 1 : 0,
-            'palette'              => sanitize_key( wp_unslash( $_POST['palette'] ?? ( $imported['design']['palette'] ?? ( $prev_design['palette'] ?? 'ocean-editorial' ) ) ) ),
-            'custom_accent'        => $custom_accent,
+            'palette'              => ( $prof_rev > 0 && in_array( 'palette', $locked_arr, true ) && ! empty( $prev_design['palette'] ) ) ? $prev_design['palette'] : sanitize_key( wp_unslash( $_POST['palette'] ?? ( $imported['design']['palette'] ?? ( $prev_design['palette'] ?? 'ocean-editorial' ) ) ) ),
+            'custom_accent'        => ( $prof_rev > 0 && in_array( 'custom_accent', $locked_arr, true ) && isset( $prev_design['custom_accent'] ) ) ? (string) $prev_design['custom_accent'] : $custom_accent,
             'font_preset'          => sanitize_key( wp_unslash( $_POST['font_preset'] ?? ( $imported['design']['font_preset'] ?? ( $prev_design['font_preset'] ?? 'modern-sans' ) ) ) ),
             'card_style'           => sanitize_key( wp_unslash( $_POST['card_style'] ?? ( $imported['design']['card_style'] ?? ( $prev_design['card_style'] ?? 'elevated' ) ) ) ),
             'aspect_ratio'         => sanitize_text_field( wp_unslash( $_POST['aspect_ratio'] ?? ( $prev_design['aspect_ratio'] ?? '16 / 9' ) ) ),
-            'footer_style'         => $ftr_legacy[ $raw_ftr ] ?? $raw_ftr,
+            'footer_style'         => ( $prof_rev > 0 && in_array( 'footer_style', $locked_arr, true ) && ! empty( $prev_design['footer_style'] ) ) ? $prev_design['footer_style'] : ( $ftr_legacy[ $raw_ftr ] ?? $raw_ftr ),
             'show_hero'            => ! empty( $_POST['show_hero'] ) ? 1 : 0,
             'hero_eyebrow'         => $req['hero_eyebrow'],
             'hero_heading'         => $req['hero_heading'],

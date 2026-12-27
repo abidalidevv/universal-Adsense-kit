@@ -423,22 +423,28 @@ class UASK_Media_Tools {
             'caption' => $post_obj ? (string) $post_obj->post_excerpt : '',
         );
 
-        $up_res = wp_update_post( array( 'ID' => $att_id, 'post_excerpt' => $caption ), true );
+        $up_res = wp_update_post( wp_slash( array( 'ID' => $att_id, 'post_excerpt' => $caption ) ), true );
         if ( is_wp_error( $up_res ) || ! $up_res ) {
             return is_wp_error( $up_res ) ? $up_res : new WP_Error( 'uask_caption_write', 'Could not update attachment caption.' );
         }
-        $alt_ok  = update_post_meta( $att_id, '_wp_attachment_image_alt', $alt );
-        $prov_ok = update_post_meta( $att_id, '_uask_media_provider', $sub_prov );
+        $alt_ok  = update_post_meta( $att_id, '_wp_attachment_image_alt', wp_slash( $alt ) );
+        $prov_ok = update_post_meta( $att_id, '_uask_media_provider', wp_slash( $sub_prov ) );
+        $src_ok  = true;
+        if ( null !== $source_rec ) {
+            $src_ok = false !== update_post_meta( $att_id, '_uask_source_record', wp_slash( $source_rec ) ) || get_post_meta( $att_id, '_uask_source_record', true ) === $source_rec;
+        }
         if ( ( false === $alt_ok && get_post_meta( $att_id, '_wp_attachment_image_alt', true ) !== $alt ) ||
-             ( false === $prov_ok && get_post_meta( $att_id, '_uask_media_provider', true ) !== $sub_prov ) ) {
-            wp_update_post( array( 'ID' => $att_id, 'post_excerpt' => $prev['caption'] ) );
-            update_post_meta( $att_id, '_wp_attachment_image_alt', $prev['alt'] );
-            update_post_meta( $att_id, '_uask_media_provider', $prev['prov'] );
+             ( false === $prov_ok && get_post_meta( $att_id, '_uask_media_provider', true ) !== $sub_prov ) ||
+             ! $src_ok ) {
+            wp_update_post( wp_slash( array( 'ID' => $att_id, 'post_excerpt' => $prev['caption'] ) ) );
+            update_post_meta( $att_id, '_wp_attachment_image_alt', wp_slash( $prev['alt'] ) );
+            update_post_meta( $att_id, '_uask_media_provider', wp_slash( $prev['prov'] ) );
+            if ( is_array( $prev['src'] ) ) {
+                update_post_meta( $att_id, '_uask_source_record', wp_slash( $prev['src'] ) );
+            }
             return new WP_Error( 'uask_meta_write', 'Metadata save failed and previous values were restored.' );
         }
-        if ( null !== $source_rec ) {
-            update_post_meta( $att_id, '_uask_source_record', $source_rec );
-        } elseif ( $clear_source ) {
+        if ( null === $source_rec && $clear_source ) {
             delete_post_meta( $att_id, '_uask_source_record' );
         }
 
@@ -1243,9 +1249,13 @@ class UASK_Media_Tools {
                 $s = str_replace( ',', '', $s );
             }
         } elseif ( $has_comma ) {
-            if ( preg_match( '/^\d{1,3}(?:,\d{3})+$/', $s ) ) {
+            if ( preg_match( '/^0,\d+$/', $s ) ) {
+                // European decimal with leading zero: 0,500 -> 0.5
+                $s = str_replace( ',', '.', $s );
+            } elseif ( preg_match( '/^[1-9]\d{0,2}(?:,\d{3})+$/', $s ) ) {
+                // Thousands separator: 1,400 or 12,345,678
                 $s = str_replace( ',', '', $s );
-            } elseif ( preg_match( '/^\d+,\d+$/', $s ) && ! preg_match( '/^\d{1,3},\d{3}$/', $s ) ) {
+            } elseif ( preg_match( '/^\d+,\d+$/', $s ) ) {
                 $s = str_replace( ',', '.', $s );
             } else {
                 return new WP_Error( 'uask_chart_num', "Ambiguous or malformed number \"{$raw}\"." );

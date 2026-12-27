@@ -216,8 +216,12 @@ class UASK_Autopilot {
         wp_send_json_success( self::sanitize_identity( $data, $niches, $styles, $icons, $guess, $real_au, $lang ) );
     }
 
+    private static function ulen( $s ) {
+        return function_exists( 'mb_strlen' ) ? mb_strlen( (string) $s, 'UTF-8' ) : strlen( (string) $s );
+    }
+
     private static function slogan_ok( $slogan ) {
-        return '' !== $slogan && self::words_count( $slogan ) <= 6 && mb_strlen( $slogan ) <= 44;
+        return '' !== $slogan && self::words_count( $slogan ) <= 6 && self::ulen( $slogan ) <= 44;
     }
 
     private static function sanitize_identity( $d, $niches, $styles, $icons, $guess, $real_author, $lang ) {
@@ -231,7 +235,7 @@ class UASK_Autopilot {
         }
 
         $site = sanitize_text_field( (string) ( $d['site_name'] ?? '' ) );
-        if ( '' === $site || mb_strlen( $site ) > 40 ) {
+        if ( '' === $site || self::ulen( $site ) > 40 ) {
             $site = $guess;
         }
 
@@ -428,7 +432,7 @@ class UASK_Autopilot {
                     'selected_cats' => array_slice( $cats, 0, 5 ),
                     'copy_variant'  => 0,
                 ) );
-                $about = $offline['pages']['about']['content'] ?? $about;
+                $about = $offline['pages']['about-us']['content'] ?? $about;
             }
             wp_send_json_success( array(
                 'part'       => 'about',
@@ -513,14 +517,14 @@ class UASK_Autopilot {
         $offline = UASK_Niche_Blueprints::build_offline_pages( $ctx + array( 'copy_variant' => 0 ) );
 
         // If AI returned thin or interrupted copy, fallback gracefully to offline blueprint rather than breaking setup:
-        if ( self::words_count( wp_strip_all_tags( $pages['about'] ) ) < 120 && ! empty( $offline['pages']['about']['content'] ) ) {
-            $pages['about'] = $offline['pages']['about']['content'];
+        if ( self::words_count( wp_strip_all_tags( $pages['about'] ) ) < 120 && ! empty( $offline['pages']['about-us']['content'] ) ) {
+            $pages['about'] = $offline['pages']['about-us']['content'];
         }
-        if ( self::words_count( wp_strip_all_tags( $pages['editorial'] ) ) < 90 && ! empty( $offline['pages']['editorial']['content'] ) ) {
-            $pages['editorial'] = $offline['pages']['editorial']['content'];
+        if ( self::words_count( wp_strip_all_tags( $pages['editorial'] ) ) < 90 && ! empty( $offline['pages']['editorial-policy']['content'] ) ) {
+            $pages['editorial'] = $offline['pages']['editorial-policy']['content'];
         }
-        if ( empty( trim( wp_strip_all_tags( $pages['contact'] ) ) ) && ! empty( $offline['pages']['contact']['content'] ) ) {
-            $pages['contact'] = $offline['pages']['contact']['content'];
+        if ( empty( trim( wp_strip_all_tags( $pages['contact'] ) ) ) && ! empty( $offline['pages']['contact-us']['content'] ) ) {
+            $pages['contact'] = $offline['pages']['contact-us']['content'];
         }
 
         $base  = class_exists( 'UASK_Similarity' ) ? UASK_Similarity::baseline_report( $pages, $ctx ) : array( 'max' => 0.0 );
@@ -549,7 +553,7 @@ class UASK_Autopilot {
                 'hub_mode'  => $hub['mode'],
                 'hub_note'  => $hub['message'],
                 'with'      => $hub['with'],
-                'threshold' => UASK_Similarity::THRESHOLD,
+                'threshold' => $threshold,
                 'attempt'   => $attempt,
             ),
         ) );

@@ -112,10 +112,13 @@ function ap_standalone_runtime_hooks() {
             $sk_opt = get_option( 'googlesitekit_adsense_settings', null );
             $sk_ads = defined( 'GOOGLESITEKIT_VERSION' ) && ( ! is_array( $sk_opt ) || ! array_key_exists( 'useSnippet', $sk_opt ) || ! empty( $sk_opt['useSnippet'] ) );
             $settings = (array) get_option( 'uask_seo_settings', array() );
-            $approved = (string) ( $settings['uask_approved_date'] ?? '' );
+            $approved = (string) ( $settings['uask_approved_date'] ?? ( $fallback['uask_approved_date'] ?? '' ) );
             $start    = '' === $approved ? false : strtotime( $approved . ' 00:00:00 UTC' );
-            $staging  = ! empty( $settings['safe_ad_staging'] ) && ( ! $start || time() - $start <= 14 * DAY_IN_SECONDS );
-            if ( ! $sk_ads && ! $staging && empty( $settings['ad_limit_recovery'] ) && ! empty( $fallback['enable_auto_ads'] ) && ap_can_display_ads() ) {
+            $stg_flag = array_key_exists( 'safe_ad_staging', $settings ) ? ! empty( $settings['safe_ad_staging'] ) : ! empty( $fallback['safe_ad_staging'] );
+            $rec_flag = array_key_exists( 'ad_limit_recovery', $settings ) ? ! empty( $settings['ad_limit_recovery'] ) : ! empty( $fallback['ad_limit_recovery'] );
+            $staging  = $stg_flag && ( ! $start || time() - $start <= 14 * DAY_IN_SECONDS );
+            // Fail closed: require explicit uask_seo_settings or ap_standalone_seo staging/recovery flags before Auto Ads.
+            if ( ! $sk_ads && ! $staging && ! $rec_flag && ! empty( $fallback['enable_auto_ads'] ) && ( ! empty( $settings ) || array_key_exists( 'safe_ad_staging', $fallback ) ) && ap_can_display_ads() ) {
                 echo '<script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=' . esc_attr( $client ) . '" crossorigin="anonymous"></script>' . "\n";
             }
         }

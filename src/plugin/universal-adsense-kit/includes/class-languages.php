@@ -167,7 +167,11 @@ class UASK_Languages {
      * @return array
      */
     public static function get_ui_dictionary() {
-        return array(
+        static $dict = null;
+        if ( null !== $dict ) {
+            return $dict;
+        }
+        $dict = array(
             'en' => array(
                 'home'               => 'Home',
                 'about'              => 'About',
@@ -1119,6 +1123,7 @@ class UASK_Languages {
                 'view_all'              => 'سب دیکھیں',
             ),
         );
+        return $dict;
     }
 
     /**

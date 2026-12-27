@@ -564,10 +564,15 @@ class UASK_Cleanup {
         $out .= "    if ( ! class_exists( 'UASK_Plugin' ) ) {\n";
         $out .= "        UASK_Languages::init();\n";
         $out .= "        UASK_AdSense_SEO::init();\n";
-        $out .= "        add_action( 'rss2_head', function() { echo '<link rel=\"hub\" href=\"https://pubsubhubbub.appspot.com/\" />' . \"\\n\"; } );\n";
+        $out .= "        add_action( 'rss2_head', function() { echo '<atom:link rel=\"hub\" href=\"https://pubsubhubbub.appspot.com/\" />' . \"\\n\"; } );\n";
         $out .= "        add_action( 'atom_head', function() { echo '<link rel=\"hub\" href=\"https://pubsubhubbub.appspot.com/\" />' . \"\\n\"; } );\n";
         $out .= "        add_action( 'transition_post_status', function( \$new_s, \$old_s, \$p ) {\n";
-        $out .= "            if ( 'publish' === \$new_s && 'publish' !== \$old_s && \$p && 'post' === \$p->post_type ) {\n";
+        $out .= "            if ( 'publish' === \$new_s && 'publish' !== \$old_s && \$p && 'post' === \$p->post_type && '' === (string) \$p->post_password ) {\n";
+        $out .= "                \$h = strtolower( (string) wp_parse_url( home_url(), PHP_URL_HOST ) );\n";
+        $out .= "                if ( ! \$h || in_array( \$h, array( 'localhost', '127.0.0.1', '::1' ), true ) || preg_match( '/\\.(?:local|test)$/', \$h ) ) { return; }\n";
+        $out .= "                \$lk = 'uask_mu_ws_' . (int) \$p->ID;\n";
+        $out .= "                if ( get_transient( \$lk ) ) { return; }\n";
+        $out .= "                set_transient( \$lk, 1, 300 );\n";
         $out .= "                foreach ( array_unique( array_filter( array( get_bloginfo( 'rss2_url' ), get_permalink( \$p->ID ) ) ) ) as \$u ) {\n";
         $out .= "                    wp_remote_post( 'https://pubsubhubbub.appspot.com/', array( 'timeout' => 2, 'blocking' => false, 'body' => array( 'hub.mode' => 'publish', 'hub.url' => \$u ) ) );\n";
         $out .= "                }\n";
@@ -859,19 +864,28 @@ UASK_PROBE;
             }
         }
         if ( isset( $snap['uask_seo_settings'] ) && is_array( $snap['uask_seo_settings'] ) ) {
-            $clean_seo = array();
+            $allowed_seo = class_exists( 'UASK_AdSense_SEO' ) ? array_keys( UASK_AdSense_SEO::get_settings( true ) ) : array();
+            $clean_seo   = array();
             foreach ( $snap['uask_seo_settings'] as $key => $value ) {
                 if ( ! is_scalar( $value ) ) {
                     return false;
                 }
                 $k = sanitize_key( (string) $key );
-                if ( '' === $k ) {
+                if ( '' === $k || ( ! empty( $allowed_seo ) && ! in_array( $k, $allowed_seo, true ) ) ) {
                     continue;
                 }
                 if ( 0 === strpos( $k, 'ad_slot_' ) ) {
                     $clean_seo[ $k ] = current_user_can( 'unfiltered_html' ) ? (string) $value : wp_kses_post( (string) $value );
                 } elseif ( 'ads_txt_custom' === $k ) {
                     $clean_seo[ $k ] = sanitize_textarea_field( (string) $value );
+                } elseif ( 'cf7_shortcode' === $k ) {
+                    $cf7_v = trim( sanitize_text_field( (string) $value ) );
+                    $clean_seo[ $k ] = preg_match( '~^\[contact-form-7\b[^\]]*\]$~i', $cf7_v ) ? $cf7_v : '';
+                } elseif ( 'thin_cat_threshold' === $k ) {
+                    $clean_seo[ $k ] = max( 2, min( 6, absint( $value ) ) );
+                } elseif ( 'uask_approved_date' === $k ) {
+                    $dv = sanitize_text_field( (string) $value );
+                    $clean_seo[ $k ] = preg_match( '/^\d{4}-\d{2}-\d{2}$/', $dv ) ? $dv : '';
                 } else {
                     $clean_seo[ $k ] = sanitize_text_field( (string) $value );
                 }
@@ -885,16 +899,35 @@ UASK_PROBE;
             update_option( 'uask_design_settings', $d );
         }
         if ( isset( $snap['uask_redirects_301'] ) && is_array( $snap['uask_redirects_301'] ) ) {
-            update_option( 'uask_redirects_301', $snap['uask_redirects_301'] );
+            $clean_red = array();
+            foreach ( array_slice( $snap['uask_redirects_301'], 0, 200, true ) as $rk => $rv ) {
+                if ( ! is_scalar( $rv ) ) {
+                    continue;
+                }
+                $from = '/' . trim( sanitize_text_field( (string) $rk ), '/' );
+                $to   = wp_validate_redirect( esc_url_raw( trim( (string) $rv ) ), '' );
+                if ( '/' !== $from && '' !== $to ) {
+                    $clean_red[ $from ] = $to;
+                }
+            }
+            update_option( 'uask_redirects_301', $clean_red, false );
         }
         if ( ! empty( $snap['uask_site_language'] ) ) {
-            update_option( 'uask_site_language', sanitize_key( (string) $snap['uask_site_language'] ) );
+            $lang_v = sanitize_key( (string) $snap['uask_site_language'] );
+            $langs  = class_exists( 'UASK_Languages' ) ? UASK_Languages::get_supported_languages() : array( 'en' => true );
+            if ( isset( $langs[ $lang_v ] ) ) {
+                update_option( 'uask_site_language', $lang_v );
+            }
         }
         if ( isset( $snap['ap_public_contact_email'] ) ) {
             update_option( 'ap_public_contact_email', sanitize_email( (string) $snap['ap_public_contact_email'] ) );
         }
         if ( isset( $snap['nav_menu_locations'] ) && is_array( $snap['nav_menu_locations'] ) && function_exists( 'set_theme_mod' ) ) {
-            set_theme_mod( 'nav_menu_locations', $snap['nav_menu_locations'] );
+            $clean_nav = array();
+            foreach ( $snap['nav_menu_locations'] as $loc => $tid ) {
+                $clean_nav[ sanitize_key( (string) $loc ) ] = absint( $tid );
+            }
+            set_theme_mod( 'nav_menu_locations', $clean_nav );
         }
         return true;
     }

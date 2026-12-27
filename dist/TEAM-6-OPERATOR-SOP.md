@@ -1,10 +1,10 @@
-# Universal AdSense Kit `v3.2.5` — 6-Operator Independent Workflow SOP
+# Universal AdSense Kit `v3.2.6` — 6-Operator Independent Workflow SOP
 
 Each team member works **independently on their own PC and assigned domain** from setup through publishing, audit, cleanup, and updates. No central server or shared login is required.
 
 ## Step 1 — Clean Site Setup (15–20 min)
 1. Confirm clean WordPress install (`6.0+`, PHP `7.4` or `8.x`, HTTPS enabled, clean permalinks `/%postname%/`).
-2. Install & activate `dist/universal-adsense-kit-v2.zip` (`v3.2.5`) and confirm **AdVantage Press** (`3.2.5`) theme activates cleanly.
+2. Install & activate `dist/universal-adsense-kit-v2.zip` (`v3.2.6`) and confirm **AdVantage Press** (`3.2.6`) theme activates cleanly.
 3. Run all **6 Setup Wizard steps** with genuine domain name, real niche, target language/country, real editor/author name, and verified contact email.
 4. Keep defaults safe: **Google CMP ON** (`cookie_notice=0`), `.ap-hero` **OFF**, `auto_webp_upload=0`, `auto_image_alt=0`.
 5. Configure SMTP (e.g., FluentSMTP) and send 1 real Contact Form test message.
@@ -39,4 +39,4 @@ Each team member works **independently on their own PC and assigned domain** fro
 - **`HTTP 429` on Cerebras:** Normal free-tier burst limit — keep `Auto-Failover ON` so Groq takes over seamlessly.
 - **`Undo` blocked with HTTP `409`:** Expected safety lock — replace the watermarked URL in the listed published post(s) before deleting the derivative.
 - **OpenRouter timeout / Gemini free tier blocked:** Use **Cerebras + Groq** as your primary free pair.
-- **Need to roll back:** Restore the prior backup ZIP from `dist/` or `raw/versions/uask-v3.2.5.bundle`.
+- **Need to roll back:** Restore the prior backup ZIP from `dist/` or `raw/versions/uask-v3.2.6.bundle`.

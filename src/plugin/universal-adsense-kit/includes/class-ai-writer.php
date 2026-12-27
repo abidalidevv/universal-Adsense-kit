@@ -62,6 +62,7 @@ class UASK_AI_Writer {
                 'gemini'     => 'UASK_GEMINI_API_KEY',
                 'openrouter' => 'UASK_OPENROUTER_API_KEY',
                 'cerebras'   => 'UASK_CEREBRAS_API_KEY',
+                'openai'     => 'UASK_OPENAI_API_KEY',
             );
             if ( isset( $env_map[ $provider ] ) ) {
                 $env = getenv( $env_map[ $provider ] );
@@ -548,7 +549,7 @@ class UASK_AI_Writer {
      * Fetch active chat completion models enabled for a Bearer OpenAI-compatible key (Groq / Cerebras).
      */
     private static function fetch_accessible_models( $models_url, $api_key, $timeout = 5, $transient_prefix = 'uask_models_' ) {
-        $cache_key = $transient_prefix . md5( $api_key );
+        $cache_key = $transient_prefix . substr( function_exists( 'wp_hash' ) ? wp_hash( $api_key ) : hash( 'sha256', $api_key ), 0, 24 );
         $cached    = get_transient( $cache_key );
         if ( is_array( $cached ) && ! empty( $cached ) ) {
             return $cached;
@@ -713,7 +714,7 @@ class UASK_AI_Writer {
 
         if ( $code < 200 || $code >= 300 ) {
             $msg = $body['error']['message'] ?? ( 'Gemini API returned HTTP ' . $code );
-            return new WP_Error( 'uask_gemini_err', $msg );
+            return new WP_Error( 'uask_gemini_err', $msg, array( 'status' => $code ) );
         }
 
         if ( 'STOP' !== ( $body['candidates'][0]['finishReason'] ?? 'STOP' ) ) {
@@ -799,7 +800,7 @@ class UASK_AI_Writer {
         $cat_descs = array();
         if ( '' !== $cats_blk ) {
             foreach ( preg_split( '/\r?\n/', $cats_blk ) as $line ) {
-                $line = trim( preg_replace( '/^[-*•\d.]+\s*/', '', trim( $line ) ) );
+                $line = trim( preg_replace( '/^[-*•\d.]+\s*/u', '', trim( $line ) ) );
                 if ( '' === $line || false === strpos( $line, '|' ) ) {
                     continue;
                 }
@@ -1099,19 +1100,34 @@ class UASK_AI_Writer {
         // Single shared wall-clock deadline across primary + fallbacks prevents 100s PHP max_execution_time hangs.
         $deadline  = microtime( true ) + min( 25, max( 1, (int) $budget_sec ) );
         $last_err  = null;
+        $saved    = function_exists( 'get_option' ) ? get_option( 'uask_api_settings', array() ) : array();
+        $allow_fb = empty( $direct_key ) && ( ! isset( $saved['auto_fallback'] ) || ! empty( $saved['auto_fallback'] ) );
+        $has_fb   = false;
+        if ( $allow_fb ) {
+            foreach ( array( 'cerebras', 'groq', 'openrouter', 'gemini' ) as $cand_fb ) {
+                if ( $cand_fb !== $primary_provider ) {
+                    $kfb = self::resolve_api_key( '', $cand_fb );
+                    if ( '' !== $kfb && false === strpos( $kfb, '*' ) ) { $has_fb = true; break; }
+                }
+            }
+        }
         if ( '' !== $primary_key ) {
-            $rem = max( 4, min( 16, (int) floor( $deadline - microtime( true ) ) ) );
+            $rem = $has_fb ? max( 4, min( 16, (int) floor( $deadline - microtime( true ) ) ) ) : max( 4, min( 24, (int) floor( $deadline - microtime( true ) ) ) );
             $res = self::dispatch_completion( $primary_provider, $primary_key, $model, $system, $prompt, $rem, $max_tokens );
             if ( ! is_wp_error( $res ) ) {
                 return $res;
             }
             $last_err = $res;
+            $edata    = $res->get_error_data();
+            $estatus  = is_array( $edata ) ? (int) ( $edata['status'] ?? 0 ) : 0;
+            // Do not burn backup keys on malformed/auth requests or partial HTML truncation.
+            if ( in_array( $estatus, array( 400, 401, 403 ), true ) || 'uask_incomplete' === $res->get_error_code() ) {
+                return $res;
+            }
         }
 
         // Fail over only when user did not pass a one-off explicit inline key override and auto_fallback is active.
-        $saved = function_exists( 'get_option' ) ? get_option( 'uask_api_settings', array() ) : array();
-        $allow_fb = empty( $direct_key ) && ( ! isset( $saved['auto_fallback'] ) || ! empty( $saved['auto_fallback'] ) );
-        if ( $allow_fb ) {
+        if ( $allow_fb && $has_fb ) {
             // Verified free-tier benchmark order: Cerebras (fastest) -> Groq (best full 2,400w/9-FAQ fallback) -> OpenRouter -> Gemini.
             foreach ( array( 'cerebras', 'groq', 'openrouter', 'gemini' ) as $fb_prov ) {
                 if ( $fb_prov === $primary_provider ) {

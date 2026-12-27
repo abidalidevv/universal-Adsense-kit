@@ -134,8 +134,17 @@ class UASK_AI_Settings {
                 return '';
             }
             $submitted = trim( sanitize_text_field( wp_unslash( $_POST[ $field ] ?? '' ) ) );
+            if ( false !== strpos( $submitted, '*' ) ) {
+                return (string) ( $prev[ $field ] ?? '' );
+            }
             return '' !== $submitted ? $submitted : (string) ( $prev[ $field ] ?? '' );
         };
+
+        $raw_det = esc_url_raw( trim( (string) wp_unslash( $_POST['detector_url'] ?? '' ) ), array( 'http', 'https' ) );
+        $det_host = strtolower( trim( (string) wp_parse_url( $raw_det, PHP_URL_HOST ), '[]' ) );
+        if ( '' !== $raw_det && ( '' === $det_host || in_array( $det_host, array( '169.254.169.254', 'metadata.google.internal', 'metadata', '0.0.0.0', '::' ), true ) || wp_parse_url( $raw_det, PHP_URL_USER ) || wp_parse_url( $raw_det, PHP_URL_PASS ) ) ) {
+            $raw_det = (string) ( $prev['detector_url'] ?? '' );
+        }
 
         $settings = array(
             'default_provider' => $def_prov,
@@ -146,7 +155,7 @@ class UASK_AI_Settings {
             'cerebras_key'     => $resolve_save( 'cerebras_key' ),
             'groq_key'         => $resolve_save( 'groq_key' ),
             'openai_key'       => $resolve_save( 'openai_key' ),
-            'detector_url'     => esc_url_raw( trim( (string) wp_unslash( $_POST['detector_url'] ?? '' ) ) ),
+            'detector_url'     => $raw_det,
         );
         update_option( self::OPTION_KEY, $settings, false );
 

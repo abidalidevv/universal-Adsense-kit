@@ -449,7 +449,7 @@ final class UASK_Contribution {
         }
         $preview = 'preview' === $op;
         if ( ! $preview && 'auto-draft' === $post->post_status ) { wp_send_json_error( 'Save this draft first or use Preview.', 409 ); }
-        if ( ! $preview ) { UASK_Cleanup::lock_review(); }
+        if ( ! $preview && class_exists( 'UASK_Cleanup' ) ) { UASK_Cleanup::lock_review(); }
         if ( ! is_file( __FILE__ ) ) { wp_send_json_error( 'Checker removed during cleanup.', 409 ); }
         $old = get_post_meta( $id, self::META, true );
         $revision = self::revision( $post );
@@ -478,7 +478,7 @@ final class UASK_Contribution {
         if ( strlen( $html ) > 1500000 ) { wp_send_json_error( 'This post exceeds the 1.5 MB local review limit. Review manually.', 413 ); }
         $title = $p->post_title;
         $thumb = get_post_thumbnail_id( $id );
-        $markers = UASK_Post_Quality_Metabox::count_placeholders( $title . "\n" . $html . "\n" . $p->post_excerpt );
+        $markers = class_exists( 'UASK_Post_Quality_Metabox' ) ? UASK_Post_Quality_Metabox::count_placeholders( $title . "\n" . $html . "\n" . $p->post_excerpt ) : 0;
         list( $paras, $repeat ) = self::paragraphs( $html );
         $related = self::related( $p, $paras );
         $links = self::links( $html, $id );

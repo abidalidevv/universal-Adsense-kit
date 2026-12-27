@@ -34,8 +34,19 @@ class UASK_Indexing {
      * @param string  $old_status Previous status.
      * @param WP_Post $post       Post object.
      */
+    private static function is_local_host( $host ) {
+        $h = strtolower( trim( (string) $host, '[] ' ) );
+        if ( '' === $h || in_array( $h, array( 'localhost', '127.0.0.1', '::1' ), true ) || preg_match( '/\.(?:local|test|invalid|localhost)$/', $h ) ) {
+            return true;
+        }
+        if ( false !== filter_var( $h, FILTER_VALIDATE_IP ) ) {
+            return false === filter_var( $h, FILTER_VALIDATE_IP, FILTER_FLAG_NO_PRIV_RANGE | FILTER_FLAG_NO_RES_RANGE );
+        }
+        return false;
+    }
+
     public static function on_post_publish( $new_status, $old_status, $post ) {
-        if ( 'publish' !== $new_status || wp_is_post_revision( $post ) || wp_is_post_autosave( $post ) ) {
+        if ( 'publish' !== $new_status || wp_is_post_revision( $post ) || wp_is_post_autosave( $post ) || '' !== (string) $post->post_password ) {
             return;
         }
         if ( ! in_array( $post->post_type, array( 'post', 'page' ), true ) ) {
@@ -47,21 +58,22 @@ class UASK_Indexing {
         if ( get_transient( $guard ) ) {
             return;
         }
+
+        $skip_slugs = array( 'privacy-policy', 'terms-and-conditions', 'cookie-policy', 'disclaimer', 'html-sitemap', 'editorial-policy', 'contact-us', 'about-us' );
+        $want_websub = ( 'post' === $post->post_type && 'publish' !== $old_status );
+        $want_inow   = (bool) get_option( 'uask_indexnow_enabled', 1 ) && ! ( 'page' === $post->post_type && in_array( (string) $post->post_name, $skip_slugs, true ) );
+        if ( ! $want_websub && ! $want_inow ) {
+            return;
+        }
         set_transient( $guard, 1, 300 );
 
         $permalink = get_permalink( $post->ID );
-        if ( 'post' === $post->post_type && 'publish' !== $old_status ) {
+        if ( $want_websub ) {
             self::push_websub( $permalink );
         }
-        if ( ! get_option( 'uask_indexnow_enabled', 1 ) ) {
-            return;
+        if ( $want_inow ) {
+            self::push_indexnow( $permalink, false );
         }
-        // Skip utility/legal trust pages so IndexNow only notifies real editorial articles & content hubs.
-        $skip_slugs = array( 'privacy-policy', 'terms-and-conditions', 'cookie-policy', 'disclaimer', 'html-sitemap', 'editorial-policy', 'contact-us', 'about-us' );
-        if ( 'page' === $post->post_type && in_array( (string) $post->post_name, $skip_slugs, true ) ) {
-            return;
-        }
-        self::push_indexnow( $permalink, false );
     }
 
     /**
@@ -71,7 +83,7 @@ class UASK_Indexing {
      */
     public static function push_websub( $post_url = '' ) {
         $host = wp_parse_url( home_url(), PHP_URL_HOST );
-        if ( ! $host || 'localhost' === $host || '127.0.0.1' === $host ) {
+        if ( self::is_local_host( $host ) ) {
             return;
         }
         $feed_url = function_exists( 'get_feed_link' ) ? get_feed_link( 'rss2' ) : home_url( '/feed/' );
@@ -103,7 +115,7 @@ class UASK_Indexing {
             return;
         }
         $host = wp_parse_url( home_url(), PHP_URL_HOST );
-        if ( ! $host || 'localhost' === $host || '127.0.0.1' === $host ) {
+        if ( self::is_local_host( $host ) ) {
             self::log_attempt( $url, 'Skipped (local/non-public host)' );
             return;
         }
@@ -170,9 +182,9 @@ class UASK_Indexing {
             update_option( 'uask_indexnow_key', $key );
         }
         $key_url  = home_url( '/' . $key . '.txt' );
-        $kr       = wp_remote_get( $key_url, array( 'timeout' => 3 ) );
+        $kr       = wp_safe_remote_get( $key_url, array( 'timeout' => 3, 'redirection' => 0, 'limit_response_size' => 1024 ) );
         $key_code = is_wp_error( $kr ) ? 0 : (int) wp_remote_retrieve_response_code( $kr );
-        $key_ok   = ( 200 === $key_code && false !== strpos( (string) wp_remote_retrieve_body( $kr ), $key ) );
+        $key_ok   = ( 200 === $key_code && trim( (string) wp_remote_retrieve_body( $kr ) ) === $key );
         self::push_indexnow( home_url( '/' ), true );
         $log  = (array) get_option( 'uask_indexnow_log', array() );
         $last = ! empty( $log ) ? end( $log ) : array();
@@ -187,8 +199,11 @@ class UASK_Indexing {
      * Ensure native wp-sitemap.xml includes verified W3C lastmod timestamp.
      */
     public static function ensure_sitemap_lastmod( $entry, $post ) {
-        if ( empty( $entry['lastmod'] ) && ! empty( $post->post_modified_gmt ) ) {
-            $entry['lastmod'] = gmdate( 'c', strtotime( $post->post_modified_gmt ) );
+        if ( empty( $entry['lastmod'] ) && ! empty( $post->post_modified_gmt ) && '0000-00-00 00:00:00' !== (string) $post->post_modified_gmt ) {
+            $ts = strtotime( $post->post_modified_gmt . ' UTC' );
+            if ( false !== $ts && $ts > 0 ) {
+                $entry['lastmod'] = gmdate( 'c', $ts );
+            }
         }
         return $entry;
     }

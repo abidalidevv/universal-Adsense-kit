@@ -92,8 +92,9 @@ class UASK_Contact_Form {
      */
     public static function render_shortcode() {
         $seo = get_option( 'uask_seo_settings', array() );
-        if ( ! empty( $seo['use_cf7_instead'] ) && ! empty( $seo['cf7_shortcode'] ) && shortcode_exists( 'contact-form-7' ) ) {
-            return do_shortcode( $seo['cf7_shortcode'] );
+        $cf7 = trim( (string) ( $seo['cf7_shortcode'] ?? '' ) );
+        if ( ! empty( $seo['use_cf7_instead'] ) && '' !== $cf7 && shortcode_exists( 'contact-form-7' ) && preg_match( '~^\[contact-form-7\b[^\]]*\]$~i', $cf7 ) ) {
+            return do_shortcode( $cf7 );
         }
 
         $status = sanitize_key( $_GET['uask_cf'] ?? '' ); // phpcs:ignore WordPress.Security.NonceVerification.Recommended
@@ -190,6 +191,13 @@ class UASK_Contact_Form {
         $email   = sanitize_email( wp_unslash( $_POST['uask_cf_email'] ?? '' ) );
         $subject = sanitize_text_field( wp_unslash( $_POST['uask_cf_subject'] ?? '' ) );
         $message = sanitize_textarea_field( wp_unslash( $_POST['uask_cf_message'] ?? '' ) );
+        $cut     = static function ( $s, $max ) {
+            return function_exists( 'mb_substr' ) ? mb_substr( $s, 0, $max, 'UTF-8' ) : substr( $s, 0, $max );
+        };
+        $name    = $cut( $name, 120 );
+        $email   = $cut( $email, 160 );
+        $subject = $cut( $subject, 200 );
+        $message = $cut( $message, 5000 );
 
         if ( '' === $name || ! is_email( $email ) || '' === $subject || '' === $message ) {
             wp_safe_redirect( add_query_arg( 'uask_cf', 'error', $redirect_base ) );
@@ -212,8 +220,10 @@ class UASK_Contact_Form {
             array( '%s', '%s', '%s', '%s', '%s', '%s', '%s' )
         );
 
-        set_transient( $rate_k, 1, 60 );
-        delete_transient( 'uask_unread_count' );
+        if ( $stored ) {
+            set_transient( $rate_k, 1, 60 );
+            delete_transient( 'uask_unread_count' );
+        }
 
         $seo           = class_exists( 'UASK_AdSense_SEO' ) ? UASK_AdSense_SEO::get_settings() : get_option( 'uask_seo_settings', array() );
         $forward_email = sanitize_email( (string) ( $seo['forward_email'] ?? '' ) );
@@ -245,21 +255,26 @@ class UASK_Contact_Form {
         if ( ! current_user_can( 'manage_options' ) ) {
             wp_die( 'Unauthorized' );
         }
+        if ( 'POST' !== strtoupper( (string) ( $_SERVER['REQUEST_METHOD'] ?? '' ) ) ) {
+            wp_die( 'Invalid request method.', 'Forbidden', array( 'response' => 405 ) );
+        }
         check_admin_referer( 'uask_inbox_action' );
 
-        $op = sanitize_key( $_GET['op'] ?? '' );
-        $id = absint( $_GET['id'] ?? 0 );
+        $op = sanitize_key( wp_unslash( $_POST['op'] ?? '' ) );
+        $id = absint( $_POST['id'] ?? 0 );
 
         if ( $id > 0 ) {
             self::ensure_table();
             global $wpdb;
             $table = self::table_name();
             if ( 'read' === $op ) {
-                $wpdb->update( $table, array( 'status' => 'read' ), array( 'id' => $id ), array( '%s' ), array( '%d' ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
-                delete_transient( 'uask_unread_count' );
+                if ( false !== $wpdb->update( $table, array( 'status' => 'read' ), array( 'id' => $id ), array( '%s' ), array( '%d' ) ) ) { // phpcs:ignore WordPress.DB.DirectDatabaseQuery
+                    delete_transient( 'uask_unread_count' );
+                }
             } elseif ( 'delete' === $op ) {
-                $wpdb->delete( $table, array( 'id' => $id ), array( '%d' ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
-                delete_transient( 'uask_unread_count' );
+                if ( false !== $wpdb->delete( $table, array( 'id' => $id ), array( '%d' ) ) ) { // phpcs:ignore WordPress.DB.DirectDatabaseQuery
+                    delete_transient( 'uask_unread_count' );
+                }
             }
         }
 
@@ -303,10 +318,6 @@ class UASK_Contact_Form {
               </thead>
               <tbody>
                 <?php foreach ( $rows as $row ) : ?>
-                  <?php
-                  $read_url = wp_nonce_url( admin_url( 'admin-post.php?action=uask_inbox_action&op=read&id=' . (int) $row->id ), 'uask_inbox_action' );
-                  $del_url  = wp_nonce_url( admin_url( 'admin-post.php?action=uask_inbox_action&op=delete&id=' . (int) $row->id ), 'uask_inbox_action' );
-                  ?>
                   <tr>
                     <td>
                       <span class="uask-pill <?php echo ( 'unread' === $row->status ) ? 'uask-pill-warn' : 'uask-pill-ok'; ?>">
@@ -324,10 +335,22 @@ class UASK_Contact_Form {
                     <td><?php echo esc_html( $row->created_at ); ?></td>
                     <td>
                       <?php if ( 'unread' === $row->status ) : ?>
-                        <a class="button button-small" href="<?php echo esc_url( $read_url ); ?>">Mark Read</a>
+                        <form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>" style="display:inline;">
+                          <?php wp_nonce_field( 'uask_inbox_action' ); ?>
+                          <input type="hidden" name="action" value="uask_inbox_action">
+                          <input type="hidden" name="op" value="read">
+                          <input type="hidden" name="id" value="<?php echo esc_attr( (string) (int) $row->id ); ?>">
+                          <button type="submit" class="button button-small">Mark Read</button>
+                        </form>
                       <?php endif; ?>
                       <a class="button button-small" href="mailto:<?php echo esc_attr( $row->sender_email ); ?>?subject=<?php echo rawurlencode( 'Re: ' . $row->subject ); ?>">Reply</a>
-                      <a class="button button-small" style="color:#b91c1c;" href="<?php echo esc_url( $del_url ); ?>">Delete</a>
+                      <form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>" style="display:inline;" onsubmit="return confirm('Delete this message?');">
+                        <?php wp_nonce_field( 'uask_inbox_action' ); ?>
+                        <input type="hidden" name="action" value="uask_inbox_action">
+                        <input type="hidden" name="op" value="delete">
+                        <input type="hidden" name="id" value="<?php echo esc_attr( (string) (int) $row->id ); ?>">
+                        <button type="submit" class="button button-small" style="color:#b91c1c;">Delete</button>
+                      </form>
                     </td>
                   </tr>
                 <?php endforeach; ?>

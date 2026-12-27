@@ -1075,6 +1075,11 @@ class UASK_AdSense_SEO {
         $norm_pub = self::normalize_pub_id( sanitize_text_field( $raw_pub ) );
         $pub_warn = ( '' !== $raw_pub && '' === $norm_pub );
 
+        $raw_approved = sanitize_text_field( wp_unslash( $_POST['uask_approved_date'] ?? '' ) );
+        $approved_ok  = preg_match( '/^\d{4}-\d{2}-\d{2}$/', $raw_approved ) ? $raw_approved : '';
+        $raw_cf7      = trim( sanitize_text_field( wp_unslash( $_POST['cf7_shortcode'] ?? '' ) ) );
+        $cf7_ok       = preg_match( '~^\[contact-form-7\b[^\]]*\]$~i', $raw_cf7 ) ? $raw_cf7 : '';
+
         $seo = array(
             'adsense_pub_id'            => $norm_pub,
             'enable_auto_ads'           => ! empty( $_POST['enable_auto_ads'] ) ? 1 : 0,
@@ -1090,7 +1095,7 @@ class UASK_AdSense_SEO {
             'noindex_author_archives'   => ! empty( $_POST['noindex_author_archives'] ) ? 1 : 0,
             'protect_staff_self_clicks' => ! empty( $_POST['protect_staff_self_clicks'] ) ? 1 : 0,
             'safe_ad_staging'           => ! empty( $_POST['safe_ad_staging'] ) ? 1 : 0,
-            'uask_approved_date'        => sanitize_text_field( wp_unslash( $_POST['uask_approved_date'] ?? '' ) ),
+            'uask_approved_date'        => $approved_ok,
             'ad_limit_recovery'         => ! empty( $_POST['ad_limit_recovery'] ) ? 1 : 0,
             'redirect_attachments'      => ! empty( $_POST['redirect_attachments'] ) ? 1 : 0,
             'trim_wp_bloat'             => ! empty( $_POST['trim_wp_bloat'] ) ? 1 : 0,
@@ -1098,7 +1103,7 @@ class UASK_AdSense_SEO {
             'thin_cat_threshold'        => max( 2, min( 6, absint( $_POST['thin_cat_threshold'] ?? 3 ) ) ),
             'disable_pingbacks'         => ! empty( $_POST['disable_pingbacks'] ) ? 1 : 0,
             'use_cf7_instead'           => ! empty( $_POST['use_cf7_instead'] ) ? 1 : 0,
-            'cf7_shortcode'             => sanitize_text_field( wp_unslash( $_POST['cf7_shortcode'] ?? '' ) ),
+            'cf7_shortcode'             => $cf7_ok,
             'public_contact_email'      => sanitize_email( wp_unslash( $_POST['public_contact_email'] ?? '' ) ),
             'forward_email'             => sanitize_email( wp_unslash( $_POST['forward_email'] ?? '' ) ),
             'gsc_verification'          => self::clean_verification_token( wp_unslash( $_POST['gsc_verification'] ?? '' ) ),
@@ -1319,15 +1324,14 @@ class UASK_AdSense_SEO {
         }
         check_admin_referer( 'uask_export_json' );
 
-        $payload = array(
-            'version' => UASK_VERSION,
-            'design'  => get_option( 'uask_design_settings', array() ),
-            'seo'     => array_merge(
-                self::get_settings(),
-                array( 'adsense_pub_id' => '', 'ads_txt_custom' => '' )
-            ),
-        );
-
+        $seo_safe = self::get_settings();
+        foreach ( array( 'adsense_pub_id', 'ads_txt_custom', 'forward_email', 'public_contact_email', 'gsc_verification', 'bing_verification', 'pinterest_verification', 'yandex_verification', 'ga4_measurement_id', 'gtm_container_id', 'ad_slot_header', 'ad_slot_before', 'ad_slot_mid', 'ad_slot_after', 'ad_slot_footer' ) as $priv_k ) {
+            unset( $seo_safe[ $priv_k ] );
+        }
+        $d_safe = (array) get_option( 'uask_design_settings', array() );
+        unset( $d_safe['contact_email'] );
+        $payload = array( 'version' => UASK_VERSION, 'design' => $d_safe, 'seo' => $seo_safe );
+        nocache_headers();
         header( 'Content-Type: application/json; charset=utf-8' );
         header( 'Content-Disposition: attachment; filename="universal-kit-preset.json"' );
         echo wp_json_encode( $payload, JSON_PRETTY_PRINT );
@@ -1866,7 +1870,10 @@ class UASK_AdSense_SEO {
         try {
             wp_cache_delete( 'uask_404_log', 'options' );
             $log = (array) get_option( 'uask_404_log', array() );
-            if ( (int) ( $log[ $path ]['last'] ?? 0 ) > time() - 60 ) { return; }
+            if ( (int) ( $log[ $path ]['last'] ?? 0 ) > time() - 60 ) {
+                if ( wp_using_ext_object_cache() ) { set_transient( $key, 1, 60 ); }
+                return;
+            }
             $hits = min( 50, (int) ( $log[ $path ]['hits'] ?? 0 ) + 1 );
             unset( $log[ $path ] );
             $log[ $path ] = array( 'hits' => $hits, 'last' => time() );
@@ -2057,6 +2064,7 @@ class UASK_AdSense_SEO {
                 throw new RuntimeException();
             }
         } catch ( Throwable $e ) {
+            if ( isset( $dest ) && $dest !== $file && file_exists( $dest ) ) { @unlink( $dest ); }
             update_attached_file( $attachment_id, $file );
             wp_update_post( array( 'ID' => $attachment_id, 'post_mime_type' => $mime ) );
             wp_update_attachment_metadata( $attachment_id, $old );
@@ -2118,7 +2126,7 @@ class UASK_AdSense_SEO {
         $att_id = (int) $value;
         if ( $att_id && wp_attachment_is_image( $att_id ) && (int) wp_get_post_parent_id( $att_id ) === (int) $post_id
             && ! metadata_exists( 'post', $att_id, '_wp_attachment_image_alt' ) ) {
-            $title = sanitize_text_field( get_the_title( $post_id ) );
+            $title = sanitize_text_field( (string) get_post_field( 'post_title', $post_id, 'raw' ) );
             if ( '' !== $title ) {
                 add_post_meta( $att_id, '_wp_attachment_image_alt', wp_slash( $title ), true );
             }
@@ -2133,7 +2141,7 @@ class UASK_AdSense_SEO {
         // Uploads are not necessarily featured. Never infer descriptive ALT from filenames.
         $parent = wp_get_post_parent_id( $att_id );
         if ( $parent && (int) get_post_thumbnail_id( $parent ) === (int) $att_id && ! metadata_exists( 'post', $att_id, '_wp_attachment_image_alt' ) ) {
-            add_post_meta( $att_id, '_wp_attachment_image_alt', sanitize_text_field( get_the_title( $parent ) ), true );
+            add_post_meta( $att_id, '_wp_attachment_image_alt', sanitize_text_field( (string) get_post_field( 'post_title', $parent, 'raw' ) ), true );
         }
     }
 

@@ -50,7 +50,8 @@ class UASK_Readiness_Report {
         check_admin_referer( 'uask_save_strategy_exception' );
         $pid    = absint( $_POST['exception_post_id'] ?? 0 );
         $reason = trim( sanitize_text_field( (string) wp_unslash( $_POST['exception_reason'] ?? '' ) ) );
-        if ( $pid > 0 && '' !== $reason ) {
+        $p_obj  = $pid > 0 ? get_post( $pid ) : null;
+        if ( $p_obj && 'post' === $p_obj->post_type && '' !== $reason ) {
             $all         = self::get_strategy_exceptions();
             $all[ $pid ] = substr( $reason, 0, 240 );
             update_option( self::STRATEGY_EXC_OPT, $all, false );

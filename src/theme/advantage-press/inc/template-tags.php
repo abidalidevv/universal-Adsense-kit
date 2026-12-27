@@ -177,7 +177,11 @@ function ap_inject_table_of_contents( $content ) {
         }
 
         if ( preg_match( '/id=["\']([^"\']+)["\']/', $attrs, $id_match ) ) {
-            $id = $id_match[1];
+            $id  = $id_match[1];
+            $pos = strpos( $content, $match[0], $offset );
+            if ( false !== $pos ) {
+                $offset = $pos + strlen( $match[0] );
+            }
         } else {
             $base_id = sanitize_title( $heading );
             if ( '' === $base_id ) {
@@ -218,7 +222,7 @@ function ap_inject_table_of_contents( $content ) {
     }
     $toc_html .= '</ol></details>';
 
-    $first_h2 = strpos( $content, '<h2' );
+    $first_h2 = stripos( $content, '<h2' );
     if ( false !== $first_h2 ) {
         return substr_replace( $content, $toc_html, $first_h2, 0 );
     }
@@ -490,6 +494,22 @@ function ap_get_public_contact_email() {
         }
     }
     return '';
+}
+
+/**
+ * Cached published page lookup by slug (eliminates repeated get_page_by_path queries per request).
+ */
+function ap_cached_page_url( $slug ) {
+    static $cache = array();
+    $slug = sanitize_key( (string) $slug );
+    if ( '' === $slug ) {
+        return '';
+    }
+    if ( ! array_key_exists( $slug, $cache ) ) {
+        $p = get_page_by_path( $slug );
+        $cache[ $slug ] = ( $p && 'publish' === $p->post_status ) ? (string) get_permalink( $p->ID ) : '';
+    }
+    return $cache[ $slug ];
 }
 
 /**

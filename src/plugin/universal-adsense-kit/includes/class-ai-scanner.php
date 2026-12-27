@@ -117,7 +117,7 @@ class UASK_AI_Scanner {
         }
 
         $scan_url = rtrim( $endpoint, '/' );
-        if ( ! $text || strlen( $text ) > 200000 || preg_match( '/[?#]/', $scan_url ) || wp_parse_url( $scan_url, PHP_URL_USER ) ) {
+        if ( ! $text || strlen( $text ) > 200000 || preg_match( '/[?#]/', $scan_url ) || wp_parse_url( $scan_url, PHP_URL_USER ) || wp_parse_url( $scan_url, PHP_URL_PASS ) ) {
             wp_send_json_error( array( 'message' => 'Check input length and provide a clean detector URL.' ), 400 );
         }
         if ( ! preg_match( '~/scan$~i', $scan_url ) ) {
@@ -139,20 +139,17 @@ class UASK_AI_Scanner {
             $text = implode( ' ', array_slice( $words_arr, 0, 1800 ) );
         }
 
-        $is_local_dev = in_array( $parsed_host, array( '127.0.0.1', 'localhost', '::1' ), true );
+        $is_local_dev = defined( 'UASK_ALLOW_LOCAL_DETECTOR' ) && UASK_ALLOW_LOCAL_DETECTOR && in_array( $parsed_host, array( '127.0.0.1', 'localhost', '::1' ), true );
         if ( ! $is_local_dev && 'https' !== strtolower( (string) wp_parse_url( $scan_url, PHP_URL_SCHEME ) ) ) {
             wp_send_json_error( array( 'message' => 'Use HTTPS for a remote detector.' ), 400 );
         }
         if ( $is_local_dev && $parsed_port < 1024 ) {
             wp_send_json_error( array( 'message' => __( 'Local detector dev endpoints must specify a non-privileged port >= 1024 (e.g. :8000).', 'universal-adsense-kit' ) ), 400 );
         }
-        if ( function_exists( 'set_time_limit' ) ) {
-            @set_time_limit( 95 ); // phpcs:ignore Squiz.PHP.DiscouragedFunctions.Discouraged
-        }
         $req_args = array(
             'redirection' => 0,
             'limit_response_size' => 65536,
-            'timeout' => 90,
+            'timeout' => 25,
             'headers' => array( 'Content-Type' => 'application/json' ),
             'body'    => wp_json_encode( array( 'text' => $text ) ),
         );
