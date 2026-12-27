@@ -151,6 +151,12 @@ class UASK_Article_Writer {
      * @return array
      */
     public static function get_internal_link_candidates( $category_name = '', $topic = '', $focus_kw = '', $exclude_post_id = 0 ) {
+        $rev       = (string) get_option( 'uask_audit_revision', '0' );
+        $cache_key = 'uask_aw_intlinks_' . substr( hash( 'sha256', $rev . '|' . $category_name . '|' . $topic . '|' . $focus_kw . '|' . (int) $exclude_post_id ), 0, 20 );
+        $cached    = function_exists( 'get_transient' ) ? get_transient( $cache_key ) : false;
+        if ( is_array( $cached ) ) {
+            return $cached;
+        }
         $links   = array();
         $cat_obj = '' !== trim( (string) $category_name ) ? get_term_by( 'name', $category_name, 'category' ) : null;
         $cat_id  = ( $cat_obj && ! is_wp_error( $cat_obj ) ) ? (int) $cat_obj->term_id : 0;
@@ -237,7 +243,11 @@ class UASK_Article_Writer {
                 }
             }
         }
-        return array_slice( $links, 0, 16 );
+        $result = array_slice( $links, 0, 16 );
+        if ( function_exists( 'set_transient' ) ) {
+            set_transient( $cache_key, $result, 300 );
+        }
+        return $result;
     }
 
     /**

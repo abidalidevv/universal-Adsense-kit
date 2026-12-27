@@ -384,7 +384,10 @@ class UASK_Content_Ops {
             if ( is_wp_error( $saved ) || ! $saved || 'publish' !== get_post_status( $id ) || ! $target || isset( $taken[ $target ] ) ) {
                 throw new RuntimeException();
             }
-            update_option( 'uask_merge_recovery', $snapshot, false );
+            $phase = 'update recovery snapshot';
+            if ( ! update_option( 'uask_merge_recovery', $snapshot, false ) || get_option( 'uask_merge_recovery' ) !== $snapshot ) {
+                throw new RuntimeException();
+            }
             $phase = 'save redirect map';
             $next = (array) $map;
             foreach ( $snapshot['posts'] as $row ) {
@@ -473,8 +476,15 @@ class UASK_Content_Ops {
             if ( $id && 'draft' !== get_post_status( $id ) ) {
                 $issues[] = 'check replacement';
             }
-            if ( ! $issues && get_option( 'uask_merge_recovery' ) === $snapshot && ! delete_option( 'uask_merge_recovery' ) ) {
-                $issues[] = 'snapshot still present';
+            if ( ! $issues ) {
+                $stored_snap = get_option( 'uask_merge_recovery' );
+                $same_merge  = is_array( $stored_snap )
+                    && (int) ( $stored_snap['id'] ?? -1 ) === (int) $id
+                    && ( $stored_snap['posts'] ?? null ) === $snapshot['posts']
+                    && ( $stored_snap['map'] ?? null ) === $snapshot['map'];
+                if ( $same_merge && ! delete_option( 'uask_merge_recovery' ) ) {
+                    $issues[] = 'snapshot still present';
+                }
             }
         } catch ( Throwable $error ) {
             $issues[] = 'rollback write failed';

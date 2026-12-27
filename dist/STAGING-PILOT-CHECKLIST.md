@@ -1,6 +1,6 @@
-# Universal AdSense Kit `v3.2.6` — 5–10 Staging Websites Pilot Checklist
+# Universal AdSense Kit `v3.2.7` — 5–10 Staging Websites Pilot Checklist
 
-**Goal:** Validate `dist/universal-adsense-kit-v2.zip` (`SHA-256: 7a813abe472d10f0fcad6490cd8228c2aa6a79b2d7a29dcb3128ff386df52e4b`) on real **Hostinger / shared hosting** across 5–10 staging websites before rolling out to 100+ sites / 6 team PCs.
+**Goal:** Validate `dist/universal-adsense-kit-v2.zip` (`SHA-256: 50d57a63c95076a67fceb26325c9b1a2fdf1f2405719f43bfc76f51d2fff6110`) on real **Hostinger / shared hosting** across 5–10 staging websites before rolling out to 100+ sites / 6 team PCs.
 
 > **Safety Rule:** Always take a full hosting backup (files + database) before running Stage 1/2/3 cleanup on any site. Never run AdSense review traffic tricks or fake clicks.
 
@@ -8,9 +8,9 @@
 
 ## 1. Pre-Pilot Setup (Per Staging Site)
 - [ ] Verify PHP version (`7.4` or `8.x`), WordPress version (`6.0`+), `GD` or `Imagick` enabled, `mbstring` & `zlib` status noted.
-- [ ] Upload & activate `dist/universal-adsense-kit-v2.zip` (confirm version `3.2.6` in Plugins list).
+- [ ] Upload & activate `dist/universal-adsense-kit-v2.zip` (confirm version `3.2.7` in Plugins list).
 - [ ] Complete **all 6 Setup Wizard steps** with genuine domain, niche, language, author/editor name, and email.
-- [ ] Confirm **AdVantage Press** theme (`3.2.6`) installed & active, and `.ap-hero` stays OFF unless intentionally enabled.
+- [ ] Confirm **AdVantage Press** theme (`3.2.7`) installed & active, and `.ap-hero` stays OFF unless intentionally enabled.
 - [ ] If on LiteSpeed host, verify LiteSpeed Cache excludes `/ads.txt`, `/robots.txt`, `/sitemap_index.xml`, and `/llms.txt`.
 - [ ] Configure **FluentSMTP** (or host SMTP) and send 1 real test email via the Contact Form — verify inbox delivery + spam score + Contact Inbox entry.
 
@@ -46,7 +46,7 @@
 - [ ] Export **Pre-Cleanup Config Snapshot (`.json`)** + **Readiness Evidence JSON** + **P3 review export** safely offline.
 - [ ] Run **Stage 1** → confirm AI Writer/Scanner still work & public site intact.
 - [ ] Run **Stage 2** → confirm lean runtime works, orphan DeepScan cron removed, Contact Form + Inbox intact.
-- [ ] On **1 disposable staging site**, run **Stage 3** → confirm MU runtime (`84,245` B) loads cleanly, `0` PHP errors in host error log, watermarked images & charts survive `0` broken, publish a brand-new post and confirm sitemap updates.
+- [ ] On **1 disposable staging site**, run **Stage 3** → confirm MU runtime (`85,380` B) loads cleanly, `0` PHP errors in host error log, watermarked images & charts survive `0` broken, publish a brand-new post and confirm sitemap updates.
 
 ## 6. Pilot Sign-Off Matrix (5–10 Sites)
 

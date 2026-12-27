@@ -19,7 +19,7 @@ if ( ! defined( 'DB_NAME' ) || 'uaskp6' !== DB_NAME || 'lab_' !== $table_prefix 
 }
 wp_set_current_user( 1 );
 switch_theme( 'advantage-press' );
-assert( '3.2.6' === UASK_VERSION && '3.2.6' === AP_THEME_VERSION );
+assert( '3.2.7' === UASK_VERSION && '3.2.7' === AP_THEME_VERSION );
 
 // 1. 100 simulated domains produce diverse dynamic CSS with zero external font URLs.
 $css_set = array();

@@ -351,7 +351,7 @@ class UASK_AI_Writer {
 
         if ( 'openai' === $provider ) {
             $chosen = '' !== $model ? $model : 'gpt-4o-mini';
-            return self::call_openai_compatible( 'https://api.openai.com/v1/chat/completions', $api_key, $chosen, $system, $prompt, min( 22, max( 5, $time_left() ) ), $max_tokens );
+            return self::call_openai_compatible( 'https://api.openai.com/v1/chat/completions', $api_key, $chosen, $system, $prompt, min( 22, max( 4, $time_left() ) ), $max_tokens );
         }
 
         if ( 'cerebras' === $provider ) {
@@ -1092,14 +1092,27 @@ class UASK_AI_Writer {
      * Dispatch completion cleanly with automatic failover across other saved free keys
      * when auto_fallback is enabled in API Settings (keeps multi-chunk long articles resilient).
      */
-    private static function dispatch_with_fallback( $primary_provider, $direct_key, $model, $system, $prompt, $budget_sec = 25, $max_tokens = 900 ) {
+    private static function is_non_retryable_error( $err ) {
+        if ( ! is_wp_error( $err ) ) {
+            return false;
+        }
+        $edata   = $err->get_error_data();
+        $estatus = is_array( $edata ) ? (int) ( $edata['status'] ?? 0 ) : 0;
+        return in_array( $estatus, array( 400, 401, 403 ), true ) || 'uask_incomplete' === $err->get_error_code();
+    }
+
+    private static function dispatch_with_fallback( $primary_provider, $direct_key, $model, $system, $prompt, $budget_sec = 25, $max_tokens = 900, $shared_deadline = 0.0 ) {
         $primary_key = self::resolve_api_key( $direct_key, $primary_provider );
         if ( false !== strpos( $primary_key, '*' ) ) {
             return new WP_Error( 'uask_masked_key', __( 'Saved API key contains "*" characters. Please complete it in Universal Kit -> AI & Detector APIs.', 'universal-adsense-kit' ) );
         }
-        // Single shared wall-clock deadline across primary + fallbacks prevents 100s PHP max_execution_time hangs.
-        $deadline  = microtime( true ) + min( 25, max( 1, (int) $budget_sec ) );
-        $last_err  = null;
+        // Single shared wall-clock deadline across primary, fallbacks, model discovery, AND recovery retries.
+        $now      = microtime( true );
+        $deadline = $shared_deadline > 0.0 ? min( $shared_deadline, $now + min( 25, max( 1, (int) $budget_sec ) ) ) : ( $now + min( 25, max( 1, (int) $budget_sec ) ) );
+        if ( (int) floor( $deadline - $now ) < 4 ) {
+            return new WP_Error( 'uask_ai_budget', __( 'AI time budget reached (25s shared limit). Please retry this chunk.', 'universal-adsense-kit' ) );
+        }
+        $last_err = null;
         $saved    = function_exists( 'get_option' ) ? get_option( 'uask_api_settings', array() ) : array();
         $allow_fb = empty( $direct_key ) && ( ! isset( $saved['auto_fallback'] ) || ! empty( $saved['auto_fallback'] ) );
         $has_fb   = false;
@@ -1118,10 +1131,7 @@ class UASK_AI_Writer {
                 return $res;
             }
             $last_err = $res;
-            $edata    = $res->get_error_data();
-            $estatus  = is_array( $edata ) ? (int) ( $edata['status'] ?? 0 ) : 0;
-            // Do not burn backup keys on malformed/auth requests or partial HTML truncation.
-            if ( in_array( $estatus, array( 400, 401, 403 ), true ) || 'uask_incomplete' === $res->get_error_code() ) {
+            if ( self::is_non_retryable_error( $res ) ) {
                 return $res;
             }
         }
@@ -1146,6 +1156,9 @@ class UASK_AI_Writer {
                     return $fb_res;
                 }
                 $last_err = $fb_res;
+                if ( self::is_non_retryable_error( $fb_res ) ) {
+                    return $fb_res;
+                }
             }
         }
 
@@ -1577,15 +1590,16 @@ class UASK_AI_Writer {
                 . "[[IMAGE_SLOTS]]3-5 lines formatted as: after section N | what photo/screenshot/chart | alt text[[/IMAGE_SLOTS]]\n"
                 . "[[NEEDS_FROM_EDITOR]]Bullet list of exact first-hand photos, prices, dates, local rules, or test results the human editor must fill in before publishing[[/NEEDS_FROM_EDITOR]]";
 
-            $raw = self::dispatch_with_fallback( $provider, $raw_key, $model, $system, $prompt, 25, $max_tok );
+            $shared_dl = microtime( true ) + 25;
+            $raw = self::dispatch_with_fallback( $provider, $raw_key, $model, $system, $prompt, 25, $max_tok, $shared_dl );
             if ( is_wp_error( $raw ) ) {
                 return $raw;
             }
             $clean = self::strip_thinking_and_fences( $raw );
             $intro = self::checked_html( self::extract_tag( $clean, 'INTRO_HTML' ) );
-            if ( is_wp_error( $intro ) && 'uask_incomplete' === $intro->get_error_code() ) {
-                // One bounded retry strictly for malformed/missing HTML tags (never retries 429/401).
-                $raw2 = self::dispatch_with_fallback( $provider, $raw_key, $model, $system, $prompt, 20, $max_tok );
+            if ( is_wp_error( $intro ) && 'uask_incomplete' === $intro->get_error_code() && (int) floor( $shared_dl - microtime( true ) ) >= 4 ) {
+                // One bounded retry strictly within the shared 25s deadline (never retries 429/401).
+                $raw2 = self::dispatch_with_fallback( $provider, $raw_key, $model, $system, $prompt, 25, $max_tok, $shared_dl );
                 if ( ! is_wp_error( $raw2 ) ) {
                     $clean = self::strip_thinking_and_fences( $raw2 );
                     $intro = self::checked_html( self::extract_tag( $clean, 'INTRO_HTML' ) );
@@ -1704,7 +1718,8 @@ class UASK_AI_Writer {
                 . "[[SECTION_HTML]]<h2>{$sec_title}</h2>...[[/SECTION_HTML]]\n"
                 . "[[SECTION_SUMMARY]]One factual line (max 25 words) summarizing this section's main takeaway so later sections do not repeat it.[[/SECTION_SUMMARY]]";
 
-            $raw = self::dispatch_with_fallback( $provider, $raw_key, $model, $system, $prompt, 25, $max_tok );
+            $shared_dl = microtime( true ) + 25;
+            $raw = self::dispatch_with_fallback( $provider, $raw_key, $model, $system, $prompt, 25, $max_tok, $shared_dl );
             if ( is_wp_error( $raw ) ) {
                 return $raw;
             }
@@ -1714,8 +1729,8 @@ class UASK_AI_Writer {
                 $html = trim( (string) preg_replace( '/\[\[SECTION_SUMMARY\]\].*?\[\[\/SECTION_SUMMARY\]\]/is', '', $clean ) );
             }
             $clean_html = self::checked_html( preg_replace( '#</?h1[^>]*>#i', '', $html ) );
-            if ( is_wp_error( $clean_html ) && 'uask_incomplete' === $clean_html->get_error_code() ) {
-                $raw2 = self::dispatch_with_fallback( $provider, $raw_key, $model, $system, $prompt, 20, $max_tok );
+            if ( is_wp_error( $clean_html ) && 'uask_incomplete' === $clean_html->get_error_code() && (int) floor( $shared_dl - microtime( true ) ) >= 4 ) {
+                $raw2 = self::dispatch_with_fallback( $provider, $raw_key, $model, $system, $prompt, 25, $max_tok, $shared_dl );
                 if ( ! is_wp_error( $raw2 ) ) {
                     $clean = self::strip_thinking_and_fences( $raw2 );
                     $html  = self::extract_tag( $clean, 'SECTION_HTML' );
@@ -1767,7 +1782,8 @@ class UASK_AI_Writer {
                 . ( '' !== $conclusion_instr ? "\n{$conclusion_instr}\n" : '' )
                 . "\nReturn ONLY:\n[[FAQ_HTML]]<h2>Frequently Asked Questions</h2>...[[/FAQ_HTML]]";
 
-            $raw = self::dispatch_with_fallback( $provider, $raw_key, $model, $system, $prompt, 25, $max_tok );
+            $shared_dl = microtime( true ) + 25;
+            $raw = self::dispatch_with_fallback( $provider, $raw_key, $model, $system, $prompt, 25, $max_tok, $shared_dl );
             if ( is_wp_error( $raw ) ) {
                 return $raw;
             }
@@ -1777,8 +1793,8 @@ class UASK_AI_Writer {
                 $html = $clean;
             }
             $html = self::checked_html( $html );
-            if ( is_wp_error( $html ) && 'uask_incomplete' === $html->get_error_code() ) {
-                $raw2 = self::dispatch_with_fallback( $provider, $raw_key, $model, $system, $prompt, 20, $max_tok );
+            if ( is_wp_error( $html ) && 'uask_incomplete' === $html->get_error_code() && (int) floor( $shared_dl - microtime( true ) ) >= 4 ) {
+                $raw2 = self::dispatch_with_fallback( $provider, $raw_key, $model, $system, $prompt, 25, $max_tok, $shared_dl );
                 if ( ! is_wp_error( $raw2 ) ) {
                     $clean = self::strip_thinking_and_fences( $raw2 );
                     $html2 = self::extract_tag( $clean, 'FAQ_HTML' );

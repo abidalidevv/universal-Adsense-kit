@@ -196,12 +196,14 @@ class UASK_Cleanup {
         if ( $wpdb->get_var( "SELECT meta_id FROM {$wpdb->postmeta} WHERE meta_key='_uask_writer_session' LIMIT 1" ) || $wpdb->last_error ) {
             throw new RuntimeException( 'Writer session cleanup incomplete. Published content and drafts were retained.' );
         }
-        foreach ( array( '_uask_contribution', '_uask_contribution_state' ) as $key ) {
+        foreach ( array( '_uask_contribution', '_uask_contribution_state', '_uask_file_sha256' ) as $key ) {
             delete_post_meta_by_key( $key );
             if ( $wpdb->get_var( $wpdb->prepare( "SELECT meta_id FROM {$wpdb->postmeta} WHERE meta_key=%s LIMIT 1", $key ) ) || $wpdb->last_error ) {
-                throw new RuntimeException( 'Contribution review cleanup incomplete. Retry cleanup.' );
+                throw new RuntimeException( 'Plugin cache/review cleanup incomplete. Retry cleanup.' );
             }
         }
+        // Clear dynamic transient caches introduced in v3.2.x (safe: never touches posts, media, or runtime options).
+        $wpdb->query( "DELETE FROM {$wpdb->options} WHERE option_name LIKE '\_transient\_uask\_aw\_intlinks\_%' OR option_name LIKE '\_transient\_timeout\_uask\_aw\_intlinks\_%' OR option_name LIKE '\_transient\_uask\_mu\_ws\_%' OR option_name LIKE '\_transient\_timeout\_uask\_mu\_ws\_%' OR option_name LIKE '\_transient\_uask\_cf\_rate\_%' OR option_name LIKE '\_transient\_timeout\_uask\_cf\_rate\_%'" ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
     }
 
     private static function remove_option( $key ) {

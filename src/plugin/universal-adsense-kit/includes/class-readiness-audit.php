@@ -444,8 +444,8 @@ class UASK_Readiness_Audit {
             'fix_url'       => admin_url( 'edit.php?post_type=post' ),
         );
 
-        // Live P3 Original Contribution Checker integration across ALL eligible published posts.
-        $p3_summary = self::evaluate_p3_contributions( $inv_data['posts'] );
+        // Live P3 Original Contribution Checker summary aggregated incrementally during bounded inventory pagination.
+        $p3_summary = $inv_data['p3_summary'];
         $p3_status  = $p3_summary['critical'] > 0 || $p3_summary['weak'] > 0
             ? 'fix'
             : ( ( $p3_summary['total'] === 0 || ! $p3_summary['is_complete'] ) ? 'unknown' : 'pass' );
@@ -509,7 +509,7 @@ class UASK_Readiness_Audit {
      */
     private static function collect_live_post_inventory() {
         $items       = array();
-        $eligible    = array();
+        $p3_agg      = array( 'total' => 0, 'reviewed' => 0, 'unchecked' => 0, 'stale' => 0, 'critical' => 0, 'weak' => 0, 'pending' => 0, 'incomplete' => 0, 'is_complete' => false, 'flagged' => array() );
         $paged       = 1;
         $per_page    = 100;
         $max_pages   = 50; // 5,000 posts bounded safety ceiling
@@ -517,13 +517,16 @@ class UASK_Readiness_Audit {
         $truncated   = false;
         do {
             $posts = get_posts( array(
-                'post_type'      => 'post',
-                'post_status'    => 'publish',
-                'posts_per_page' => $per_page,
-                'paged'          => $paged,
-                'orderby'        => 'ID',
-                'order'          => 'ASC',
+                'post_type'              => 'post',
+                'post_status'            => 'publish',
+                'posts_per_page'         => $per_page,
+                'paged'                  => $paged,
+                'orderby'                => 'ID',
+                'order'                  => 'ASC',
+                'no_found_rows'          => true,
+                'update_post_term_cache' => false,
             ) );
+            $batch_eligible = array();
             foreach ( (array) $posts as $p ) {
                 if ( ! $p || 'post' !== $p->post_type || 'publish' !== $p->post_status ) {
                     continue;
@@ -540,22 +543,41 @@ class UASK_Readiness_Audit {
                     'words'     => $words,
                 );
                 if ( ! $prot ) {
-                    $eligible[] = $p;
+                    $batch_eligible[] = $p;
+                }
+            }
+            if ( ! empty( $batch_eligible ) ) {
+                $bp = self::evaluate_p3_contributions( $batch_eligible );
+                foreach ( array( 'total', 'reviewed', 'unchecked', 'stale', 'critical', 'weak', 'pending', 'incomplete' ) as $ck ) {
+                    $p3_agg[ $ck ] += (int) ( $bp[ $ck ] ?? 0 );
+                }
+                if ( count( $p3_agg['flagged'] ) < 50 && ! empty( $bp['flagged'] ) ) {
+                    $p3_agg['flagged'] = array_slice( array_merge( $p3_agg['flagged'], $bp['flagged'] ), 0, 50 );
                 }
             }
             $fetched = count( (array) $posts );
+            if ( function_exists( 'clean_post_cache' ) ) {
+                foreach ( (array) $posts as $cp ) {
+                    if ( isset( $cp->ID ) ) {
+                        clean_post_cache( (int) $cp->ID );
+                    }
+                }
+            }
+            unset( $posts, $batch_eligible );
             ++$paged;
             if ( $paged > $max_pages && $fetched === $per_page ) {
                 $truncated = true;
                 break;
             }
         } while ( $fetched === $per_page );
+        $p3_agg['is_complete'] = ( $p3_agg['total'] > 0 && 0 === $p3_agg['incomplete'] );
         if ( $total_found > count( $items ) ) {
             $truncated = true;
         }
         return array(
-            'posts'       => $eligible,
+            'posts'       => array(),
             'items'       => $items,
+            'p3_summary'  => $p3_agg,
             'total_found' => max( $total_found, count( $items ) ),
             'truncated'   => $truncated,
         );

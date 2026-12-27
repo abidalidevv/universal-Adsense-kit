@@ -66,10 +66,13 @@ class UASK_Independence_Tools {
             } while ( count( (array) $batch ) === 100 );
         }
 
-        $media_hashes = array();
-        $media_total  = 0;
-        $media_cap    = 500;
-        $media_sample = false;
+        $media_hashes  = array();
+        $media_total   = 0;
+        $media_pending = 0;
+        $hash_budget   = 60; // Bounded incremental uncached hashing per request; cached hashes cost zero disk I/O.
+        $hashed_now    = 0;
+        $media_cap     = 500;
+        $media_sample  = false;
         if ( function_exists( 'get_posts' ) && function_exists( 'get_attached_file' ) ) {
             $paged = 1;
             do {
@@ -95,11 +98,16 @@ class UASK_Independence_Tools {
                         $cached  = get_post_meta( (int) $aid, '_uask_file_sha256', true );
                         if ( is_string( $cached ) && 0 === strpos( $cached, $sig_key . '|' ) ) {
                             $h = substr( $cached, strlen( $sig_key ) + 1 );
-                        } else {
+                        } elseif ( $hashed_now < $hash_budget ) {
+                            ++$hashed_now;
                             $h = (string) @hash_file( 'sha256', $f );
                             if ( '' !== $h ) {
                                 update_post_meta( (int) $aid, '_uask_file_sha256', $sig_key . '|' . substr( $h, 0, 24 ) );
                             }
+                        } else {
+                            ++$media_pending;
+                            $media_sample = true;
+                            continue;
                         }
                         if ( is_string( $h ) && '' !== $h ) {
                             $media_hashes[] = substr( $h, 0, 24 );
@@ -125,7 +133,8 @@ class UASK_Independence_Tools {
         $sig['titles_included'] = count( $titles );
         $sig['media_total']     = max( $media_total, count( $media_hashes ) );
         $sig['media_included']  = count( $media_hashes );
-        $sig['coverage_mode']   = ( $titles_sample || $media_sample || ! empty( $sig['sampled'] ) ) ? 'sampled' : 'complete';
+        $sig['media_pending']   = $media_pending;
+        $sig['coverage_mode']   = ( $titles_sample || $media_sample || $media_pending > 0 || ! empty( $sig['sampled'] ) ) ? 'sampled' : 'complete';
         return $sig;
     }
 

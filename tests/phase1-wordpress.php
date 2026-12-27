@@ -156,7 +156,7 @@ if ( 'three' === $mode ) {
 if ( 'mu' === $mode ) {
     assert( ! class_exists( 'UASK_Plugin' ) && ! class_exists( 'UASK_Indexing' ) && ! class_exists( 'UASK_AI_Writer' ) );
     assert( shortcode_exists( 'uask_sitemap' ) && ! shortcode_exists( 'uask_contact_form' ) );
-    assert( 'ur' === UASK_Languages::current_lang() && '3.2.6' === UASK_VERSION );
+    assert( 'ur' === UASK_Languages::current_lang() && '3.2.7' === UASK_VERSION );
     assert( '[uask_sitemap]' === get_post_field( 'post_content', $ids['map'] ) );
     assert( get_option( 'ap_standalone_seo' ) && ! get_option( 'uask_api_settings' ) && get_option( 'uask_redirects_301' ) );
     $new = p1_post( 'Dynamic garden update', 'Editor test.', 'post' );

@@ -18,7 +18,7 @@ if ( ! defined( 'DB_NAME' ) || 'uaskp9' !== DB_NAME || 'lab_' !== $table_prefix 
     exit( 2 );
 }
 wp_set_current_user( 1 );
-assert( '3.2.6' === UASK_VERSION && class_exists( 'UASK_Readiness_Report' ) );
+assert( '3.2.7' === UASK_VERSION && class_exists( 'UASK_Readiness_Report' ) );
 
 // 1. Live Readiness Audit includes separated readiness_v3 5-bucket summary & hard 100% cap.
 $audit = UASK_Readiness_Audit::run_audit();
@@ -31,7 +31,7 @@ echo "PASS P9-01 live audit returns 5-bucket readiness_v3 & blocks false 100%\n"
 // 2. Sanitized evidence export (schema v2) contains owner_strategy, contribution_summary & zero secrets.
 $exp = UASK_Readiness_Report::export_evidence( $audit );
 $json = wp_json_encode( $exp );
-assert( 2 === $exp['schema_version'] && '3.2.6' === $exp['uask_version'] && isset( $exp['owner_strategy'], $exp['contribution_summary'], $exp['checks'] ) );
+assert( 2 === $exp['schema_version'] && '3.2.7' === $exp['uask_version'] && isset( $exp['owner_strategy'], $exp['contribution_summary'], $exp['checks'] ) );
 assert( false === stripos( $json, 'api_key' ) && false === stripos( $json, 'sk-or-' ) );
 echo "PASS P9-02 sanitized evidence export schema v2 verified\n";
 
