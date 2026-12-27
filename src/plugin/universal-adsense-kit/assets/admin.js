@@ -2332,6 +2332,54 @@
       });
     })();
 
+    /* P4 Site Knowledge Profile bindings: specializations, independent region/currency/units, brand alternatives */
+    (function () {
+      var nicheEl = document.getElementById('uask_niche');
+      var specEl = document.getElementById('uask_specialization_id');
+      var regEl = document.getElementById('uask_target_regions');
+      var curEl = document.getElementById('uask_currency');
+      var unitEl = document.getElementById('uask_units');
+      var ctryEl = document.getElementById('uask_country');
+      var siteEl = document.getElementById('uask_site_name');
+      var shortEl = document.getElementById('uask_short_title');
+      var tagEl = document.getElementById('uask_tagline');
+
+      function filterSpecs() {
+        if (!specEl || !nicheEl) return;
+        var n = nicheEl.value || '';
+        Array.prototype.forEach.call(specEl.options, function (opt) {
+          if (!opt.value) return;
+          var ok = !n || opt.getAttribute('data-niche') === n;
+          opt.hidden = !ok;
+          opt.disabled = !ok;
+        });
+        if (specEl.selectedOptions && specEl.selectedOptions[0] && specEl.selectedOptions[0].disabled) {
+          specEl.value = '';
+        }
+      }
+      if (nicheEl && specEl) {
+        nicheEl.addEventListener('change', filterSpecs);
+        filterSpecs();
+      }
+      if (regEl) {
+        regEl.addEventListener('change', function () {
+          var opt = regEl.options[regEl.selectedIndex];
+          if (!opt) return;
+          if (curEl && opt.getAttribute('data-currency')) { curEl.value = opt.getAttribute('data-currency'); }
+          if (unitEl && opt.getAttribute('data-units')) { unitEl.value = opt.getAttribute('data-units'); }
+          if (ctryEl && !ctryEl.value.trim()) { ctryEl.value = opt.textContent.trim(); }
+        });
+      }
+      Array.prototype.forEach.call(document.querySelectorAll('.uask-apply-brand-alt'), function (btn) {
+        btn.addEventListener('click', function () {
+          if (siteEl && btn.getAttribute('data-title')) { siteEl.value = btn.getAttribute('data-title'); }
+          if (shortEl && btn.getAttribute('data-short')) { shortEl.value = btn.getAttribute('data-short'); }
+          if (tagEl && btn.getAttribute('data-tagline')) { tagEl.value = btn.getAttribute('data-tagline'); }
+          if (typeof renderLiveBrandAssets === 'function') { renderLiveBrandAssets(); }
+        });
+      });
+    })();
+
     updatePreflightChecks();
     renderLiveBrandAssets();
   });

@@ -381,7 +381,7 @@ final class UASK_Contribution {
     }
 
     private static function defaults( $id ) {
-        $site = (array) get_option( 'uask_site_profile', array() );
+        $site = class_exists( 'UASK_Site_Profile' ) ? UASK_Site_Profile::get( true ) : (array) get_option( 'uask_site_profile', array() );
         $cats = get_the_category( $id );
         return array(
             'niche' => ( $site['custom_niche'] ?? '' ) ?: ( $site['niche_label'] ?? $site['niche'] ?? '' ),
@@ -403,9 +403,10 @@ final class UASK_Contribution {
             }
         }
         if ( is_array( $terms ) ) { ksort( $terms ); }
+        $fp = class_exists( 'UASK_Site_Profile' ) ? UASK_Site_Profile::evidence_fingerprint() : '';
         return self::digest( array( self::VERSION, $p->ID, $p->post_title, $p->post_content, $p->post_excerpt,
             $p->post_author, $p->post_name, get_post_thumbnail_id( $p ), get_post_meta( $p->ID, '_uask_meta_desc', true ),
-            $terms, self::defaults( $p->ID ) ) );
+            $terms, self::defaults( $p->ID ), $fp ) );
     }
 
     public static function meta_changed( $mid, $id, $key ) {

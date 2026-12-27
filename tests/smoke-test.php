@@ -5,7 +5,7 @@
 
 $root = dirname( __DIR__ );
 define( 'ABSPATH', $root . '/' );
-define( 'UASK_VERSION', '2.4.0' );
+define( 'UASK_VERSION', '2.5.0' );
 define( 'UASK_PATH', $root . '/src/plugin/universal-adsense-kit/' );
 define( 'UASK_URL', 'https://example.test/wp-content/plugins/universal-adsense-kit/' );
 define( 'OBJECT', 'OBJECT' );
@@ -36,7 +36,7 @@ function get_option( $k, $def = false ) {
     if ( 'admin_email' === $k ) return 'contact@sampledomain.test';
     return $def;
 }
-function update_option( $k, $v ) { return true; }
+function update_option( $k, $v ) { if ( ! empty( $GLOBALS['p4_store_options'] ) ) { $GLOBALS['ml_options'][ $k ] = $v; } return true; }
 function current_time( $type = 'mysql', $gmt = 0 ) { return 'timestamp' === $type ? time() : gmdate( 'Y-m-d H:i:s' ); }
 function date_i18n( $fmt ) { return gmdate( $fmt ); }
 function add_action() {}
@@ -728,12 +728,12 @@ $cln_src  = file_get_contents( $root . '/src/plugin/universal-adsense-kit/includ
 assert( false !== strpos( $dh_src, 'uask_deep_health_action' ) && false !== strpos( $dh_src, 'uask_bg_deepscan_tick' ) && false !== strpos( $dh_src, 'uask-deep-health' ) && false !== strpos( $cln_src, "'includes/class-deep-health.php'" ), 'DeepScan Health module or Stage 2 cleanup path missing' );
 assert( false !== strpos( $acss_src, '.uask-aw-page' ) && false !== strpos( $acss_src, '.uask-scan-page' ) && false !== strpos( $acss_src, '.uask-seo-page' ) && false !== strpos( $acss_src, '.uask-api-settings-page' ) && false !== strpos( $acss_src, '.uask-audit-tools-card' ) && false !== strpos( $acss_src, '.uask-cleanup-card' ) && false !== strpos( $acss_src, '.uask-health-page' ), 'Scoped CSS fixes for Article Writer, Scanner, API Settings, SEO, Audit/Cleanup cards, or DeepScan Health missing' );
 assert( false !== strpos( file_get_contents( $root . '/documentation.html' ), 'data:image/png;base64,' ) && false !== strpos( file_get_contents( $root . '/dist/SETUP-GUIDE-ROMAN-URDU.html' ), 'data:image/png;base64,' ), 'Documentation screenshots missing' );
-assert( false === strpos( $main_php_src, "strpos( \$uask_req_uri, 'wp-admin' )" ) && false !== strpos( $main_php_src, 'https://abidalidev.com' ) && false !== strpos( $main_php_src, 'https://github.com/abidalidevv/universal-Adsense-kit' ) && false !== strpos( $main_php_src, "define( 'UASK_VERSION', '2.4.0' )" ), 'Frontend wp-admin false-trigger fix or v2.4.0 abidalidev.com/GitHub metadata missing' );
+assert( false === strpos( $main_php_src, "strpos( \$uask_req_uri, 'wp-admin' )" ) && false !== strpos( $main_php_src, 'https://abidalidev.com' ) && false !== strpos( $main_php_src, 'https://github.com/abidalidevv/universal-Adsense-kit' ) && false !== strpos( $main_php_src, "define( 'UASK_VERSION', '2.5.0' )" ), 'Frontend wp-admin false-trigger fix or v2.5.0 abidalidev.com/GitHub metadata missing' );
 assert( false !== strpos( $cln_src, 'uask_bg_deepscan_tick' ) && false !== strpos( $cln_src, 'uask_404_log' ) && false !== strpos( $cln_src, 'uask_api_settings' ), 'Stage 2/3 orphan cron or option cleanup missing' );
 assert( false !== strpos( $seo_src, 'uask_clear_404_log' ) && false !== strpos( $seo_src, 'uask_404_wlock' ) && false !== strpos( $seo_src, 'phpmyadmin' ) && false !== strpos( $seo_src, 'small logos/screenshots skipped' ) && false !== strpos( $seo_src, '$orig_sz <= 102400' ), '404 clear/throttle, scanner probe filter, or small-image WebP skip missing' );
 assert( false !== strpos( $wiz_src, 'LiteSpeed Host Detected' ) && false !== strpos( $audit_src, "\$depth_ok ? 'pass' : 'advisory'" ), 'LiteSpeed auto-detect default or 15-article ADVISORY check missing' );
 assert( false !== strpos( $main_php_src, 'function get_parent_menu_slug()' ) && false !== strpos( $aw_src, 'get_parent_menu_slug' ) && false !== strpos( $scan_php, 'get_parent_menu_slug' ) && false !== strpos( $set_php, 'get_parent_menu_slug' ) && false !== strpos( $cops_src, 'get_parent_menu_slug' ) && false !== strpos( $dh_src, 'get_parent_menu_slug' ), 'Dynamic Stage 1 submenu slug helper missing across admin modules' );
-assert( false !== strpos( $seo_src, 'function settings_page_url(' ) && false !== strpos( $dh_src, 'UASK_Audit_Evidence::advance' ) && false !== strpos( file_get_contents( $root . '/src/theme/advantage-press/functions.php' ), "define( 'AP_THEME_VERSION', '2.4.0' )" ), 'Stage 3 settings_page_url(), DeepScan cached parity, or AP_THEME_VERSION 2.4.0 missing' );
+assert( false !== strpos( $seo_src, 'function settings_page_url(' ) && false !== strpos( $dh_src, 'UASK_Audit_Evidence::advance' ) && false !== strpos( file_get_contents( $root . '/src/theme/advantage-press/functions.php' ), "define( 'AP_THEME_VERSION', '2.5.0' )" ), 'Stage 3 settings_page_url(), DeepScan cached parity, or AP_THEME_VERSION 2.5.0 missing' );
 
 $long_html = '';
 for ( $h = 1; $h <= 100; $h++ ) {
@@ -885,3 +885,75 @@ assert( 42.9 === UASK_Contribution::grade( $mini )['score'] );
 assert( UASK_Contribution::grade( $mini, 1 )['critical'] );
 assert( in_array( 'includes/class-contribution.php', UASK_Cleanup::stage2_paths(), true ) && ! in_array( 'includes/class-contribution.php', UASK_Cleanup::stage1_paths(), true ) );
 echo "PASS P3 Q01-Q60 applicable, 8 article cases, language, anti-quota, stability, weighted score and critical hold\n";
+
+/* Phase 4 Site Knowledge Profile, specializations, and 30-42 topic planner. */
+require_once UASK_PATH . 'includes/class-site-profile.php';
+require_once UASK_PATH . 'includes/class-topic-planner.php';
+function wp_generate_uuid4() { return 'uuid-' . bin2hex( random_bytes( 6 ) ); }
+if ( ! function_exists( 'wp_json_encode' ) ) {
+    function wp_json_encode( $data, $options = 0, $depth = 512 ) { return json_encode( $data, $options, $depth ); }
+}
+if ( ! function_exists( 'sanitize_title' ) ) {
+    function sanitize_title( $t ) {
+        $s = trim( (string) preg_replace( '/[^\p{L}\p{N}]+/u', '-', strtolower( strip_tags( (string) $t ) ) ), '-' );
+        return '' !== $s ? $s : 'item';
+    }
+}
+$GLOBALS['p4_store_options'] = true;
+$GLOBALS['ml_options']['uask_site_profile'] = array(
+    'site_name' => 'Legacy Garden', 'domain' => 'sampledomain.test', 'niche' => 'gardening',
+    'language' => 'en', 'author_name' => 'Ali', 'author_role' => 'Editor',
+);
+$legacy_p = UASK_Site_Profile::get( true );
+assert( 1 === $legacy_p['schema_version'] && 0 === $legacy_p['migration_version'] && 'Legacy Garden' === $legacy_p['site_name'] && 'gardening' === $legacy_p['niche'] );
+$saved_p = UASK_Site_Profile::save( array(
+    'niche' => 'gardening', 'specialization_id' => 'gardening-balcony-veg', 'language' => 'en',
+    'target_regions' => 'de', 'currency' => 'EUR', 'units' => 'metric', 'site_name' => 'Balcony DE',
+    'reader_problem' => 'PRIVATE-NOTE-123', 'expertise' => 'Container tests', 'locked_fields' => array( 'site_name' ),
+), 0, 'wizard' );
+assert( ! is_wp_error( $saved_p ) && 1 === $saved_p['profile_revision'] && 'EUR' === $saved_p['currency'] && 'metric' === $saved_p['units'] && 'en' === $saved_p['language'] );
+$pub_only = get_option( 'uask_site_profile', array() );
+assert( ! isset( $pub_only['reader_problem'] ) && ! isset( $pub_only['expertise'] ) );
+$stale_err = UASK_Site_Profile::save( array( 'short_title' => 'X' ), 0, 'owner' );
+assert( is_wp_error( $stale_err ) && 'uask_profile_conflict' === $stale_err->get_error_code() );
+$fp_before = UASK_Site_Profile::evidence_fingerprint();
+$cosmetic  = UASK_Site_Profile::save( array( 'short_title' => 'Balcony' ), 1, 'owner' );
+assert( ! is_wp_error( $cosmetic ) && $fp_before === UASK_Site_Profile::evidence_fingerprint() );
+$locked_try = UASK_Site_Profile::save( array( 'site_name' => 'Overwritten' ), 2, 'import' );
+assert( ! is_wp_error( $locked_try ) && 'Balcony DE' === $locked_try['site_name'] );
+$material = UASK_Site_Profile::save( array( 'currency' => 'GBP' ), 3, 'owner' );
+assert( ! is_wp_error( $material ) && $fp_before !== UASK_Site_Profile::evidence_fingerprint() );
+$port = UASK_Site_Profile::export_portable();
+assert( ! isset( $port['reader_problem'] ) && ! isset( $port['author_name'] ) && ! empty( $port['portable_only'] ) );
+$cross_err = UASK_Site_Profile::import_portable( array_merge( $port, array( 'exported_from_domain' => 'other.test' ) ), false );
+assert( is_wp_error( $cross_err ) && 'uask_cross_domain' === $cross_err->get_error_code() );
+$cross_ok = UASK_Site_Profile::import_portable( array_merge( $port, array( 'exported_from_domain' => 'other.test', 'author_name' => 'Leak Name' ) ), true );
+assert( ! is_wp_error( $cross_ok ) && 'Balcony DE' === $cross_ok['site_name'] );
+$GLOBALS['ml_options']['uask_site_profile']['schema_version'] = 99;
+assert( ! empty( UASK_Site_Profile::get()['_newer_schema'] ) && is_wp_error( UASK_Site_Profile::save( array( 'site_name' => 'Downgrade' ) ) ) );
+unset( $GLOBALS['ml_options']['uask_site_profile'] );
+$alts = UASK_Site_Profile::brand_alternatives( array( 'site_name' => 'Balcony Harvest', 'niche' => 'gardening' ) );
+assert( 3 === count( $alts ) && false !== stripos( $alts[0]['rationale'], 'not checked' ) );
+$spec_all = UASK_Site_Profile::specializations();
+assert( count( $spec_all ) >= 40 );
+foreach ( array( 'gardening', 'technology', 'food' ) as $pri ) {
+    assert( count( UASK_Site_Profile::specializations( $pri ) ) >= 6 );
+}
+$g_plan_de = UASK_Topic_Planner::build_plan( array( 'niche' => 'gardening', 'specialization_id' => 'gardening-balcony-veg', 'language' => 'de', 'target_regions' => 'de', 'country' => 'Germany', 'currency' => 'EUR', 'units' => 'metric' ), array(), 36 );
+$g_plan_ur = UASK_Topic_Planner::build_plan( array( 'niche' => 'gardening', 'specialization_id' => 'gardening-balcony-veg', 'language' => 'ur', 'target_regions' => 'pk', 'country' => 'Pakistan', 'currency' => 'PKR', 'units' => 'metric' ), array(), 30 );
+assert( 36 === $g_plan_de['topic_count'] && 30 === $g_plan_ur['topic_count'] );
+assert( 'Balkongarten' === $g_plan_de['terms'][0]['name'] && 'بالکونی میں باغبانی' === $g_plan_ur['terms'][0]['name'] );
+$g_plan_a = UASK_Topic_Planner::build_plan( array( 'niche' => 'gardening', 'audience' => 'Apartment Beginners', 'language' => 'en', 'target_regions' => 'uk', 'currency' => 'GBP', 'units' => 'metric' ), array(), 32 );
+$g_plan_b = UASK_Topic_Planner::build_plan( array( 'niche' => 'gardening', 'audience' => 'Commercial Growers', 'language' => 'en', 'target_regions' => 'us', 'currency' => 'USD', 'units' => 'imperial' ), array(), 32 );
+assert( $g_plan_a['topics'][0]['title'] !== $g_plan_b['topics'][0]['title'] );
+$g_plan_cust = UASK_Topic_Planner::build_plan( array( 'niche' => 'custom', 'custom_niche' => 'Solar Pumps', 'language' => 'en' ), array(), 30 );
+assert( 30 === $g_plan_cust['topic_count'] && false !== strpos( $g_plan_cust['terms'][0]['name'], 'Solar Pumps' ) );
+assert( UASK_Topic_Planner::save_plan( $g_plan_de ) && 36 === count( UASK_Topic_Planner::get_plan()['topics'] ) );
+foreach ( array( 'includes/data-niche-profiles.php', 'includes/class-site-profile.php', 'includes/class-topic-planner.php' ) as $p4_rel ) {
+    assert( in_array( $p4_rel, UASK_Cleanup::stage2_paths(), true ) && ! in_array( $p4_rel, UASK_Cleanup::stage1_paths(), true ) );
+    assert( false === strpos( $mu_generated, basename( $p4_rel ) ) );
+}
+$GLOBALS['p4_store_options'] = false;
+unset( $GLOBALS['ml_options']['uask_editorial_profile'], $GLOBALS['ml_options']['uask_topic_plan'] );
+assert( false !== strpos( file_get_contents( UASK_PATH . 'includes/class-cleanup.php' ), "'uask_editorial_profile'" ) && false !== strpos( file_get_contents( UASK_PATH . 'includes/class-cleanup.php' ), "'uask_topic_plan'" ) );
+echo "PASS P4 Site Profile v1, private/public split, concurrency, locks, fingerprint, cross-domain guard, 47 specializations, DE/UR/Custom 30-42 topic plans & cleanup manifests\n";

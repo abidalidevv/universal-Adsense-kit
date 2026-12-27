@@ -16,6 +16,9 @@ final class UASK_Audit_Evidence {
             $value = get_option( $key );
             $parts[] = is_scalar( $value ) ? (string) $value : $value;
         }
+        if ( class_exists( 'UASK_Site_Profile' ) ) {
+            $parts[] = UASK_Site_Profile::evidence_fingerprint();
+        }
         return hash( 'sha256', serialize( $parts ) );
     }
 

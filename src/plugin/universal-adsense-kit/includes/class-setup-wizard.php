@@ -472,6 +472,22 @@ class UASK_Setup_Wizard {
 
         $entity_location      = sanitize_text_field( wp_unslash( $_POST['entity_location'] ?? '' ) );
         $affiliate_disclosure = ! empty( $_POST['affiliate_disclosure'] ) ? 1 : 0;
+        $specialization_id    = sanitize_key( wp_unslash( $_POST['specialization_id'] ?? '' ) );
+        $target_regions       = sanitize_key( wp_unslash( $_POST['target_regions'] ?? '' ) );
+        $currency_in          = strtoupper( preg_replace( '/[^A-Za-z]/', '', (string) wp_unslash( $_POST['currency'] ?? '' ) ) );
+        $units_in             = sanitize_key( wp_unslash( $_POST['units'] ?? '' ) );
+        $knowledge_level      = sanitize_key( wp_unslash( $_POST['knowledge_level'] ?? 'beginner' ) );
+        $reader_problem       = sanitize_textarea_field( wp_unslash( $_POST['reader_problem'] ?? '' ) );
+        $expertise_in         = sanitize_textarea_field( wp_unslash( $_POST['expertise'] ?? '' ) );
+        $evidence_available   = sanitize_textarea_field( wp_unslash( $_POST['evidence_available'] ?? '' ) );
+        $evidence_limits      = sanitize_textarea_field( wp_unslash( $_POST['evidence_limits'] ?? '' ) );
+        $restricted_topics    = sanitize_textarea_field( wp_unslash( $_POST['restricted_topics'] ?? '' ) );
+        $short_title          = sanitize_text_field( wp_unslash( $_POST['short_title'] ?? '' ) );
+        $tone_in              = sanitize_text_field( wp_unslash( $_POST['tone'] ?? '' ) );
+        $locked_fields        = array_values( array_unique( array_filter( array_map( 'sanitize_key', (array) wp_unslash( $_POST['locked_fields'] ?? array() ) ) ) ) );
+        $has_exp_rev          = isset( $_POST['expected_profile_revision'] ) && '' !== trim( (string) wp_unslash( $_POST['expected_profile_revision'] ) );
+        $exp_rev              = $has_exp_rev ? absint( wp_unslash( $_POST['expected_profile_revision'] ) ) : null;
+        $topic_target_count   = max( 30, min( 42, absint( $_POST['topic_target_count'] ?? 36 ) ) );
 
         $offline = UASK_Niche_Blueprints::build_offline_pages( array(
             'language'             => $language,
@@ -529,6 +545,21 @@ class UASK_Setup_Wizard {
             'enable_child_theme'       => ! empty( $_POST['enable_child_theme'] ),
             'skip_theme_install'       => ! empty( $_POST['skip_theme_install'] ),
             'starter_mode'             => sanitize_key( wp_unslash( $_POST['starter_post_mode'] ?? ( ! empty( $_POST['create_showcase_draft'] ) ? 'draft' : 'none' ) ) ),
+            'specialization_id'        => $specialization_id,
+            'target_regions'           => $target_regions,
+            'currency'                 => $currency_in,
+            'units'                    => $units_in,
+            'knowledge_level'          => $knowledge_level,
+            'reader_problem'           => $reader_problem,
+            'expertise'                => $expertise_in,
+            'evidence_available'       => $evidence_available,
+            'evidence_limits'          => $evidence_limits,
+            'restricted_topics'        => $restricted_topics,
+            'short_title'              => $short_title,
+            'tone'                     => $tone_in,
+            'locked_fields'            => $locked_fields,
+            'expected_profile_revision'=> $exp_rev,
+            'topic_target_count'       => $topic_target_count,
         );
     }
 
@@ -647,20 +678,46 @@ class UASK_Setup_Wizard {
         $niche_lbl   = ( 'custom' === $req['niche'] && '' !== $req['custom_niche'] )
             ? $req['custom_niche']
             : ( $all_niches[ $req['niche'] ]['label'] ?? $req['niche'] );
-        update_option( 'uask_site_profile', array(
-            'site_name'   => $req['site_name'],
-            'domain'      => $req['domain'],
-            'niche'       => $req['niche'],
-            'category_ids' => array_values( $created_cat_ids ),
-            'custom_niche' => $req['custom_niche'],
-            'niche_label' => $niche_lbl,
-            'sub_angle'   => $req['sub_angle'],
-            'audience'    => $req['audience'],
-            'country'     => $req['country'],
-            'language'    => $req['language'],
-            'author_name' => $req['author_name'],
-            'author_role' => $req['author_role'],
-        ), false );
+        $profile_payload = array(
+            'site_name'          => $req['site_name'],
+            'domain'             => $req['domain'],
+            'niche'              => $req['niche'],
+            'category_ids'       => array_values( $created_cat_ids ),
+            'custom_niche'       => $req['custom_niche'],
+            'niche_label'        => $niche_lbl,
+            'sub_angle'          => $req['sub_angle'],
+            'specialization_id'  => (string) ( $req['specialization_id'] ?? '' ),
+            'audience'           => $req['audience'],
+            'knowledge_level'    => (string) ( $req['knowledge_level'] ?? 'beginner' ),
+            'country'            => $req['country'],
+            'target_regions'     => (string) ( $req['target_regions'] ?? '' ),
+            'language'           => $req['language'],
+            'currency'           => (string) ( $req['currency'] ?? '' ),
+            'units'              => (string) ( $req['units'] ?? '' ),
+            'tagline'            => $req['tagline'],
+            'short_title'        => (string) ( $req['short_title'] ?? '' ),
+            'tone'               => (string) ( $req['tone'] ?? '' ),
+            'author_name'        => $req['author_name'],
+            'author_role'        => $req['author_role'],
+            'locked_fields'      => (array) ( $req['locked_fields'] ?? array() ),
+            'reader_problem'     => (string) ( $req['reader_problem'] ?? '' ),
+            'expertise'          => (string) ( $req['expertise'] ?? '' ),
+            'evidence_available' => (string) ( $req['evidence_available'] ?? '' ),
+            'evidence_limits'    => (string) ( $req['evidence_limits'] ?? '' ),
+            'restricted_topics'  => (string) ( $req['restricted_topics'] ?? '' ),
+        );
+        if ( class_exists( 'UASK_Site_Profile' ) ) {
+            $saved_profile = UASK_Site_Profile::save( $profile_payload, $req['expected_profile_revision'] ?? null, 'wizard' );
+            if ( is_wp_error( $saved_profile ) ) {
+                return $saved_profile;
+            }
+            if ( class_exists( 'UASK_Topic_Planner' ) ) {
+                $plan = UASK_Topic_Planner::build_plan( $saved_profile, $req['all_cats'], (int) ( $req['topic_target_count'] ?? 36 ) );
+                UASK_Topic_Planner::save_plan( $plan );
+            }
+        } else {
+            update_option( 'uask_site_profile', $profile_payload, false );
+        }
 
         $uid = get_current_user_id();
         if ( $uid > 0 ) {
@@ -1358,6 +1415,12 @@ class UASK_Setup_Wizard {
             : self::resolve_editorial_team_name( $site_name );
 
         $niches     = UASK_Niche_Blueprints::get_niches();
+        $site_prof  = class_exists( 'UASK_Site_Profile' ) ? UASK_Site_Profile::get( true ) : array();
+        $regions    = class_exists( 'UASK_Site_Profile' ) ? UASK_Site_Profile::regions() : array();
+        $all_specs  = class_exists( 'UASK_Site_Profile' ) ? UASK_Site_Profile::specializations() : array();
+        $seo_confl  = class_exists( 'UASK_Site_Profile' ) ? UASK_Site_Profile::detect_seo_conflicts() : array();
+        $brand_alts = class_exists( 'UASK_Site_Profile' ) ? UASK_Site_Profile::brand_alternatives( array_merge( $site_prof, array( 'site_name' => $site_name ) ) ) : array();
+        $locked_fs  = (array) ( $site_prof['locked_fields'] ?? array() );
         $design     = function_exists( 'ap_get_design_settings' ) ? ap_get_design_settings() : get_option( 'uask_design_settings', array() );
         $palettes   = function_exists( 'ap_get_palettes' ) ? ap_get_palettes() : array(
             'ocean-editorial'  => array( 'label' => 'Ocean Editorial', 'accent' => '#1d4ed8', 'ink' => '#0f172a' ),
@@ -1570,9 +1633,87 @@ class UASK_Setup_Wizard {
                       <textarea id="uask_ap_facts" class="uask-input" rows="2" placeholder="e.g. Based in Austin, launched in 2026, focuses on hands-on 30-minute recipe tests. Only enter true facts &mdash; AI writes strictly from your details."></textarea>
                     </div>
 
-                    <input type="hidden" id="uask_audience" name="audience" value="">
-                    <input type="hidden" id="uask_country" name="country" value="">
-                    <p class="uask-hint" style="margin-top:8px;"><strong>Auto-Targeting Active:</strong> Readers &amp; region match your <strong>Niche</strong> and <strong>Language</strong> automatically.</p>
+                    <input type="hidden" id="uask_expected_profile_revision" name="expected_profile_revision" value="<?php echo (int) ( $site_prof['profile_revision'] ?? 0 ); ?>">
+                    <details class="uask-accordion" id="uask-profile-targeting" style="margin-top:10px;">
+                      <summary>Site Knowledge Profile &amp; Independent Market Settings (P4)</summary>
+                      <div class="uask-accordion-body">
+                        <div class="uask-grid-2">
+                          <div class="uask-field-group">
+                            <label class="uask-field-label" for="uask_specialization_id">Niche Specialization</label>
+                            <select id="uask_specialization_id" name="specialization_id" class="uask-select">
+                              <option value="">&mdash; General Niche Profile &mdash;</option>
+                              <?php foreach ( $all_specs as $s_id => $s_row ) : ?>
+                                <option value="<?php echo esc_attr( $s_id ); ?>" data-niche="<?php echo esc_attr( $s_row['niche'] ?? '' ); ?>" <?php selected( (string) ( $site_prof['specialization_id'] ?? '' ), $s_id ); ?>><?php echo esc_html( (string) ( $s_row['label'] ?? $s_id ) ); ?></option>
+                              <?php endforeach; ?>
+                            </select>
+                          </div>
+                          <div class="uask-field-group">
+                            <label class="uask-field-label" for="uask_target_regions">Target Region / Market (Independent of Language)</label>
+                            <select id="uask_target_regions" name="target_regions" class="uask-select">
+                              <?php foreach ( $regions as $r_code => $r_meta ) : ?>
+                                <option value="<?php echo esc_attr( $r_code ); ?>" data-currency="<?php echo esc_attr( $r_meta['currency'] ?? 'USD' ); ?>" data-units="<?php echo esc_attr( $r_meta['units'] ?? 'metric' ); ?>" <?php selected( (string) ( $site_prof['target_regions'] ?? 'global' ), $r_code ); ?>><?php echo esc_html( (string) ( $r_meta['label'] ?? $r_code ) ); ?></option>
+                              <?php endforeach; ?>
+                            </select>
+                          </div>
+                          <div class="uask-field-group">
+                            <label class="uask-field-label" for="uask_currency">Currency (ISO Code)</label>
+                            <input class="uask-input" id="uask_currency" name="currency" maxlength="3" value="<?php echo esc_attr( (string) ( $site_prof['currency'] ?? 'USD' ) ); ?>" placeholder="USD, GBP, EUR, PKR">
+                          </div>
+                          <div class="uask-field-group">
+                            <label class="uask-field-label" for="uask_units">Measurement Units</label>
+                            <select id="uask_units" name="units" class="uask-select">
+                              <option value="metric" <?php selected( (string) ( $site_prof['units'] ?? 'metric' ), 'metric' ); ?>>Metric (cm, kg, L, &deg;C)</option>
+                              <option value="imperial" <?php selected( (string) ( $site_prof['units'] ?? 'metric' ), 'imperial' ); ?>>Imperial (in, lb, gal, &deg;F)</option>
+                              <option value="mixed" <?php selected( (string) ( $site_prof['units'] ?? 'metric' ), 'mixed' ); ?>>Mixed (Both)</option>
+                            </select>
+                          </div>
+                          <div class="uask-field-group">
+                            <label class="uask-field-label" for="uask_audience">Target Audience</label>
+                            <input class="uask-input" id="uask_audience" name="audience" value="<?php echo esc_attr( (string) ( $site_prof['audience'] ?? '' ) ); ?>" placeholder="e.g. Beginner balcony growers in UK apartments">
+                          </div>
+                          <div class="uask-field-group">
+                            <label class="uask-field-label" for="uask_country">Country / Market Label</label>
+                            <input class="uask-input" id="uask_country" name="country" value="<?php echo esc_attr( (string) ( $site_prof['country'] ?? '' ) ); ?>" placeholder="e.g. United Kingdom">
+                          </div>
+                          <div class="uask-field-group">
+                            <label class="uask-field-label" for="uask_knowledge_level">Reader Knowledge Level</label>
+                            <select id="uask_knowledge_level" name="knowledge_level" class="uask-select">
+                              <option value="beginner" <?php selected( (string) ( $site_prof['knowledge_level'] ?? 'beginner' ), 'beginner' ); ?>>Beginner</option>
+                              <option value="intermediate" <?php selected( (string) ( $site_prof['knowledge_level'] ?? 'beginner' ), 'intermediate' ); ?>>Intermediate</option>
+                              <option value="advanced" <?php selected( (string) ( $site_prof['knowledge_level'] ?? 'beginner' ), 'advanced' ); ?>>Advanced</option>
+                              <option value="mixed" <?php selected( (string) ( $site_prof['knowledge_level'] ?? 'beginner' ), 'mixed' ); ?>>Mixed</option>
+                            </select>
+                          </div>
+                          <div class="uask-field-group">
+                            <label class="uask-field-label" for="uask_short_title">Short Mobile Brand Title</label>
+                            <input class="uask-input" id="uask_short_title" name="short_title" value="<?php echo esc_attr( (string) ( $site_prof['short_title'] ?? '' ) ); ?>" placeholder="Optional compact header title">
+                          </div>
+                        </div>
+                        <div class="uask-field-group" style="margin-top:8px;">
+                          <label class="uask-field-label" for="uask_reader_problem">Main Reader Problem (Private Editorial Context)</label>
+                          <textarea id="uask_reader_problem" name="reader_problem" class="uask-input" rows="2" placeholder="What concrete task or question brings readers here?"><?php echo esc_textarea( (string) ( $site_prof['reader_problem'] ?? '' ) ); ?></textarea>
+                        </div>
+                        <div class="uask-grid-2" style="margin-top:8px;">
+                          <div class="uask-field-group">
+                            <label class="uask-field-label" for="uask_expertise">Real Expertise / Available Evidence (Private)</label>
+                            <textarea id="uask_expertise" name="expertise" class="uask-input" rows="2" placeholder="Only real skills, notes, photos, or tools you actually have."><?php echo esc_textarea( (string) ( $site_prof['expertise'] ?? '' ) ); ?></textarea>
+                          </div>
+                          <div class="uask-field-group">
+                            <label class="uask-field-label" for="uask_evidence_limits">Evidence Limits &amp; Never-Claim Rules (Private)</label>
+                            <textarea id="uask_evidence_limits" name="evidence_limits" class="uask-input" rows="2" placeholder="e.g. Do not invent product tests or regional frost dates."><?php echo esc_textarea( (string) ( $site_prof['evidence_limits'] ?? '' ) ); ?></textarea>
+                          </div>
+                        </div>
+                        <div class="uask-field-group" style="margin-top:8px;">
+                          <label class="uask-field-label">Lock Selected Choices (Protect from Autopilot / Rerun Overwrites)</label>
+                          <div class="uask-pill-row">
+                            <?php foreach ( array( 'site_name' => 'Site Name', 'tagline' => 'Tagline', 'author_name' => 'Author', 'palette' => 'Palette', 'header_style' => 'Header', 'footer_style' => 'Footer' ) as $lk => $ll ) : ?>
+                              <label class="uask-inline-check"><input type="checkbox" name="locked_fields[]" value="<?php echo esc_attr( $lk ); ?>" <?php checked( in_array( $lk, $locked_fs, true ) ); ?>> <?php echo esc_html( $ll ); ?></label>
+                            <?php endforeach; ?>
+                          </div>
+                        </div>
+                      </div>
+                    </details>
+                    <p class="uask-hint" style="margin-top:8px;"><strong>Profile-Aware Setup:</strong> Edit language, region, currency, and units independently above. Private notes never appear in public <code>/llms.txt</code>.</p>
                   </div>
 
                   <div class="uask-autopilot" id="uask-autopilot-card">
@@ -1721,6 +1862,24 @@ class UASK_Setup_Wizard {
                   </div>
 
                   <div style="margin-top:18px;max-width:720px;">
+                    <?php if ( ! empty( $brand_alts ) ) : ?>
+                    <details class="uask-accordion" id="uask-brand-alts-box" style="margin-bottom:14px;">
+                      <summary>3 Brand &amp; Tagline Alternatives (Domain availability not checked)</summary>
+                      <div class="uask-accordion-body">
+                        <div class="uask-grid-2">
+                          <?php foreach ( $brand_alts as $ba ) : ?>
+                            <div class="uask-onboard-box" style="padding:10px 12px;">
+                              <strong><?php echo esc_html( $ba['title'] ); ?></strong>
+                              <span class="uask-status-pill neutral" style="margin-left:6px;"><?php echo esc_html( 'Logo fit: ' . $ba['logo_fit'] ); ?></span>
+                              <p style="margin:6px 0;font-size:12.5px;"><?php echo esc_html( $ba['tagline'] ); ?></p>
+                              <p class="uask-hint" style="margin:0 0 8px;"><?php echo esc_html( $ba['rationale'] ); ?></p>
+                              <button type="button" class="uask-btn uask-btn-outline uask-btn-sm uask-apply-brand-alt" data-title="<?php echo esc_attr( $ba['title'] ); ?>" data-short="<?php echo esc_attr( $ba['short_title'] ); ?>" data-tagline="<?php echo esc_attr( $ba['tagline'] ); ?>">Use This Idea</button>
+                            </div>
+                          <?php endforeach; ?>
+                        </div>
+                      </div>
+                    </details>
+                    <?php endif; ?>
                     <div class="uask-studio-panel">
                       <div class="uask-studio-top">
                         <strong>Modern Vector Brand Studio</strong>
@@ -2020,6 +2179,19 @@ class UASK_Setup_Wizard {
                   <div class="uask-field-group" style="margin-top:14px;">
                     <label class="uask-field-label" for="uask_custom_cats">Extra Custom Categories (comma-separated)</label>
                     <input class="uask-input" id="uask_custom_cats" name="custom_cats_csv" placeholder="e.g. Quick Reviews, Step-by-Step Guides, FAQs">
+                  </div>
+
+                  <div class="uask-grid-2" style="margin-top:12px;">
+                    <div class="uask-field-group">
+                      <label class="uask-field-label" for="uask_topic_target_count">Editorial Topic Plan Target (30&ndash;42 Planned Articles, No Empty Posts Created)</label>
+                      <input type="number" class="uask-input" id="uask_topic_target_count" name="topic_target_count" min="30" max="42" value="36">
+                      <span class="uask-hint">Saves a structured 30&ndash;42 topic plan with reader tasks, intents, SEO titles, and reusable tags under Content Ops.</span>
+                    </div>
+                    <?php if ( ! empty( $seo_confl ) ) : ?>
+                      <div class="uask-policy-note" style="margin:0;align-self:end;">
+                        <strong>SEO Plugin Detected:</strong> <?php echo esc_html( implode( ', ', $seo_confl ) ); ?> active. Review Settings &rarr; AdSense, Ads.txt &amp; SEO to avoid duplicate meta tags or sitemaps.
+                      </div>
+                    <?php endif; ?>
                   </div>
 
                   <label class="uask-toggle-card" style="margin-top:12px;">

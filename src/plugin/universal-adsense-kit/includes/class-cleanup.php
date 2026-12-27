@@ -26,6 +26,7 @@ class UASK_Cleanup {
         add_action( 'admin_post_uask_cleanup', array( __CLASS__, 'handle_cleanup_action' ) );
         add_action( 'admin_post_uask_export_snapshot', array( __CLASS__, 'handle_export_snapshot' ) );
         add_action( 'admin_post_uask_restore_snapshot', array( __CLASS__, 'handle_restore_snapshot' ) );
+        add_action( 'admin_post_uask_clear_abandoned_launch', array( __CLASS__, 'handle_clear_abandoned_launch' ) );
     }
 
     /**
@@ -63,6 +64,9 @@ class UASK_Cleanup {
             'includes/class-precheck-crawler.php',
             'includes/class-content-ops.php',
             'includes/class-post-quality-metabox.php',
+            'includes/data-niche-profiles.php',
+            'includes/class-site-profile.php',
+            'includes/class-topic-planner.php',
             'includes/class-contribution.php',
             'includes/class-ai-writer.php',
             'includes/class-ai-settings.php',
@@ -169,7 +173,8 @@ class UASK_Cleanup {
             throw new RuntimeException( 'Background scan schedule was not cleared.' );
         }
         $remove = array( 'uask_setup_complete', 'uask_deepscan_state', 'uask_deepscan_report', 'uask_writer_pending',
-            'uask_api_settings', 'uask_detector_endpoint', 'uask_autopilot_cfg', 'uask_audit_confirmations', 'uask_audit_revision' );
+            'uask_api_settings', 'uask_detector_endpoint', 'uask_autopilot_cfg', 'uask_audit_confirmations', 'uask_audit_revision',
+            'uask_editorial_profile', 'uask_topic_plan' );
         if ( $full_uninstall ) {
             $remove[] = 'uask_indexnow_log';
             $remove[] = 'uask_404_log';
@@ -709,6 +714,15 @@ UASK_PROBE;
                 <?php endif; ?>
                 <p><label><input type="checkbox" name="remove_tools" value="1"> For Stage 2 or 3, remove AI tools, saved provider settings, detector endpoint, setup credentials, scan history and finished writer session mappings. My drafts are saved.</label></p>
                 <?php $unsure = get_option( 'uask_writer_pending', array() ); ?>
+                <?php
+                global $wpdb;
+                $abandoned_launch = $wpdb->get_var( $wpdb->prepare( "SELECT option_name FROM {$wpdb->options} WHERE option_name LIKE %s LIMIT 1", $wpdb->esc_like( 'uask_launch_cats_opt_' ) . '%' ) );
+                if ( $abandoned_launch ) :
+                ?>
+                  <div class="notice notice-warning inline">
+                    <p>An unfinished setup launch lock exists (<code><?php echo esc_html( (string) $abandoned_launch ); ?></code>). Resume the wizard if still setting up, or clear it explicitly below after checking Posts &amp; Categories.</p>
+                  </div>
+                <?php endif; ?>
                 <?php if ( $unsure ) : ?>
                   <?php $digest = hash( 'sha256', serialize( $unsure ) ); ?>
                   <?php wp_nonce_field( 'uask_reviewed_' . $digest, 'reviewed_nonce', false ); ?>
@@ -754,6 +768,17 @@ UASK_PROBE;
               <button type="submit" class="button" style="margin-top:6px;">Restore From Pasted JSON</button>
             </form>
           </div>
+          <?php if ( ! empty( $abandoned_launch ) && $can ) : ?>
+            <div class="uask-snapshot-box" style="margin-top:12px;border-left:4px solid #d97706;">
+              <h3 style="margin-top:0;">Abandoned Launch Lock Recovery</h3>
+              <form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>">
+                <input type="hidden" name="action" value="uask_clear_abandoned_launch">
+                <?php wp_nonce_field( 'uask_clear_abandoned_launch' ); ?>
+                <p><label><input type="checkbox" name="confirm_clear_launch" value="1" required> I reviewed Posts &amp; Categories and want to clear unfinished temporary launch options.</label></p>
+                <button type="submit" class="button">Clear Abandoned Launch Lock</button>
+              </form>
+            </div>
+          <?php endif; ?>
         </div>
         <?php
     }
@@ -877,6 +902,33 @@ UASK_PROBE;
         return $data;
     }
 
+
+    /**
+     * Explicit operator recovery for an abandoned launch lock (`uask_launch_cats_*`).
+     * Never called automatically; requires admin capability, nonce, and explicit confirmation checkbox.
+     */
+    public static function handle_clear_abandoned_launch() {
+        if ( ! current_user_can( 'manage_options' ) ) {
+            wp_die( 'Unauthorized' );
+        }
+        check_admin_referer( 'uask_clear_abandoned_launch' );
+        if ( empty( $_POST['confirm_clear_launch'] ) ) {
+            wp_die( 'Confirm abandoned launch cleanup before clearing temporary launch keys.' );
+        }
+        global $wpdb;
+        $names = $wpdb->get_col(
+            $wpdb->prepare(
+                "SELECT option_name FROM {$wpdb->options} WHERE option_name LIKE %s OR option_name LIKE %s",
+                $wpdb->esc_like( 'uask_launch_cats_' ) . '%',
+                $wpdb->esc_like( 'uask_launch_cats_opt_' ) . '%'
+            )
+        );
+        foreach ( (array) $names as $opt_name ) {
+            delete_option( (string) $opt_name );
+        }
+        wp_safe_redirect( add_query_arg( 'launch_cleared', '1', admin_url( 'admin.php?page=uask-settings' ) ) );
+        exit;
+    }
 
     /**
      * Restore either last auto-saved snapshot or pasted snapshot JSON.

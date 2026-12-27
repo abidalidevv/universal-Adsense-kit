@@ -275,7 +275,7 @@ class UASK_Autopilot {
                 'charcoal-editorial', 'veen-dot-light',
             );
 
-        return array(
+        $out = array(
             'niche'        => $niche,
             'custom_niche' => $custom,
             'niche_label'  => 'custom' === $niche ? $custom : ( $niches[ $niche ]['label'] ?? '' ),
@@ -297,6 +297,22 @@ class UASK_Autopilot {
             'header_style' => $headers[ array_rand( $headers ) ],
             'footer_style' => $footers[ array_rand( $footers ) ],
         );
+        // Respect owner-locked profile fields and saved design choices across Autopilot runs.
+        if ( class_exists( 'UASK_Site_Profile' ) ) {
+            $prof   = UASK_Site_Profile::get( false );
+            $design = get_option( 'uask_design_settings', array() );
+            $locked = (array) ( $prof['locked_fields'] ?? array() );
+            foreach ( $locked as $lf ) {
+                if ( 'tagline' === $lf && ! empty( $prof['tagline'] ) ) {
+                    $out['slogan'] = (string) $prof['tagline'];
+                } elseif ( in_array( $lf, array( 'header_style', 'footer_style', 'palette' ), true ) && is_array( $design ) && ! empty( $design[ $lf ] ) ) {
+                    $out[ $lf ] = (string) $design[ $lf ];
+                } elseif ( isset( $out[ $lf ], $prof[ $lf ] ) && '' !== (string) $prof[ $lf ] ) {
+                    $out[ $lf ] = (string) $prof[ $lf ];
+                }
+            }
+        }
+        return $out;
     }
 
     /* ---------------------------------------------------------------------

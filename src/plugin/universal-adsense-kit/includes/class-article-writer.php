@@ -64,7 +64,7 @@ class UASK_Article_Writer {
      * @return array
      */
     public static function get_site_context() {
-        $saved = get_option( 'uask_site_profile', array() );
+        $saved = class_exists( 'UASK_Site_Profile' ) ? UASK_Site_Profile::writer_context() : get_option( 'uask_site_profile', array() );
         if ( ! is_array( $saved ) ) {
             $saved = array();
         }
@@ -121,14 +121,22 @@ class UASK_Article_Writer {
         }
 
         return array(
-            'site_name'   => $raw_site,
-            'niche_label' => $niche_l,
-            'sub_angle'   => ! empty( $saved['sub_angle'] ) ? (string) $saved['sub_angle'] : $niche_l,
-            'audience'    => ! empty( $saved['audience'] ) ? (string) $saved['audience'] : $auto_audience,
-            'country'     => ! empty( $saved['country'] ) ? (string) $saved['country'] : $auto_country,
-            'language'    => $lang_c,
-            'author_name' => $author_name,
-            'author_role' => ! empty( $saved['author_role'] ) ? (string) $saved['author_role'] : ( '' !== $role ? $role : 'Managing Editor' ),
+            'site_name'         => $raw_site,
+            'niche_label'       => $niche_l,
+            'specialization_id' => (string) ( $saved['specialization_id'] ?? '' ),
+            'sub_angle'         => ! empty( $saved['sub_angle'] ) ? (string) $saved['sub_angle'] : $niche_l,
+            'audience'          => ! empty( $saved['audience'] ) ? (string) $saved['audience'] : $auto_audience,
+            'knowledge_level'   => (string) ( $saved['knowledge_level'] ?? 'beginner' ),
+            'country'           => ! empty( $saved['country'] ) ? (string) $saved['country'] : $auto_country,
+            'language'          => $lang_c,
+            'currency'          => (string) ( $saved['currency'] ?? 'USD' ),
+            'units'             => (string) ( $saved['units'] ?? 'metric' ),
+            'tone'              => (string) ( $saved['tone'] ?? '' ),
+            'vocabulary'        => (array) ( $saved['vocabulary'] ?? array() ),
+            'avoided_terms'     => (array) ( $saved['avoided_terms'] ?? array() ),
+            'evidence_limits'   => (string) ( $saved['evidence_limits'] ?? '' ),
+            'author_name'       => $author_name,
+            'author_role'       => ! empty( $saved['author_role'] ) ? (string) $saved['author_role'] : ( '' !== $role ? $role : 'Managing Editor' ),
         );
     }
 

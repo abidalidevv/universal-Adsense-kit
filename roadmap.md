@@ -34,7 +34,7 @@
 | Optional after pilot | P11 | 1 |
 | Deferred backlog | F | 1 |
 
-**Resume point** — P0, P1, P2, ML and P3 complete locally, 5 of 12 planned units. P4 Niche Profiles is next. Writer model choices, experiments and final tuning follow all 12 units. Optional P11 and future integrations remain separate decisions.
+**Resume point** — P0, P1, P2, ML, P3 and P4 complete locally, 6 of 12 planned units. P5 Truthful Trust Pages is next. Writer model choices, experiments and final tuning follow all 12 units. Optional P11 and future integrations remain separate decisions.
 
 Version numbers planning labels hain. P1 aur ML ko alag release candidates mein rakhein. ML ko v2.3.3 ka suggested patch label diya hai taake language bugs full design work ka wait na karein. Actual tag release ke waqt baseline se decide ho.
 
@@ -45,8 +45,8 @@ Version numbers planning labels hain. P1 aur ML ko alag release candidates mein 
 | P2 | v2.3.2 | Truthful audit, starter protection, useful hosting checks | P0, P1 | Complete locally · [Report](dist/UPDATE-REPORT-v2.3.2.md) |
 | ML | v2.3.3 | Fix localized categories and language direction | P0, retest P1 | Locally tested · [Report](dist/UPDATE-REPORT-v2.3.3.md) |
 | P3 | v2.4.0 | Adaptive Original Contribution Checker | P2, ML | Verified locally |
-| P4 | v2.5.0 | Full Niche Profiles, topic map, localized taxonomy | ML, P3 | Next |
-| P5 | v2.6.0 | Truthful trust pages | P1, P4 | Planned |
+| P4 | v2.5.0 | Full Niche Profiles, topic map, localized taxonomy | ML, P3 | Complete locally · [Report](dist/UPDATE-REPORT-v2.5.0.md) |
+| P5 | v2.6.0 | Truthful trust pages | P1, P4 | Next |
 | P6 | v2.7.0 | Design Engine, typography and mobile layouts | P4, P5 | Design direction recorded |
 | P7 | v2.8.0 | Writer and Rewriter safeguards, sources and recovery | P3, P4 | Keep current models during the 12 units |
 | P8 | v2.9.0 | Media, watermark, charts, contextual linking | P4, P6, P7 | Requested |

@@ -3,7 +3,7 @@
  * Plugin Name: Universal AdSense & Site Setup Kit
  * Plugin URI: https://github.com/abidalidevv/universal-Adsense-kit
  * Description: All-in-one WordPress setup kit for niche content & AdSense-ready sites. Includes staged post-setup cleanup so setup blueprints and bundled archives can be removed once configuration is finished.
- * Version: 2.4.0
+ * Version: 2.5.0
  * Author: Abid Ali
  * Author URI: https://abidalidev.com
  * Requires at least: 6.0
@@ -18,7 +18,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 }
 
 if ( ! defined( 'UASK_VERSION' ) ) {
-    define( 'UASK_VERSION', '2.4.0' );
+    define( 'UASK_VERSION', '2.5.0' );
 }
 define( 'UASK_FILE', __FILE__ );
 define( 'UASK_PATH', plugin_dir_path( __FILE__ ) );
@@ -104,6 +104,9 @@ $uask_optional_modules = $uask_load_admin ? array(
     'includes/class-similarity.php',
     'includes/class-autopilot.php',
     'includes/class-post-quality-metabox.php',
+    'includes/data-niche-profiles.php',
+    'includes/class-site-profile.php',
+    'includes/class-topic-planner.php',
     'includes/class-contribution.php',
     'includes/class-ai-settings.php',
     'includes/class-article-writer.php',
@@ -386,6 +389,11 @@ if ( class_exists( 'UASK_Contribution' ) && class_exists( 'UASK_Post_Quality_Met
                     'authorPools'      => class_exists( 'UASK_Languages' ) ? UASK_Languages::get_author_name_pools() : array(),
                     'localizedCats'    => 'universal-adsense-kit' === $page_q && class_exists( 'UASK_Languages' ) ? UASK_Languages::get_localized_categories_map() : array(),
                     'savedTopics'  => 'universal-adsense-kit' === $page_q ? self::wizard_topics() : array(),
+                    'siteProfile'      => 'universal-adsense-kit' === $page_q && class_exists( 'UASK_Site_Profile' ) ? UASK_Site_Profile::get( true ) : array(),
+                    'nicheSpecs'       => 'universal-adsense-kit' === $page_q && class_exists( 'UASK_Site_Profile' ) ? UASK_Site_Profile::catalog()['niches'] : array(),
+                    'regionPresets'    => 'universal-adsense-kit' === $page_q && class_exists( 'UASK_Site_Profile' ) ? UASK_Site_Profile::regions() : array(),
+                    'seoConflicts'     => 'universal-adsense-kit' === $page_q && class_exists( 'UASK_Site_Profile' ) ? UASK_Site_Profile::detect_seo_conflicts() : array(),
+                    'brandAlts'        => 'universal-adsense-kit' === $page_q && class_exists( 'UASK_Site_Profile' ) ? UASK_Site_Profile::brand_alternatives( UASK_Site_Profile::get( false ) ) : array(),
                     'localizedCatDesc' => class_exists( 'UASK_Languages' ) ? UASK_Languages::get_category_desc_templates() : array(),
                     'logoIcons'        => class_exists( 'UASK_Branding_Generator' ) ? UASK_Branding_Generator::get_icons() : array(),
                     'hasCf7'           => class_exists( 'WPCF7' ) || defined( 'WPCF7_VERSION' ),

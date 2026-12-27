@@ -1472,9 +1472,19 @@ class UASK_Languages {
         );
     }
 
-    /** Ordered labels and descriptions shared by preview, offline pages and Autopilot. */
+    /** Ordered labels and descriptions shared by preview, offline pages, Writer and Autopilot. */
     public static function category_catalog( $niche, $lang, $topic = '' ) {
-        $niches = UASK_Niche_Blueprints::get_niches();
+        $niches = class_exists( 'UASK_Niche_Blueprints' ) ? UASK_Niche_Blueprints::get_niches() : array();
+        if ( empty( $niches ) && class_exists( 'UASK_Site_Profile' ) ) {
+            $all_specs = (array) ( UASK_Site_Profile::catalog()['niches'] ?? array() );
+            foreach ( $all_specs as $nk => $cfg ) {
+                $cat_map = array();
+                foreach ( (array) ( $cfg['categories'] ?? array() ) as $cn ) {
+                    $cat_map[ $cn ] = self::format_localized_category_desc( 'en', $cn );
+                }
+                $niches[ $nk ] = array( 'categories' => $cat_map );
+            }
+        }
         if ( ! isset( $niches[ $niche ], self::get_supported_languages()[ $lang ] ) ) {
             return array();
         }

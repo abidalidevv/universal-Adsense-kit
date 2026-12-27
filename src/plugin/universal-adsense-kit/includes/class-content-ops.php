@@ -94,11 +94,17 @@ class UASK_Content_Ops {
         $c_names = is_array( $wp_cats ) ? array_map( function ( $c ) { return strtolower( (string) ( $c->name ?? '' ) ); }, $wp_cats ) : array();
         $c_names = array_values( array_filter( $c_names, function ( $n ) { return '' !== $n && 'uncategorized' !== $n; } ) );
 
-        if ( ! empty( $c_names ) && class_exists( 'UASK_Niche_Blueprints' ) ) {
+        if ( ! empty( $c_names ) && ( class_exists( 'UASK_Niche_Blueprints' ) || class_exists( 'UASK_Site_Profile' ) ) ) {
             $best_score = 0;
             $best_key   = '';
             $best_label = '';
-            foreach ( UASK_Niche_Blueprints::get_niches() as $nk => $ncfg ) {
+            $bp_niches  = class_exists( 'UASK_Niche_Blueprints' ) ? UASK_Niche_Blueprints::get_niches() : array();
+            if ( empty( $bp_niches ) && class_exists( 'UASK_Site_Profile' ) ) {
+                foreach ( (array) ( UASK_Site_Profile::catalog()['niches'] ?? array() ) as $nk => $ncfg ) {
+                    $bp_niches[ $nk ] = array( 'label' => (string) ( $ncfg['label'] ?? $nk ), 'categories' => array_fill_keys( (array) ( $ncfg['categories'] ?? array() ), '' ) );
+                }
+            }
+            foreach ( $bp_niches as $nk => $ncfg ) {
                 if ( 'custom' === $nk || empty( $ncfg['categories'] ) ) {
                     continue;
                 }
@@ -525,6 +531,20 @@ class UASK_Content_Ops {
             <p><strong><?php echo esc_html( $tier['badge'] ); ?>:</strong> <?php echo esc_html( $tier['advice'] ); ?></p>
             <p style="margin-bottom:0;"><strong>Cadence Check:</strong> <?php echo esc_html( $velocity['message'] ); ?></p>
           </div>
+          <?php if ( class_exists( 'UASK_Topic_Planner' ) ) : $tp_cov = UASK_Topic_Planner::coverage_summary(); if ( ! empty( $tp_cov['has_plan'] ) ) : ?>
+          <div class="uask-card" style="margin-top:16px;">
+            <h2 style="margin-top:0;">Editorial Topic Plan Coverage (<?php echo (int) $tp_cov['published']; ?> published / <?php echo (int) $tp_cov['planned']; ?> planned)</h2>
+            <p class="description">Planned topics live privately in your site plan — no empty posts were published automatically.</p>
+            <div style="display:flex;gap:10px;flex-wrap:wrap;">
+              <?php foreach ( (array) $tp_cov['pillars'] as $pl ) : ?>
+                <span class="uask-pill <?php echo (int) $pl['live_posts'] > 0 ? 'uask-pill-ok' : 'uask-pill-warn'; ?>"><?php echo esc_html( $pl['name'] . ': ' . (int) $pl['live_posts'] . '/' . (int) $pl['planned'] ); ?></span>
+              <?php endforeach; ?>
+            </div>
+            <?php if ( ! empty( $tp_cov['warnings'] ) ) : ?>
+              <p class="description" style="color:#b45309;margin-top:8px;"><strong>Plan Warnings:</strong> <?php echo esc_html( implode( ' · ', array_slice( (array) $tp_cov['warnings'], 0, 5 ) ) ); ?></p>
+            <?php endif; ?>
+          </div>
+          <?php endif; endif; ?>
 
           <div class="uask-grid-2" style="margin-top:18px;">
             <div class="uask-card">
