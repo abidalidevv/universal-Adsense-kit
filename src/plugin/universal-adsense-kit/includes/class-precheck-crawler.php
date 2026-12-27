@@ -296,9 +296,9 @@ class UASK_Precheck_Crawler {
         $cache = sanitize_text_field( $hdrs['cache'] ?? '' );
         $rows[] = UASK_Audit_Evidence::result( 'Cache and attribution headers', $cache ? 'pass' : 'advisory',
             'Cache signal ' . ( $cache ?: 'unverified' ) . '. Check a second signed-out request after purging the host cache. Referrer policy ' .
-            ( $hdrs['ref_pol'] ?? 'unverified' ) . '. Permissions policy ' . ( $hdrs['perm_pol'] ?? 'unverified' ) );
+            ( $hdrs['ref_pol'] ?? 'unverified' ) . '. Permissions policy ' . ( $hdrs['perm_pol'] ?? 'unverified' ), 'review', '', 'Public site evidence', 'tech_cache_headers', 'technical_coverage' );
         $rows[] = UASK_Audit_Evidence::result( 'Simulated response times', $parity['incomplete'] ? 'unknown' : ( $parity['slow_warns'] ? 'advisory' : 'pass' ),
-            'Longest request ' . $parity['max_request_ms'] . 'ms. Compare with field performance. This is not a Core Web Vitals measurement.' );
+            'Longest request ' . $parity['max_request_ms'] . 'ms. Compare with field performance. This is not a Core Web Vitals measurement.', 'review', '', 'Public site evidence', 'tech_response_times', 'technical_coverage' );
 
         // 2. Rival Ad / Push / Traffic-Exchange Plugin Conflicts (TODO-104 + TODO-709).
         $active_plugins = (array) get_option( 'active_plugins', array() );
@@ -313,9 +313,11 @@ class UASK_Precheck_Crawler {
             }
         }
         $rows[] = array(
-            'group'   => 'AdSense & Compliance',
-            'bucket'  => '5. Account / Technical Conflicts',
-            'title'   => 'Third-party advertising and push plugin review',
+            'group'         => 'AdSense & Compliance',
+            'bucket'        => '5. Account / Technical Conflicts',
+            'check_id'      => 'policy_rival_plugins',
+            'report_bucket' => 'policy_access',
+            'title'         => 'Third-party advertising and push plugin review',
             'passed'  => empty( $conflicts ),
             'detail'  => empty( $conflicts ) ? 'No Ezoic, Monetag, popunder, aggressive push, or traffic-exchange plugins active.' : 'Deactivate conflicting network/push plugins before AdSense review: ' . implode( ', ', $conflicts ),
             'fix_url' => admin_url( 'plugins.php' ),
@@ -343,9 +345,11 @@ class UASK_Precheck_Crawler {
             $srv_warns[] = 'PHP memory below 128M (increase WP_MEMORY_LIMIT / PHP memory_limit to 256M)';
         }
         $rows[]   = array(
-            'group'   => 'Technical & Crawl',
-            'bucket'  => '5. Account / Technical Conflicts',
-            'title'   => 'Server environment and local audit history',
+            'group'         => 'Technical & Crawl',
+            'bucket'        => '5. Account / Technical Conflicts',
+            'check_id'      => 'tech_server_runtime',
+            'report_bucket' => 'technical_coverage',
+            'title'         => 'Server environment and local audit history',
             'passed'  => $srv_ok,
             'detail'  => sprintf(
                 'PHP %s | Memory WP %s / PHP %s | max_execution_time %ss | OPcache %s | Tracker Age %dd%s',
@@ -362,25 +366,25 @@ class UASK_Precheck_Crawler {
         // Only cheap local and saved signals here. DeepScan owns network calls.
         if ( isset( $s['mx'] ) ) {
             $rows[] = UASK_Audit_Evidence::result( 'Site email routing', $s['mx'] ? 'pass' : 'advisory',
-                $s['mx'] ? 'MX record observed. Confirm real receipt.' : 'No usable MX record observed. Check DNS with your mail provider and test delivery.' );
+                $s['mx'] ? 'MX record observed. Confirm real receipt.' : 'No usable MX record observed. Check DNS with your mail provider and test delivery.', 'review', '', 'Public site evidence', 'policy_email_mx', 'policy_access' );
         }
         $log_count = count( (array) get_option( 'uask_404_log', array() ) );
         $rows[] = UASK_Audit_Evidence::result( 'Recent 404 samples', $log_count ? 'advisory' : 'pass',
-            $log_count . ' sampled paths stored. Review internal links separately from unrelated visitor requests.' );
+            $log_count . ' sampled paths stored. Review internal links separately from unrelated visitor requests.', 'review', '', 'Public site evidence', 'tech_404_samples', 'technical_coverage' );
         $rows[] = UASK_Audit_Evidence::result( 'WebP encoder support', UASK_Content_Ops::has_webp_support() ? 'pass' : 'advisory',
-            'Check GD or Imagick before enabling optional WebP conversion.' );
+            'Check GD or Imagick before enabling optional WebP conversion.', 'review', '', 'Public site evidence', 'tech_webp_support', 'technical_coverage' );
         $upload = wp_get_upload_dir();
         $max = wp_max_upload_size();
         $writable = ! empty( $upload['basedir'] ) && wp_is_writable( $upload['basedir'] );
         $ok = $writable && $max >= 1048576 && (bool) ini_get( 'file_uploads' ) && class_exists( 'ZipArchive' );
         $rows[] = UASK_Audit_Evidence::result( 'PHP uploads and ZIP support', $ok ? 'pass' : 'advisory',
             'Upload limit ' . size_format( $max ) . '. Upload directory ' . ( $writable ? 'writable' : 'unverified' ) .
-            '. Check file_uploads, post_max_size, upload_max_filesize and ZIP support in the hosting panel.' );
+            '. Check file_uploads, post_max_size, upload_max_filesize and ZIP support in the hosting panel.', 'review', '', 'Public site evidence', 'tech_uploads_zip', 'technical_coverage' );
         $email = get_option( 'ap_public_contact_email', '' ) ?: ( UASK_AdSense_SEO::get_settings()['public_contact_email'] ?? '' );
         $rows[] = UASK_Audit_Evidence::result( 'Public contact address', is_email( $email ) ? 'pass' : 'advisory',
-            is_email( $email ) ? 'Address format valid. Check mailbox routing and receipt separately.' : 'Verify your preferred contact route. No admin address is assumed.' );
+            is_email( $email ) ? 'Address format valid. Check mailbox routing and receipt separately.' : 'Verify your preferred contact route. No admin address is assumed.', 'review', '', 'Public site evidence', 'policy_contact_email', 'policy_access' );
         $rows[] = UASK_Audit_Evidence::result( 'RSS preference', get_option( 'rss_use_excerpt' ) ? 'advisory' : 'pass',
-            'Check the feed response separately from your choice of excerpt or full text.' );
+            'Check the feed response separately from your choice of excerpt or full text.', 'review', '', 'Public site evidence', 'tech_rss_pref', 'technical_coverage' );
         // 7. Site Language vs <html lang> / og:locale Integrity (PRO-05).
         $cur_lang  = class_exists( 'UASK_Languages' ) ? UASK_Languages::current_lang() : 'en';
         $all_l     = class_exists( 'UASK_Languages' ) ? UASK_Languages::get_supported_languages() : array();
@@ -388,9 +392,11 @@ class UASK_Precheck_Crawler {
         $wp_lang   = str_replace( '_', '-', (string) get_bloginfo( 'language' ) );
         $lang_ok   = ( 'en' === $cur_lang ) || false !== stripos( $wp_lang, substr( $exp_bcp47, 0, 2 ) );
         $rows[]    = array(
-            'group'   => 'Trust & E-E-A-T',
-            'bucket'  => '4. Policy Violations',
-            'title' => 'Configured site language and WordPress locale',
+            'group'         => 'Trust & E-E-A-T',
+            'bucket'        => '4. Policy Violations',
+            'check_id'      => 'policy_locale_sync',
+            'report_bucket' => 'policy_access',
+            'title'         => 'Configured site language and WordPress locale',
             'passed' => $lang_ok,
             'status' => $lang_ok ? 'pass' : 'advisory',
             'detail' => "Configured language {$exp_bcp47}, WordPress locale {$wp_lang}. Check the public HTML separately.",

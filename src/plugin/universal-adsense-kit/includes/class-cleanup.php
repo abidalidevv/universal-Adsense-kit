@@ -179,7 +179,7 @@ class UASK_Cleanup {
         }
         $remove = array( 'uask_setup_complete', 'uask_deepscan_state', 'uask_deepscan_report', 'uask_writer_pending',
             'uask_api_settings', 'uask_detector_endpoint', 'uask_autopilot_cfg', 'uask_audit_confirmations', 'uask_audit_revision',
-            'uask_editorial_profile', 'uask_topic_plan', 'uask_trust_facts', 'uask_trust_disclosure_sig', 'uask_watermark_settings', 'uask_rejection_log' );
+            'uask_editorial_profile', 'uask_topic_plan', 'uask_trust_facts', 'uask_trust_disclosure_sig', 'uask_watermark_settings', 'uask_rejection_log', 'uask_owner_strategy_exceptions' );
         if ( $full_uninstall ) {
             $remove[] = 'uask_indexnow_log';
             $remove[] = 'uask_404_log';
@@ -788,6 +788,7 @@ UASK_PROBE;
                   <?php endforeach; ?>
                 </ul>
               <?php endif; ?>
+              <?php UASK_Independence_Tools::render_signature_panel(); ?>
             </div>
           <?php endif; ?>
           <?php if ( ! empty( $abandoned_launch ) && $can ) : ?>

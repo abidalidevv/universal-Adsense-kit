@@ -18,7 +18,7 @@ if ( ! defined( 'DB_NAME' ) || 'uaskp4' !== DB_NAME || 'lab_' !== $table_prefix 
     exit( 2 );
 }
 wp_set_current_user( 1 );
-assert( '3.2.1' === UASK_VERSION );
+assert( '3.2.2' === UASK_VERSION );
 assert( class_exists( 'UASK_Site_Profile' ) && class_exists( 'UASK_Topic_Planner' ) );
 
 // P4-01: Upgrade from legacy v2.4.0 flat uask_site_profile without data loss.

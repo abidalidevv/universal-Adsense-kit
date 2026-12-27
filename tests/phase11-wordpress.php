@@ -18,7 +18,7 @@ if ( ! defined( 'DB_NAME' ) || 'uaskp11' !== DB_NAME || 'lab_' !== $table_prefix
     exit( 2 );
 }
 wp_set_current_user( 1 );
-assert( '3.2.1' === UASK_VERSION && class_exists( 'UASK_Independence_Tools' ) );
+assert( '3.2.2' === UASK_VERSION && class_exists( 'UASK_Independence_Tools' ) );
 
 // 1. Live dependency inspection classifies independent-theme (external fixture) & full-tools (AdVantage Press) cleanly.
 $dep = UASK_Independence_Tools::measure_dependencies();
@@ -41,7 +41,14 @@ $b = UASK_Independence_Tools::build_site_signature( array(
 $c = UASK_Independence_Tools::compare_local_signatures( array( $a, $b ) );
 assert( 1 === count( $c['design_clones'] ) && 1 === count( $c['topic_overlaps'] ) && 1 === count( $c['stock_reuse'] ) );
 assert( false === stripos( wp_json_encode( $a ), 'api_key' ) );
-echo "PASS P11-02 sanitized offline multi-site signature comparison verified\n";
+// Live DB signature collection + imported privacy validation.
+$live_sig = UASK_Independence_Tools::collect_current_site_signature();
+assert( ! empty( $live_sig['design_signature'] ) && ! empty( $live_sig['site_id'] ) );
+assert( is_wp_error( UASK_Independence_Tools::sanitize_imported_signature( array( 'domain_label' => 'evil.test', 'api_key' => 'secret' ) ) ) );
+assert( is_wp_error( UASK_Independence_Tools::sanitize_imported_signature( array( 'domain_label' => 'evil.test', 'email' => 'a@b.test' ) ) ) );
+$clean_imp = UASK_Independence_Tools::sanitize_imported_signature( $live_sig );
+assert( is_array( $clean_imp ) && $clean_imp['design_signature'] === $live_sig['design_signature'] );
+echo "PASS P11-02 sanitized offline multi-site signature comparison & privacy guard verified\n";
 
 // 3. Stage 1=11, Stage 2=26, MU_RUNTIME_BYTES=84245, locked admin.css intact.
 assert( 11 === count( UASK_Cleanup::stage1_paths() ) && 26 === count( UASK_Cleanup::stage2_paths() ) );

@@ -204,7 +204,9 @@ class UASK_Readiness_Audit {
             true,
             $depth_ok ? "{$pub_count} published articles." : "Currently {$pub_count} reviewed articles. The kit suggests 15 for planning. Google does not specify this threshold in its public eligibility guide.",
             admin_url( 'post-new.php' ),
-            $depth_ok ? 'pass' : 'advisory'
+            $depth_ok ? 'pass' : 'advisory',
+            'strategy_planning_15',
+            'owner_strategy'
         );
 
         // 17. Thin Articles check.
@@ -385,38 +387,275 @@ class UASK_Readiness_Audit {
             }
         }
 
+        // Stable ID & explicit canonical report_bucket on every row (no fragile title matching).
         $incomplete = $coverage['processed'] !== $coverage['total'] || ! $coverage['processed'];
         foreach ( $checks as &$chk ) {
             $chk['status'] = $chk['status'] ?? ( $chk['passed'] ? 'pass' : 'fix' );
+            if ( empty( $chk['check_id'] ) ) {
+                $chk['check_id'] = self::stable_check_id( (string) $chk['group'], (string) $chk['title'] );
+            }
+            if ( empty( $chk['report_bucket'] ) ) {
+                $chk['report_bucket'] = self::default_report_bucket( (string) $chk['group'], (string) $chk['title'], (string) $chk['check_id'] );
+            }
             if ( $incomplete && ( 'Content Quality (Manual Articles)' === $chk['group'] ||
-                preg_match( '/Featured Images|Primary language review|Pre-Review Link/', $chk['title'] ) ) &&
-                ! preg_match( '/Advisory|Published Articles Depth/', $chk['title'] ) && empty( $chk['bucket'] ) ) {
+                in_array( $chk['check_id'], array( 'tech_featured_images', 'tech_lcp_images', 'policy_language_review', 'tech_prereview_links' ), true ) ) &&
+                ! preg_match( '/^strategy_|advisory/i', $chk['check_id'] ) && 'content_contribution_p3' !== $chk['check_id'] && empty( $chk['bucket'] ) ) {
                 if ( 'pass' === $chk['status'] || ! $coverage['processed'] ) {
                     $chk['status'] = $coverage['stale'] ? 'stale' : 'unknown';
                     $chk['detail'] = 'Run or resume DeepScan to inspect the full local inventory.';
                 }
             }
             $chk['passed'] = 'pass' === $chk['status'];
-            $critical = preg_match( '/Indexing Allowed|homepage source|Placeholder Text|without visible body|HTTPS address configured|Matching article bodies/i', $chk['title'] );
+            $critical = in_array( $chk['check_id'], array( 'tech_indexing', 'tech_homepage_source', 'content_zero_junk', 'content_empty_body', 'tech_https', 'content_duplicates' ), true )
+                || preg_match( '/Indexing Allowed|homepage source|Placeholder Text|without visible body|HTTPS address configured|Matching article bodies/i', $chk['title'] );
             $chk['severity'] = $chk['severity'] ?? ( $critical ? 'critical' : ( 'advisory' === $chk['status'] ? 'advisory' : 'review' ) );
             $chk['reference'] = $chk['reference'] ?? '';
-            $chk['threshold'] = preg_match( '/Published Articles Depth|heuristic|150 KB/', $chk['title'] ) ? 'Kit guideline only' : '';
-            $chk['id'] = substr( hash( 'sha256', $chk['group'] . '|' . $chk['title'] ), 0, 16 );
+            $chk['threshold'] = in_array( $chk['check_id'], array( 'strategy_planning_15', 'content_depth_400', 'tech_lcp_images' ), true ) ? 'Kit guideline only' : '';
+            $chk['id'] = $chk['check_id'];
         }
         unset( $chk );
-        $plan = 0;
-        foreach ( $all_pub as $it ) {
-            if ( ! $it['protected'] && 'post' === $it['type'] && $it['words'] >= 1400 ) { ++$plan; }
-        }
+
+        // Live Owner Strategy (30 eligible published posts x 1,400 substantive words) across DB inventory.
+        $inv_data       = self::collect_live_post_inventory();
+        $owner_strategy = class_exists( 'UASK_Readiness_Report' )
+            ? UASK_Readiness_Report::evaluate_owner_strategy( $inv_data['items'], UASK_Readiness_Report::get_strategy_exceptions() )
+            : array( 'eligible_posts' => 0, 'short_posts' => 0, 'documented_short' => 0, 'target_posts' => 30, 'target_words' => 1400, 'meets_min_posts' => false, 'needs_short_review' => false, 'meets_strategy' => false, 'short_items' => array(), 'documented_items' => array() );
+        $strat_status   = ! $owner_strategy['meets_min_posts'] ? 'fix' : ( $owner_strategy['short_posts'] > 0 ? 'unknown' : 'pass' );
+        $strat_detail   = sprintf(
+            '%d/%d eligible published articles reach >= %d words (%d undocumented short, %d documented exception(s)). Pages, drafts & password-protected posts excluded.',
+            (int) $owner_strategy['eligible_posts'],
+            (int) $owner_strategy['target_posts'],
+            (int) $owner_strategy['target_words'],
+            (int) $owner_strategy['short_posts'],
+            (int) $owner_strategy['documented_short']
+        );
+        $checks[] = array(
+            'id'            => 'strategy_owner_30_1400',
+            'check_id'      => 'strategy_owner_30_1400',
+            'report_bucket' => 'owner_strategy',
+            'group'         => 'Owner Editorial Strategy',
+            'title'         => 'Owner Strategy: 30+ Eligible Articles (>= 1,400 Words)',
+            'status'        => $strat_status,
+            'passed'        => 'pass' === $strat_status,
+            'severity'      => 'review',
+            'threshold'     => 'Owner target',
+            'reference'     => '',
+            'detail'        => $strat_detail,
+            'fix_url'       => admin_url( 'edit.php?post_type=post' ),
+        );
+
+        // Live P3 Original Contribution Checker integration across ALL eligible published posts.
+        $p3_summary = self::evaluate_p3_contributions( $inv_data['posts'] );
+        $p3_status  = $p3_summary['critical'] > 0 || $p3_summary['weak'] > 0
+            ? 'fix'
+            : ( ( $p3_summary['total'] === 0 || ! $p3_summary['is_complete'] ) ? 'unknown' : 'pass' );
+        $p3_sev     = $p3_summary['critical'] > 0 ? 'critical' : 'review';
+        $p3_detail  = 0 === $p3_summary['total']
+            ? 'No eligible published articles to verify with the Original Contribution Checker yet.'
+            : sprintf(
+                '%d/%d reviewed cleanly · %d unchecked · %d stale · %d critical · %d weak · %d pending.',
+                $p3_summary['reviewed'],
+                $p3_summary['total'],
+                $p3_summary['unchecked'],
+                $p3_summary['stale'],
+                $p3_summary['critical'],
+                $p3_summary['weak'],
+                $p3_summary['pending']
+            );
+        $checks[] = array(
+            'id'            => 'content_contribution_p3',
+            'check_id'      => 'content_contribution_p3',
+            'report_bucket' => 'content_contribution',
+            'group'         => 'Content Quality (Manual Articles)',
+            'title'         => 'Original Contribution Checker (All Eligible Articles)',
+            'status'        => $p3_status,
+            'passed'        => 'pass' === $p3_status,
+            'severity'      => $p3_sev,
+            'threshold'     => 'Required editorial evidence',
+            'reference'     => '',
+            'detail'        => $p3_detail,
+            'fix_url'       => admin_url( 'edit.php?post_type=post' ),
+        );
+
+        $plan = (int) $owner_strategy['eligible_posts'];
         $res = UASK_Audit_Evidence::grade( $checks ) + array(
-            'checks' => $checks, 'coverage' => $coverage, 'issues' => $issues, 'observations' => $scan['results'] ?? array(),
-            'checked_at' => $scan['updated_at'] ?? 0, 'articles' => $pub_count, 'owner_target' => $plan,
-            'published' => (int) wp_count_posts( 'post' )->publish, 'job' => $scan['job'] ?? '',
+            'checks'               => $checks,
+            'coverage'             => $coverage,
+            'issues'               => $issues,
+            'observations'         => $scan['results'] ?? array(),
+            'checked_at'           => $scan['updated_at'] ?? 0,
+            'articles'             => max( $pub_count, count( $inv_data['posts'] ) ),
+            'owner_target'         => $plan,
+            'owner_strategy'       => $owner_strategy,
+            'contribution_summary' => $p3_summary,
+            'published'            => (int) wp_count_posts( 'post' )->publish,
+            'job'                  => $scan['job'] ?? '',
         );
         if ( class_exists( 'UASK_Readiness_Report' ) ) {
             $res['readiness_v3'] = UASK_Readiness_Report::build_summary( $res );
         }
         return $res;
+    }
+
+    /**
+     * Collect live published posts for Owner Strategy & P3 Contribution checks.
+     *
+     * @return array{posts:array,items:array}
+     */
+    private static function collect_live_post_inventory() {
+        $posts = get_posts( array(
+            'post_type'      => 'post',
+            'post_status'    => 'publish',
+            'posts_per_page' => 500,
+            'orderby'        => 'ID',
+            'order'          => 'ASC',
+        ) );
+        $items    = array();
+        $eligible = array();
+        foreach ( (array) $posts as $p ) {
+            if ( ! $p || 'post' !== $p->post_type || 'publish' !== $p->post_status ) {
+                continue;
+            }
+            $prot  = '' !== (string) $p->post_password;
+            $plain = html_entity_decode( wp_strip_all_tags( strip_shortcodes( (string) $p->post_content ) ), ENT_QUOTES, 'UTF-8' );
+            $words = (int) preg_match_all( '/[\p{L}\p{N}\p{M}]+/u', $plain );
+            $items[] = array(
+                'id'        => (int) $p->ID,
+                'title'     => (string) $p->post_title,
+                'type'      => 'post',
+                'status'    => 'publish',
+                'protected' => $prot,
+                'words'     => $words,
+            );
+            if ( ! $prot ) {
+                $eligible[] = $p;
+            }
+        }
+        return array( 'posts' => $eligible, 'items' => $items );
+    }
+
+    /**
+     * Aggregate P3 Original Contribution Checker state across all eligible published posts.
+     *
+     * @param array $posts Eligible non-protected published WP_Post objects.
+     * @return array
+     */
+    public static function evaluate_p3_contributions( $posts ) {
+        $counts = array(
+            'total'     => 0,
+            'reviewed'  => 0,
+            'unchecked' => 0,
+            'stale'     => 0,
+            'critical'  => 0,
+            'weak'      => 0,
+            'pending'   => 0,
+        );
+        $flagged = array();
+        $has_p3  = class_exists( 'UASK_Contribution' );
+        foreach ( (array) $posts as $p ) {
+            if ( ! $p || 'post' !== $p->post_type || 'publish' !== $p->post_status || '' !== (string) $p->post_password ) {
+                continue;
+            }
+            ++$counts['total'];
+            $id    = (int) $p->ID;
+            $rec   = get_post_meta( $id, '_uask_contribution', true );
+            $state = (string) get_post_meta( $id, '_uask_contribution_state', true );
+            $edit  = (string) get_edit_post_link( $id, 'raw' );
+            $label = '' !== trim( (string) $p->post_title ) ? (string) $p->post_title : ( '#' . $id );
+            if ( ! is_array( $rec ) || empty( $rec['grade'] ) ) {
+                ++$counts['unchecked'];
+                $flagged[] = array( 'id' => $id, 'title' => $label, 'state' => 'unchecked', 'edit_url' => $edit );
+                continue;
+            }
+            $is_stale = ( 'stale' === $state );
+            if ( $has_p3 ) {
+                if ( UASK_Contribution::VERSION !== (string) ( $rec['rules'] ?? '' ) || UASK_Contribution::revision( $p ) !== (string) ( $rec['revision'] ?? '' ) ) {
+                    $is_stale = true;
+                }
+            }
+            if ( $is_stale ) {
+                ++$counts['stale'];
+                $flagged[] = array( 'id' => $id, 'title' => $label, 'state' => 'stale', 'edit_url' => $edit );
+                continue;
+            }
+            $grade = (array) $rec['grade'];
+            if ( ! empty( $grade['critical'] ) ) {
+                ++$counts['critical'];
+                $flagged[] = array( 'id' => $id, 'title' => $label, 'state' => 'critical', 'edit_url' => $edit );
+            } elseif ( 'weak' === $state || ! empty( $grade['counts']['improve'] ) ) {
+                ++$counts['weak'];
+                $flagged[] = array( 'id' => $id, 'title' => $label, 'state' => 'weak', 'edit_url' => $edit );
+            } elseif ( 'reviewed' === $state && empty( $grade['counts']['pending'] ) ) {
+                ++$counts['reviewed'];
+            } else {
+                ++$counts['pending'];
+                $flagged[] = array( 'id' => $id, 'title' => $label, 'state' => 'pending', 'edit_url' => $edit );
+            }
+        }
+        $incomplete = $counts['unchecked'] + $counts['stale'] + $counts['critical'] + $counts['weak'] + $counts['pending'];
+        return $counts + array(
+            'incomplete'  => $incomplete,
+            'is_complete' => ( $counts['total'] > 0 && 0 === $incomplete ),
+            'flagged'     => array_slice( $flagged, 0, 50 ),
+        );
+    }
+
+    /** Map legacy group+title pairs to stable check_ids. */
+    private static function stable_check_id( $group, $title ) {
+        $map = array(
+            'HTTPS address configured'                             => 'tech_https',
+            'WordPress and site host settings'                     => 'tech_host',
+            'Search Engine Indexing Allowed'                       => 'tech_indexing',
+            'Clean Permalink Structure'                            => 'tech_permalinks',
+            'AdVantage Press Lightweight Theme Active'             => 'tech_theme_cwv',
+            'WordPress Head Bloat Trimmed'                         => 'tech_head_bloat',
+            'Brand Logo Configured'                                => 'policy_logo',
+            'Site Icon (Favicon) Configured'                       => 'policy_favicon',
+            'Zero Default Junk / Placeholder Text'                 => 'content_zero_junk',
+            'Public homepage source'                               => 'tech_homepage_source',
+            'Password-protected pages or posts'                    => 'content_protected',
+            'Articles without visible body text'                   => 'content_empty_body',
+            'Matching article bodies'                              => 'content_duplicates',
+            'Primary & Footer Menus Assigned'                      => 'tech_menus',
+            'Category depth and navigation settings'               => 'tech_cat_depth',
+            'Published Articles Depth (15 as a planning guideline)' => 'strategy_planning_15',
+            'Article depth review (400-word heuristic)'            => 'content_depth_400',
+            'Featured Images Present on Articles'                  => 'tech_featured_images',
+            'Featured Images Under 150 KB (LCP Guard)'             => 'tech_lcp_images',
+            'Pingback Spam Disabled'                               => 'policy_pingbacks',
+            'Structured Data (JSON-LD Schema)'                     => 'tech_schema',
+            'IndexNow Auto-Submission (Bing/Yandex Optional)'      => 'tech_indexnow',
+            'Search Console, AIO /llms.txt & Uncropped Images'     => 'tech_gsc_aio_llms',
+            'Primary language review'                              => 'policy_language_review',
+            'Google CMP mode and local banner conflicts'           => 'policy_cmp_conflicts',
+            'Pre-Review Link, Mixed-Content & Image Audit'         => 'tech_prereview_links',
+            'Niche Risk Tier & Topical Focus Advisory'             => 'content_niche_tier',
+            'Publishing Cadence & Anti-Dump Advisory'              => 'content_cadence',
+            'Soft Cliché & Boilerplate Phrase Hint'                => 'content_cliche_hint',
+            'Disclosure Drift vs Active Services'                  => 'policy_disclosure_drift',
+            'Trust Facts & Disclosure Review'                      => 'policy_trust_facts',
+        );
+        return $map[ $title ] ?? ( 'chk_' . substr( hash( 'sha256', $group . '|' . $title ), 0, 12 ) );
+    }
+
+    /** Map group/title/check_id to one of the 5 canonical P9 report buckets. */
+    private static function default_report_bucket( $group, $title, $check_id ) {
+        if ( 0 === strpos( $check_id, 'strategy_' ) ) {
+            return 'owner_strategy';
+        }
+        if ( 0 === strpos( $check_id, 'content_' ) ) {
+            return 'content_contribution';
+        }
+        if ( 0 === strpos( $check_id, 'tech_' ) ) {
+            return 'technical_coverage';
+        }
+        if ( 0 === strpos( $check_id, 'manual_' ) ) {
+            return 'human_review';
+        }
+        if ( 0 === strpos( $check_id, 'policy_' ) ) {
+            return 'policy_access';
+        }
+        return 'policy_access';
     }
 
     private static function is_public_page( $page ) {
@@ -437,18 +676,25 @@ class UASK_Readiness_Audit {
     /**
      * Build check item row.
      */
-    private static function item( $group, $title, $passed, $detail, $fix_url = '', $status = '' ) {
-        $st = in_array( $status, array( 'pass', 'fix', 'advisory' ), true )
+    private static function item( $group, $title, $passed, $detail, $fix_url = '', $status = '', $check_id = '', $report_bucket = '' ) {
+        $st = in_array( $status, array( 'pass', 'fix', 'advisory', 'na', 'unknown', 'stale' ), true )
             ? $status
             : ( $passed ? 'pass' : 'fix' );
-        return array(
+        $row = array(
             'group'   => $group,
             'title'   => $title,
-            'passed'  => ( 'fix' !== $st ),
+            'passed'  => ( 'pass' === $st ),
             'status'  => $st,
             'detail'  => $detail,
             'fix_url' => $fix_url,
         );
+        if ( '' !== $check_id ) {
+            $row['check_id'] = $check_id;
+        }
+        if ( '' !== $report_bucket ) {
+            $row['report_bucket'] = $report_bucket;
+        }
+        return $row;
     }
 
     /**
@@ -510,10 +756,61 @@ class UASK_Readiness_Audit {
                 <?php foreach ( $r3['buckets'] as $bkey => $bvals ) : ?>
                   <div style="border:1px solid #e2e8f0;border-radius:8px;padding:8px 10px;background:#f8fafc;font-size:12.5px;">
                     <strong><?php echo esc_html( ucwords( str_replace( '_', ' ', $bkey ) ) ); ?></strong><br>
-                    Pass: <?php echo (int) $bvals['pass']; ?> &middot; Fix: <?php echo (int) $bvals['fix']; ?> &middot; Unknown: <?php echo (int) $bvals['unknown']; ?> &middot; Adv: <?php echo (int) $bvals['advisory']; ?>
+                    Pass: <?php echo (int) $bvals['pass']; ?> &middot; Fix: <?php echo (int) $bvals['fix']; ?> &middot; Unknown: <?php echo (int) $bvals['unknown']; ?> &middot; Adv: <?php echo (int) $bvals['advisory']; ?><?php if ( ! empty( $bvals['na'] ) ) : ?> &middot; N/A: <?php echo (int) $bvals['na']; ?><?php endif; ?>
                   </div>
                 <?php endforeach; ?>
               </div>
+              <?php if ( ! empty( $r3['owner_strategy']['short_items'] ) ) : ?>
+                <details style="margin:8px 0;">
+                  <summary style="cursor:pointer;font-weight:600;color:#b45309;">Short Articles Requiring Review or Documented Exception (<?php echo (int) $r3['owner_strategy']['short_posts']; ?>)</summary>
+                  <ul style="margin:8px 0 0 18px;list-style:disc;">
+                    <?php foreach ( $r3['owner_strategy']['short_items'] as $si ) : ?>
+                      <li style="margin-bottom:6px;">
+                        <a href="<?php echo esc_url( (string) get_edit_post_link( (int) $si['id'], 'raw' ) ); ?>">#<?php echo (int) $si['id']; ?> <?php echo esc_html( $si['title'] ); ?></a>
+                        (<?php echo (int) $si['words']; ?> words)
+                        <form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>" style="display:inline-flex;gap:4px;flex-wrap:wrap;margin-left:8px;vertical-align:middle;">
+                          <input type="hidden" name="action" value="uask_save_strategy_exception">
+                          <input type="hidden" name="exception_post_id" value="<?php echo (int) $si['id']; ?>">
+                          <?php wp_nonce_field( 'uask_save_strategy_exception' ); ?>
+                          <input type="text" name="exception_reason" placeholder="Document reason (e.g. reference calculator)" style="width:240px;" required>
+                          <button type="submit" class="button button-small">Save Exception</button>
+                        </form>
+                      </li>
+                    <?php endforeach; ?>
+                  </ul>
+                </details>
+              <?php endif; ?>
+              <?php if ( ! empty( $r3['owner_strategy']['documented_items'] ) ) : ?>
+                <details style="margin:6px 0;">
+                  <summary style="cursor:pointer;font-weight:600;">Documented Short-Article Exceptions (<?php echo (int) $r3['owner_strategy']['documented_short']; ?>)</summary>
+                  <ul style="margin:6px 0 0 18px;list-style:disc;">
+                    <?php foreach ( $r3['owner_strategy']['documented_items'] as $di ) : ?>
+                      <li>
+                        #<?php echo (int) $di['id']; ?> <?php echo esc_html( $di['title'] ); ?> (<?php echo (int) $di['words']; ?>w) — <?php echo esc_html( $di['reason'] ); ?>
+                        <form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>" style="display:inline;margin-left:6px;">
+                          <input type="hidden" name="action" value="uask_remove_strategy_exception">
+                          <input type="hidden" name="exception_post_id" value="<?php echo (int) $di['id']; ?>">
+                          <?php wp_nonce_field( 'uask_remove_strategy_exception' ); ?>
+                          <button type="submit" class="button-link">Remove</button>
+                        </form>
+                      </li>
+                    <?php endforeach; ?>
+                  </ul>
+                </details>
+              <?php endif; ?>
+              <?php if ( ! empty( $r3['contribution_summary']['flagged'] ) ) : ?>
+                <details style="margin:6px 0;">
+                  <summary style="cursor:pointer;font-weight:600;color:#b91c1c;">P3 Original Contribution Checker — Flagged Articles (<?php echo (int) $r3['contribution_summary']['incomplete']; ?>)</summary>
+                  <ul style="margin:8px 0 0 18px;list-style:disc;">
+                    <?php foreach ( $r3['contribution_summary']['flagged'] as $fp ) : ?>
+                      <li style="margin-bottom:4px;">
+                        <span class="uask-pill uask-pill-warn"><?php echo esc_html( strtoupper( $fp['state'] ) ); ?></span>
+                        <a href="<?php echo esc_url( $fp['edit_url'] ); ?>" style="margin-left:6px;">#<?php echo (int) $fp['id']; ?> <?php echo esc_html( $fp['title'] ); ?> &rarr; Review</a>
+                      </li>
+                    <?php endforeach; ?>
+                  </ul>
+                </details>
+              <?php endif; ?>
               <details style="margin-top:8px;">
                 <summary style="cursor:pointer;font-weight:600;">AdSense Rejection Recovery Log (<?php echo count( $rejs ); ?> recorded)</summary>
                 <form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>" style="margin-top:10px;">

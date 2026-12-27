@@ -1,4 +1,4 @@
-UNIVERSAL ADSENSE & SITE SETUP KIT (v3.2.1) - SINGLE FULL ZIP
+UNIVERSAL ADSENSE & SITE SETUP KIT (v3.2.2) - SINGLE FULL ZIP
 =============================================================
 
 1. Log in to WordPress Admin > Plugins > Add New > Upload Plugin.

@@ -207,9 +207,16 @@ final class UASK_Audit_Evidence {
                 'attempts' => count( $s['results'] ?? array() ), 'planned' => $s['planned'] ?? 0 );
     }
 
-    public static function result( $title, $status, $note, $severity = 'review', $policy = '', $group = 'Public site evidence' ) {
-        return array( 'title' => $title, 'status' => $status, 'passed' => 'pass' === $status, 'detail' => $note,
+    public static function result( $title, $status, $note, $severity = 'review', $policy = '', $group = 'Public site evidence', $check_id = '', $report_bucket = '' ) {
+        $row = array( 'title' => $title, 'status' => $status, 'passed' => 'pass' === $status, 'detail' => $note,
             'severity' => $severity, 'reference' => $policy, 'group' => $group, 'fix_url' => admin_url( 'admin.php?page=uask-deep-health' ) );
+        if ( '' !== $check_id ) {
+            $row['check_id'] = $check_id;
+        }
+        if ( '' !== $report_bucket ) {
+            $row['report_bucket'] = $report_bucket;
+        }
+        return $row;
     }
 
     public static function manual() {
@@ -265,7 +272,7 @@ final class UASK_Audit_Evidence {
                 $coverage['processed'], $coverage['total'], $coverage['pages'], $coverage['public'], $coverage['excluded'],
                 $coverage['attempts'], $coverage['planned'], $coverage['failed'], $coverage['unknown'] )
             . ( $coverage['limited'] ? 'Reached 5,000 queued checks. Coverage is partial.' : 'Run DeepScan after changes or cache purges.' )
-            . ( ! empty( $s['error'] ) ? ' ' . $s['error'] : '' ), $coverage['page_failures'] ? 'critical' : 'review', $readiness );
+            . ( ! empty( $s['error'] ) ? ' ' . $s['error'] : '' ), $coverage['page_failures'] ? 'critical' : 'review', $readiness, 'Public site evidence', 'tech_coverage_public', 'technical_coverage' );
         foreach ( $s['results'] ?? array() as $r ) {
             $groups[ $r['kind'] ][] = $r;
             if ( 'page' === $r['kind'] ) {
@@ -303,7 +310,8 @@ final class UASK_Audit_Evidence {
                 $message .= ' Local simulations only. Confirm crawler visits in verified logs.';
             }
             $ref = 'seller' === $kind ? 'https://support.google.com/adsense/answer/12171612' : ( 'variant' === $kind ? 'https://support.google.com/adsense/answer/99376' : '' );
-            $rows[] = self::result( $title, $status, $message, in_array( $kind, array( 'home', 'https', 'variant' ), true ) ? 'critical' : 'review', $ref );
+            $rb  = in_array( $kind, array( 'seller', 'uploads' ), true ) ? 'policy_access' : 'technical_coverage';
+            $rows[] = self::result( $title, $status, $message, in_array( $kind, array( 'home', 'https', 'variant' ), true ) ? 'critical' : 'review', $ref, 'Public site evidence', ( 'policy_access' === $rb ? 'policy_' : 'tech_' ) . $kind, $rb );
         }
         foreach ( $roles as $role => $id ) {
             $r = $by_id[ $id ] ?? array();
@@ -312,10 +320,10 @@ final class UASK_Audit_Evidence {
             }
         }
         $rows[] = self::result( 'Trust pages by purpose', ! $missing ? 'pass' : ( $coverage['processed'] ? 'fix' : $pending ),
-            $missing ? 'Review content, assignment and public response for ' . implode( ', ', $missing ) : 'Eight kit page roles resolved and reachable. Verify their accuracy manually.', 'review', $readiness );
+            $missing ? 'Review content, assignment and public response for ' . implode( ', ', $missing ) : 'Eight kit page roles resolved and reachable. Verify their accuracy manually.', 'review', $readiness, 'Public site evidence', 'policy_trust_pages', 'policy_access' );
         $contact = $by_id[ $roles['contact-us'] ] ?? array();
         $rows[] = self::result( 'Rendered contact route', ! $contact ? $pending : ( ! empty( $contact['form'] ) ? 'pass' : 'advisory' ),
-            ! empty( $contact['form'] ) ? 'Form controls rendered. Test validation and actual receipt.' : ( ! empty( $contact['mailto'] ) ? 'Email link only. Test delivery.' : 'No verified form. Open Contact signed out and test the route.' ) );
+            ! empty( $contact['form'] ) ? 'Form controls rendered. Test validation and actual receipt.' : ( ! empty( $contact['mailto'] ) ? 'Email link only. Test delivery.' : 'No verified form. Open Contact signed out and test the route.' ), 'review', '', 'Public site evidence', 'policy_contact_route', 'policy_access' );
         $count = 0;
         foreach ( $s['items'] ?? array() as $id => $it ) {
             if ( isset( $it['author'] ) ) {
@@ -326,15 +334,15 @@ final class UASK_Audit_Evidence {
             }
         }
         $rows[] = self::result( 'Published bylines and author links', ! $count || empty( $by_id ) ? $pending : ( $authors ? 'fix' : 'pass' ),
-            $authors ? 'Check byline, profile link, role and bio on ' . implode( ', ', array_slice( $authors, 0, 12 ) ) : $count . ' articles inspected. Attribution requires editorial review.' );
+            $authors ? 'Check byline, profile link, role and bio on ' . implode( ', ', array_slice( $authors, 0, 12 ) ) : $count . ' articles inspected. Attribution requires editorial review.', 'review', '', 'Public site evidence', 'policy_bylines', 'policy_access' );
         $rows[] = self::result( 'Consent script evidence', $cmp ? 'pass' : 'advisory',
-            $cmp ? 'Google message script URL found in markup. Runtime loading and publication require confirmation.' : 'No script marker observed. Check Google Privacy & messaging and regional display.', 'review', $cmp_ref );
+            $cmp ? 'Google message script URL found in markup. Runtime loading and publication require confirmation.' : 'No script marker observed. Check Google Privacy & messaging and regional display.', 'review', $cmp_ref, 'Public site evidence', 'policy_cmp_script', 'policy_access' );
         $manual = self::confirmed();
         foreach ( self::manual() as $key => $text ) {
             $mark = $manual[ $key ] ?? array();
             $rows[] = self::result( 'Owner confirmation · ' . $key, $mark ? 'pass' : 'unknown',
                 $mark ? 'Owner attestation on ' . gmdate( 'Y-m-d H:i', $mark['at'] ) . ' UTC. ' . $text : 'Awaiting manual confirmation below. ' . $text,
-                'manual', 'cmp' === $key ? $cmp_ref : '' );
+                'manual', 'cmp' === $key ? $cmp_ref : '', 'Public site evidence', 'manual_confirm_' . $key, 'human_review' );
         }
         return $rows;
     }

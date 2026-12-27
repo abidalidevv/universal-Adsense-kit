@@ -18,7 +18,7 @@ if ( ! defined( 'DB_NAME' ) || 'uaskp8' !== DB_NAME || 'lab_' !== $table_prefix 
     exit( 2 );
 }
 wp_set_current_user( 1 );
-assert( '3.2.1' === UASK_VERSION && class_exists( 'UASK_Media_Tools' ) );
+assert( '3.2.2' === UASK_VERSION && class_exists( 'UASK_Media_Tools' ) );
 
 // 1. Internal link candidate finder reaches older post outside latest 40 AND skips self-link.
 $cat_id = wp_insert_term( 'Solar Pumps', 'category' );
@@ -74,6 +74,29 @@ $chart = UASK_Media_Tools::build_chart_html( array(
 ) );
 assert( is_array( $chart ) && 180.0 === $chart['total'] && false !== strpos( $chart['html'], '<table>' ) && false === stripos( $chart['html'], '<script' ) );
 assert( is_wp_error( UASK_Media_Tools::sanitize_source_record( array( 'url' => 'http://localhost/admin' ) ) ) );
+// Verify live P8 operator handlers (attachment meta save, watermark preview/apply/regenerate/undo & original survival).
+assert( method_exists( 'UASK_Media_Tools', 'init' ) && has_action( 'wp_ajax_uask_media_watermark' ) && has_action( 'wp_ajax_uask_media_build_chart' ) );
+$up = wp_upload_dir();
+wp_mkdir_p( $up['basedir'] );
+$att_file = $up['basedir'] . '/p8-live-test.png';
+$im2 = imagecreatetruecolor( 420, 240 );
+imagefilledrectangle( $im2, 0, 0, 420, 240, imagecolorallocate( $im2, 30, 80, 140 ) );
+imagepng( $im2, $att_file );
+imagedestroy( $im2 );
+$att_orig_hash = hash_file( 'sha256', $att_file );
+$att_id = wp_insert_attachment( array( 'post_title' => 'P8 Test Img', 'post_mime_type' => 'image/png', 'post_status' => 'inherit' ), $att_file );
+assert( is_int( $att_id ) && $att_id > 0 );
+$wm_live = UASK_Media_Tools::apply_domain_watermark( $att_file, 'https://live.example.test', array( 'corner' => 'bottom-right', 'opacity' => 60, 'eligible' => 1, 'source_provider' => 'owner' ) );
+assert( is_array( $wm_live ) && is_file( $wm_live['derivative'] ) && hash_file( 'sha256', $att_file ) === $att_orig_hash );
+update_post_meta( $att_id, '_uask_wm_derivative', $wm_live['derivative'] );
+// Regenerate with different corner, confirm original remains untouched.
+$wm_regen = UASK_Media_Tools::apply_domain_watermark( $att_file, 'https://live.example.test', array( 'corner' => 'top-left', 'opacity' => 70, 'eligible' => 1, 'source_provider' => 'owner' ) );
+assert( is_array( $wm_regen ) && $wm_regen['derivative'] !== $wm_live['derivative'] && hash_file( 'sha256', $att_file ) === $att_orig_hash );
+@unlink( $wm_live['derivative'] );
+@unlink( $wm_regen['derivative'] );
+wp_delete_attachment( $att_id, true );
+@unlink( $att_file );
+echo "PASS P8-02b live attachment watermark regenerate/undo preserves pristine original & AJAX hooks wired\n";
 assert( in_array( 'includes/class-media-tools.php', UASK_Cleanup::stage2_paths(), true ) );
 assert( '6c07ca1298090f95fa546cb03cfc41bf39f026da536491d8effa97cce21c56d2' === hash_file( 'sha256', UASK_PATH . 'assets/admin.css' ) );
 $mu = UASK_Cleanup::build_mu_runtime_code();

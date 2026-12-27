@@ -13,6 +13,244 @@ if ( ! defined( 'ABSPATH' ) ) {
 class UASK_Independence_Tools {
 
     /**
+     * Register admin-post handlers for privacy-safe offline site signature export & comparison.
+     */
+    public static function init() {
+        add_action( 'admin_post_uask_export_signature', array( __CLASS__, 'handle_export_signature' ) );
+        add_action( 'admin_post_uask_compare_signatures', array( __CLASS__, 'handle_compare_signatures' ) );
+    }
+
+    /**
+     * Collect a sanitized signature from the live WordPress database (zero credentials/emails/drafts).
+     *
+     * @return array
+     */
+    public static function collect_current_site_signature() {
+        $host    = function_exists( 'home_url' ) ? (string) wp_parse_url( home_url( '/' ), PHP_URL_HOST ) : '';
+        $profile = (array) get_option( 'uask_site_profile', array() );
+        $design  = function_exists( 'ap_get_design_settings' ) ? (array) ap_get_design_settings() : (array) get_option( 'uask_design_settings', array() );
+        $lang    = class_exists( 'UASK_Languages' ) ? (string) UASK_Languages::current_lang() : (string) get_option( 'uask_site_language', 'en' );
+
+        $titles = array();
+        if ( function_exists( 'get_posts' ) ) {
+            $posts = get_posts( array(
+                'post_type'      => 'post',
+                'post_status'    => 'publish',
+                'has_password'   => false,
+                'posts_per_page' => 80,
+                'fields'         => 'ids',
+            ) );
+            foreach ( (array) $posts as $pid ) {
+                $t = (string) get_the_title( (int) $pid );
+                if ( '' !== trim( $t ) ) {
+                    $titles[] = $t;
+                }
+            }
+        }
+
+        $media_hashes = array();
+        if ( function_exists( 'get_posts' ) && function_exists( 'get_attached_file' ) ) {
+            $atts = get_posts( array(
+                'post_type'      => 'attachment',
+                'post_mime_type' => 'image',
+                'post_status'    => 'inherit',
+                'posts_per_page' => 80,
+                'fields'         => 'ids',
+            ) );
+            foreach ( (array) $atts as $aid ) {
+                $f = get_attached_file( (int) $aid );
+                if ( $f && is_file( $f ) && (int) @filesize( $f ) <= 8 * 1024 * 1024 ) {
+                    $h = @hash_file( 'sha256', $f );
+                    if ( is_string( $h ) && '' !== $h ) {
+                        $media_hashes[] = substr( $h, 0, 24 );
+                    }
+                }
+            }
+        }
+
+        return self::build_site_signature( array(
+            'domain'       => $host,
+            'niche'        => (string) ( $profile['niche'] ?? 'general' ),
+            'language'     => $lang,
+            'design'       => $design,
+            'titles'       => $titles,
+            'media_hashes' => $media_hashes,
+        ) );
+    }
+
+    /**
+     * Strictly validate and whitelist an imported site signature JSON object.
+     * Rejects payloads containing forbidden credential/private keys.
+     *
+     * @param mixed $raw Decoded JSON array.
+     * @return array|WP_Error
+     */
+    public static function sanitize_imported_signature( $raw ) {
+        if ( ! is_array( $raw ) || empty( $raw['domain_label'] ) ) {
+            return new WP_Error( 'uask_sig_invalid', 'Each signature must be an exported JSON object containing domain_label.' );
+        }
+        $forbidden = array( 'api_key', 'api_keys', 'password', 'secret', 'token', 'email', 'sender_email', 'drafts', 'messages', 'cookie', 'nonce' );
+        foreach ( $forbidden as $fk ) {
+            if ( array_key_exists( $fk, $raw ) ) {
+                return new WP_Error( 'uask_sig_private', 'Rejected imported signature containing forbidden field: ' . $fk );
+            }
+        }
+        $design = is_array( $raw['design'] ?? null ) ? $raw['design'] : array();
+        $ds_keys = array(
+            'design_skin'    => sanitize_key( (string) ( $design['design_skin'] ?? 'clean-editorial' ) ),
+            'home_layout'    => sanitize_key( (string) ( $design['home_layout'] ?? 'magazine' ) ),
+            'article_layout' => sanitize_key( (string) ( $design['article_layout'] ?? 'standard' ) ),
+            'header_style'   => sanitize_key( (string) ( $design['header_style'] ?? 'newsfy-topbar' ) ),
+            'footer_style'   => sanitize_key( (string) ( $design['footer_style'] ?? 'kicker-dark' ) ),
+            'palette'        => sanitize_key( (string) ( $design['palette'] ?? 'ocean-editorial' ) ),
+            'font_preset'    => sanitize_key( (string) ( $design['font_preset'] ?? 'modern-sans' ) ),
+            'reading_width'  => sanitize_key( (string) ( $design['reading_width'] ?? 'standard' ) ),
+        );
+        $tokens = array();
+        foreach ( array_slice( (array) ( $raw['topic_tokens'] ?? array() ), 0, 80 ) as $tok ) {
+            $t = strtolower( trim( sanitize_text_field( (string) $tok ) ) );
+            if ( '' !== $t && false === strpos( $t, '@' ) ) {
+                $tokens[] = substr( $t, 0, 48 );
+            }
+        }
+        $media = array();
+        foreach ( array_slice( (array) ( $raw['media_hashes'] ?? array() ), 0, 80 ) as $mh ) {
+            $clean = strtolower( trim( (string) $mh ) );
+            if ( preg_match( '/^[a-f0-9]{12,64}$/', $clean ) ) {
+                $media[] = $clean;
+            }
+        }
+        $domain = strtolower( trim( sanitize_text_field( (string) $raw['domain_label'] ) ) );
+        return array(
+            'schema_version'   => 1,
+            'site_id'          => substr( hash( 'sha256', $domain ), 0, 12 ),
+            'domain_label'     => substr( $domain, 0, 120 ),
+            'niche'            => sanitize_key( (string) ( $raw['niche'] ?? 'general' ) ),
+            'language'         => sanitize_key( (string) ( $raw['language'] ?? 'en' ) ),
+            'design'           => $ds_keys,
+            'design_signature' => substr( hash( 'sha256', wp_json_encode( $ds_keys ) ), 0, 16 ),
+            'topic_tokens'     => array_values( array_unique( $tokens ) ),
+            'media_hashes'     => array_values( array_unique( $media ) ),
+        );
+    }
+
+    /** Download sanitized JSON signature for this site (no external transmission). */
+    public static function handle_export_signature() {
+        if ( ! current_user_can( 'manage_options' ) ) {
+            wp_die( 'Unauthorized' );
+        }
+        check_admin_referer( 'uask_export_signature' );
+        $sig = self::collect_current_site_signature();
+        nocache_headers();
+        header( 'Content-Type: application/json; charset=utf-8' );
+        header( 'Content-Disposition: attachment; filename="uask-site-signature-' . sanitize_file_name( $sig['site_id'] ) . '.json"' );
+        echo wp_json_encode( $sig, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES );
+        exit;
+    }
+
+    /** Compare pasted/imported signatures strictly offline in local PHP. */
+    public static function handle_compare_signatures() {
+        if ( ! current_user_can( 'manage_options' ) ) {
+            wp_die( 'Unauthorized' );
+        }
+        check_admin_referer( 'uask_compare_signatures' );
+        $raw = trim( (string) wp_unslash( $_POST['signatures_json'] ?? '' ) );
+        $uid = get_current_user_id();
+        $ret = wp_get_referer() ?: admin_url( 'admin.php?page=uask-audit#uask-independence-panel' );
+        if ( strlen( $raw ) > 262144 ) {
+            set_transient( 'uask_sig_cmp_' . $uid, array( 'error' => 'Payload exceeds 256 KB offline comparison limit.' ), 600 );
+            wp_safe_redirect( $ret );
+            exit;
+        }
+        $list = array();
+        if ( ! empty( $_POST['include_current_site'] ) ) {
+            $list[] = self::collect_current_site_signature();
+        }
+        if ( '' !== $raw ) {
+            $decoded = json_decode( $raw, true );
+            if ( ! is_array( $decoded ) ) {
+                set_transient( 'uask_sig_cmp_' . $uid, array( 'error' => 'Invalid JSON. Paste an exported signature object or a JSON array of signatures.' ), 600 );
+                wp_safe_redirect( $ret );
+                exit;
+            }
+            $items = isset( $decoded['domain_label'] ) ? array( $decoded ) : array_slice( array_values( $decoded ), 0, 50 );
+            foreach ( $items as $item ) {
+                $clean = self::sanitize_imported_signature( $item );
+                if ( is_wp_error( $clean ) ) {
+                    set_transient( 'uask_sig_cmp_' . $uid, array( 'error' => $clean->get_error_message() ), 600 );
+                    wp_safe_redirect( $ret );
+                    exit;
+                }
+                $list[] = $clean;
+            }
+        }
+        if ( count( $list ) < 2 ) {
+            set_transient( 'uask_sig_cmp_' . $uid, array( 'error' => 'Provide at least 2 site signatures to compare (or include current site + 1 exported JSON).' ), 600 );
+            wp_safe_redirect( $ret );
+            exit;
+        }
+        $cmp = self::compare_local_signatures( $list );
+        set_transient( 'uask_sig_cmp_' . $uid, array( 'result' => $cmp ), 600 );
+        wp_safe_redirect( $ret );
+        exit;
+    }
+
+    /** Render offline local site-signature export, import & clone-check panel. */
+    public static function render_signature_panel() {
+        if ( ! current_user_can( 'manage_options' ) ) {
+            return;
+        }
+        $uid  = get_current_user_id();
+        $last = get_transient( 'uask_sig_cmp_' . $uid );
+        if ( false !== $last ) {
+            delete_transient( 'uask_sig_cmp_' . $uid );
+        }
+        $cur = self::collect_current_site_signature();
+        ?>
+        <div id="uask-signature-panel" style="margin-top:12px;padding-top:12px;border-top:1px solid #e2e8f0;">
+          <h4 style="margin:0 0 6px;">Offline Portfolio Signature Export &amp; Local Comparator (Zero Tracking)</h4>
+          <p class="description" style="margin:0 0 8px;">Exports strictly sanitized design hashes, topic keywords, and image SHA-256 prefixes — zero API keys, emails, passwords, or private drafts. Everything runs 100% locally with no external server.</p>
+          <p style="margin:0 0 8px;">
+            <strong>This site signature:</strong> <code><?php echo esc_html( $cur['design_signature'] ); ?></code>
+            (<?php echo (int) count( $cur['topic_tokens'] ); ?> topic tokens &middot; <?php echo (int) count( $cur['media_hashes'] ); ?> media hashes)
+            <a class="button button-secondary" style="margin-left:8px;" href="<?php echo esc_url( wp_nonce_url( admin_url( 'admin-post.php?action=uask_export_signature' ), 'uask_export_signature' ) ); ?>">Export This Site Signature (.json)</a>
+          </p>
+          <form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>">
+            <input type="hidden" name="action" value="uask_compare_signatures">
+            <?php wp_nonce_field( 'uask_compare_signatures' ); ?>
+            <textarea name="signatures_json" rows="4" class="large-text code" placeholder='Paste exported signature JSON object or array [ {...}, {...} ] to compare offline...'></textarea>
+            <p style="margin:6px 0 0;">
+              <label style="margin-right:12px;"><input type="checkbox" name="include_current_site" value="1" checked> Include this site in comparison</label>
+              <button type="submit" class="button button-primary">Compare Signatures Locally</button>
+            </p>
+          </form>
+          <?php if ( is_array( $last ) && ! empty( $last['error'] ) ) : ?>
+            <div class="notice notice-error inline" style="margin-top:8px;"><p><?php echo esc_html( $last['error'] ); ?></p></div>
+          <?php elseif ( is_array( $last ) && ! empty( $last['result'] ) ) :
+              $r = $last['result']; ?>
+            <div class="notice notice-info inline" style="margin-top:8px;padding:8px 12px;">
+              <p style="margin:0;">
+                <strong>Compared <?php echo (int) $r['sites_compared']; ?> site(s) locally:</strong>
+                Design clones: <strong><?php echo count( $r['design_clones'] ); ?></strong> &middot;
+                Topic overlaps (&ge;50%): <strong><?php echo count( $r['topic_overlaps'] ); ?></strong> &middot;
+                Shared media hashes: <strong><?php echo count( $r['stock_reuse'] ); ?></strong>
+              </p>
+              <?php foreach ( $r['design_clones'] as $dc ) : ?>
+                <p style="margin:4px 0 0;color:#b45309;">Design clone: <?php echo esc_html( $dc['pair'] . ' (' . $dc['design_signature'] . ')' ); ?></p>
+              <?php endforeach; ?>
+              <?php foreach ( $r['topic_overlaps'] as $to ) : ?>
+                <p style="margin:4px 0 0;color:#b45309;">Topic overlap: <?php echo esc_html( $to['pair'] . ' (' . round( (float) $to['similarity'] * 100 ) . '%)' ); ?></p>
+              <?php endforeach; ?>
+              <?php foreach ( $r['stock_reuse'] as $sr ) : ?>
+                <p style="margin:4px 0 0;color:#b45309;">Shared image hashes: <?php echo esc_html( $sr['pair'] . ' (' . (int) $sr['shared_count'] . ' file(s))' ); ?></p>
+              <?php endforeach; ?>
+            </div>
+          <?php endif; ?>
+        </div>
+        <?php
+    }
+
+    /**
      * Classify current installation mode and measure dependencies before any cleanup step.
      * NEVER deletes or suggests removing unrelated themes, MU files, shared tables, or uploads.
      *

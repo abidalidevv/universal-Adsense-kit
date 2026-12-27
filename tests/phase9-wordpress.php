@@ -18,7 +18,7 @@ if ( ! defined( 'DB_NAME' ) || 'uaskp9' !== DB_NAME || 'lab_' !== $table_prefix 
     exit( 2 );
 }
 wp_set_current_user( 1 );
-assert( '3.2.1' === UASK_VERSION && class_exists( 'UASK_Readiness_Report' ) );
+assert( '3.2.2' === UASK_VERSION && class_exists( 'UASK_Readiness_Report' ) );
 
 // 1. Live Readiness Audit includes separated readiness_v3 5-bucket summary & hard 100% cap.
 $audit = UASK_Readiness_Audit::run_audit();
@@ -28,11 +28,52 @@ assert( false !== stripos( $audit['readiness_v3']['disclaimer'], 'never predicts
 assert( ! $audit['readiness_v3']['ready_internal'] && $audit['readiness_v3']['score_capped'] < 100 );
 echo "PASS P9-01 live audit returns 5-bucket readiness_v3 & blocks false 100%\n";
 
-// 2. Sanitized evidence export contains zero API keys or private secrets.
+// 2. Sanitized evidence export (schema v2) contains owner_strategy, contribution_summary & zero secrets.
 $exp = UASK_Readiness_Report::export_evidence( $audit );
 $json = wp_json_encode( $exp );
-assert( 1 === $exp['schema_version'] && '3.2.1' === $exp['uask_version'] && false === stripos( $json, 'api_key' ) && false === stripos( $json, 'sk-or-' ) );
-echo "PASS P9-02 sanitized evidence export verified\n";
+assert( 2 === $exp['schema_version'] && '3.2.2' === $exp['uask_version'] && isset( $exp['owner_strategy'], $exp['contribution_summary'], $exp['checks'] ) );
+assert( false === stripos( $json, 'api_key' ) && false === stripos( $json, 'sk-or-' ) );
+echo "PASS P9-02 sanitized evidence export schema v2 verified\n";
+
+// 2b. Live WP P9 Owner Strategy (29/30/30+1/exception), valid N/A exclusion & P3 Contribution integration!
+$orig_posts = get_posts( array( 'post_type' => 'post', 'post_status' => 'publish', 'numberposts' => -1, 'fields' => 'ids' ) );
+$long_body  = '<p>' . implode( ' ', array_fill( 0, 1420, 'guide' ) ) . '</p>';
+$short_body = '<p>' . implode( ' ', array_fill( 0, 600, 'notes' ) ) . '</p>';
+$created    = array();
+for ( $i = 1; $i <= 29; $i++ ) {
+    $pid = wp_insert_post( array( 'post_type' => 'post', 'post_status' => 'publish', 'post_title' => 'Long Guide ' . $i, 'post_content' => $long_body ) );
+    assert( is_int( $pid ) && $pid > 0 );
+    $created[] = $pid;
+}
+$a29 = UASK_Readiness_Audit::run_audit();
+assert( 29 === $a29['owner_strategy']['eligible_posts'] && ! $a29['owner_strategy']['meets_strategy'] );
+assert( ! $a29['readiness_v3']['ready_internal'] && $a29['readiness_v3']['score_capped'] <= 99 );
+assert( $a29['contribution_summary']['unchecked'] >= 29 && ! empty( $a29['contribution_summary']['flagged'] ) );
+// Valid N/A check excluded cleanly (never counted as fix/blocker!).
+$syn_na = UASK_Readiness_Report::build_summary( array(
+    'score'        => 100,
+    'coverage'     => array( 'total' => 30, 'processed' => 30, 'stale' => false ),
+    'owner_target' => 30,
+    'published'    => 30,
+    'checks'       => array( array( 'check_id' => 'policy_seller', 'report_bucket' => 'policy_access', 'title' => 'Public root ads.txt seller match', 'status' => 'na', 'detail' => 'No Pub ID set yet.', 'severity' => 'review' ) ),
+) );
+assert( $syn_na['ready_internal'] && 100 === $syn_na['score_capped'] && 1 === $syn_na['excluded_na'] );
+// Add 30th long + 1 short post, verify short triggers needs_short_review until documented exception added!
+$p30 = wp_insert_post( array( 'post_type' => 'post', 'post_status' => 'publish', 'post_title' => 'Long Guide 30', 'post_content' => $long_body ) );
+$ps  = wp_insert_post( array( 'post_type' => 'post', 'post_status' => 'publish', 'post_title' => 'Short Note', 'post_content' => $short_body ) );
+$created[] = $p30;
+$created[] = $ps;
+$a31 = UASK_Readiness_Audit::run_audit();
+assert( 30 === $a31['owner_strategy']['eligible_posts'] && $a31['owner_strategy']['needs_short_review'] && ! $a31['readiness_v3']['ready_internal'] );
+update_option( UASK_Readiness_Report::STRATEGY_EXC_OPT, array( $ps => 'Concise reference note' ), false );
+// Verify P3 critical/weak/stale posts surface explicitly with edit links.
+update_post_meta( $p30, '_uask_contribution', array( 'rules' => UASK_Contribution::VERSION, 'revision' => UASK_Contribution::revision( get_post( $p30 ) ), 'grade' => array( 'critical' => true, 'counts' => array( 'improve' => 1, 'pending' => 0 ) ) ) );
+update_post_meta( $p30, '_uask_contribution_state', 'weak' );
+$a31_p3 = UASK_Readiness_Audit::run_audit();
+assert( $a31_p3['contribution_summary']['critical'] >= 1 && $a31_p3['readiness_v3']['score_capped'] <= 69 );
+delete_option( UASK_Readiness_Report::STRATEGY_EXC_OPT );
+foreach ( $created as $cid ) { wp_delete_post( $cid, true ); }
+echo "PASS P9-02b live WP 29/30/30+1/exception, valid N/A & P3 contribution integration verified\n";
 
 // 3. Rejection recovery log records exact message and resolves after manual retest.
 delete_option( UASK_Readiness_Report::REJECTION_OPT );

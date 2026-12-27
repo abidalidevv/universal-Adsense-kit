@@ -394,7 +394,7 @@ final class UASK_Contribution {
         return hash( 'sha256', wp_json_encode( $value ) );
     }
 
-    private static function revision( $p ) {
+    public static function revision( $p ) {
         $terms = array();
         foreach ( array( 'category', 'post_tag' ) as $taxonomy ) {
             $list = get_the_terms( $p, $taxonomy );
@@ -531,6 +531,7 @@ final class UASK_Contribution {
             if ( $record !== get_post_meta( $id, self::META, true ) ) { wp_send_json_error( 'Could not save the review.', 500 ); }
             update_post_meta( $id, self::STATE, $grade['state'] );
             if ( $grade['state'] !== get_post_meta( $id, self::STATE, true ) ) { wp_send_json_error( 'Review saved but list status failed. Reload and retry.', 500 ); }
+            update_option( 'uask_audit_revision', function_exists( 'wp_generate_uuid4' ) ? wp_generate_uuid4() : uniqid( 'uask_', true ), false );
             $token = self::token( $revision, $record );
         }
         wp_send_json_success( $result + compact( 'grade', 'profile', 'revision', 'time', 'markers', 'related', 'links', 'missing', 'preview', 'token', 'reset' ) );
