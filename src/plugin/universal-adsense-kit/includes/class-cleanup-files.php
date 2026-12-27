@@ -251,7 +251,7 @@ final class UASK_Cleanup_Files {
         if ( file_exists( $file ) ) {
             $old = self::real( $file ) && is_file( $file ) ? hash_file( 'sha256', $file ) : false;
             $known = get_option( 'uask_owned_mu_hash', '' );
-            if ( ! $old || ! in_array( $old, array( $hash, $known, '2f4b277088662c9f1ccbd9d431749fec9750a21b1c9b44376c62eae0ac2ae328', 'e49c973a8a6537b3dc0362feae29d80036a6ddf949fa165dade713afcba73d94', 'fddb62a5d45440246617edf7a25c34bc874464d707401f0b24c180132edd2174', '0c370977920d5ddf574928d20fbacde5ffa7d485a4d66330de94101d1d6d1c7e', '86f33b2801686565634c0bb4a1fa99f72aa446cf936b01d6f96ae9ce58eb27b8', '427bf39957f42c558a184f39fe9eb2575310fa6cbb295573de3014f2f66f6099' ), true )
+            if ( ! $old || ! in_array( $old, array( $hash, $known, '0483a1274bd66e9b55a959170d1dcb4eb117c28d787ec521989f92867c8a2d54', '2f4b277088662c9f1ccbd9d431749fec9750a21b1c9b44376c62eae0ac2ae328', 'e49c973a8a6537b3dc0362feae29d80036a6ddf949fa165dade713afcba73d94', 'fddb62a5d45440246617edf7a25c34bc874464d707401f0b24c180132edd2174', '0c370977920d5ddf574928d20fbacde5ffa7d485a4d66330de94101d1d6d1c7e', '86f33b2801686565634c0bb4a1fa99f72aa446cf936b01d6f96ae9ce58eb27b8', '427bf39957f42c558a184f39fe9eb2575310fa6cbb295573de3014f2f66f6099' ), true )
                 || false === strpos( (string) @file_get_contents( $file, false, null, 0, 512 ), 'Plugin Name: AdVantage Press Lean Runtime (MU)' ) ) {
                 throw new RuntimeException( 'Unknown or edited uask-runtime.php. Back it up and resolve ownership manually.' );
             }

@@ -12,7 +12,11 @@ if ( ! defined( 'ABSPATH' ) ) {
  */
 class UASK_Autopilot {
 
-    private static $palettes = array( 'ocean-editorial', 'emerald-trust', 'burgundy-classic', 'indigo-tech', 'amber-warm', 'teal-modern' );
+    private static $palettes = array(
+        'ocean-editorial', 'emerald-trust', 'burgundy-classic', 'indigo-tech', 'amber-warm', 'teal-modern',
+        'botanical-sage', 'terracotta-kitchen', 'slate-devtools', 'espresso-journal', 'nordic-cobalt',
+        'olive-garden', 'plum-editorial', 'crimson-review', 'pacific-travel', 'charcoal-finance',
+    );
 
     public static function init() {
         add_action( 'wp_ajax_uask_autopilot_identity', array( __CLASS__, 'ajax_identity' ) );

@@ -4,7 +4,7 @@ Theme URI: https://github.com/abidalidevv/universal-Adsense-kit
 Author: Abid Ali
 Author URI: https://abidalidev.com
 Description: Ultra-lightweight, Core Web Vitals optimized editorial WordPress theme inspired by clean typography-first publishing themes. Features 200+ layout, header, palette, and font combinations, zero jQuery, smart category navigation, breadcrumbs, table of contents, author E-E-A-T bio cards, and related posts.
-Version: 2.6.0
+Version: 2.7.0
 Requires at least: 6.0
 Tested up to: 6.7
 Requires PHP: 7.4
@@ -2500,3 +2500,235 @@ html[lang^="ur"] .ap-entry-content { line-height: 2; }
 .ap-main :is(code,pre,kbd,samp):not([dir]),
 .ap-main a[href^="mailto:"]:not([dir]) { direction: ltr; unicode-bidi: isolate; }
 .ap-entry-content a, .ap-main time, .ap-badge, .ap-author-name { unicode-bidi: isolate; }
+
+/* ==========================================================================
+   Phase 6 (v2.7.0): Design Engine v3 — Reading Scale, Single/Archive Layouts,
+   Author Box, TOC, Related Posts & Mobile/RTL Polish (Zero External Fonts)
+   ========================================================================== */
+:root {
+  --ap-article-max: 760px;
+  --ap-body-size: 18px;
+  --ap-body-size-m: 17px;
+  --ap-line-height: 1.72;
+}
+
+body {
+  font-size: var(--ap-body-size);
+  line-height: var(--ap-line-height);
+}
+
+.ap-article-wrap {
+  max-width: var(--ap-article-max);
+  margin: 0 auto;
+  width: 100%;
+  min-width: 0;
+}
+
+.ap-article-shell--sidebar-right,
+.ap-article-shell--sidebar-left {
+  max-width: var(--ap-max);
+}
+
+.ap-article-shell--sidebar-right .ap-article-wrap,
+.ap-article-shell--sidebar-left .ap-article-wrap {
+  max-width: 100%;
+  margin: 0;
+}
+
+.ap-article-shell--sidebar-left .ap-sidebar {
+  order: -1;
+}
+
+.ap-article-shell--wide-hero .ap-article-wrap {
+  max-width: 1040px;
+}
+
+.ap-article-shell--wide-hero .ap-entry-content,
+.ap-article-shell--wide-hero .ap-author-box,
+.ap-article-shell--wide-hero .ap-post-nav,
+.ap-article-shell--wide-hero .ap-related-posts {
+  max-width: var(--ap-article-max);
+  margin-inline: auto;
+}
+
+.ap-article-shell--editorial-narrow .ap-article-wrap {
+  max-width: min(var(--ap-article-max), 680px);
+}
+
+.ap-article-shell--split-header .ap-article-wrap {
+  max-width: 1020px;
+}
+
+.ap-split-article-head {
+  display: grid;
+  grid-template-columns: minmax(0, 1.05fr) minmax(0, 0.95fr);
+  gap: 28px;
+  align-items: center;
+  margin-bottom: 24px;
+}
+
+.ap-split-article-head .ap-article-header,
+.ap-split-article-head .ap-featured-figure {
+  margin: 0;
+}
+
+.ap-article-shell--split-header .ap-entry-content {
+  max-width: var(--ap-article-max);
+  margin-inline: auto;
+}
+
+.ap-featured-figure--wide img {
+  width: 100%;
+  border-radius: var(--ap-radius);
+}
+
+.ap-card,
+.ap-card-media,
+.ap-card-media img,
+.ap-featured-figure img,
+.ap-hero,
+.ap-author-box,
+.ap-toc,
+.ap-empty-box {
+  border-radius: var(--ap-radius);
+}
+
+/* Author Box Variants */
+body.ap-author-st-banner .ap-author-box {
+  background: var(--ap-accent-soft, var(--ap-surface));
+  border-color: transparent;
+  border-inline-start: 4px solid var(--ap-accent);
+}
+
+body.ap-author-st-minimal .ap-author-box {
+  background: transparent;
+  border: 0;
+  border-top: 1px solid var(--ap-border);
+  border-radius: 0;
+  padding-inline: 0;
+}
+
+body.ap-author-st-split .ap-author-box {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: start;
+  gap: 20px;
+  border-top: 3px solid var(--ap-accent);
+}
+
+/* TOC Variants */
+body.ap-toc-st-rail .ap-toc {
+  background: transparent;
+  border: 0;
+  border-inline-start: 3px solid var(--ap-accent);
+  border-radius: 0;
+  padding: 6px 0 6px 18px;
+}
+
+body.ap-toc-st-pills .ap-toc ol,
+body.ap-toc-st-pills .ap-toc ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  list-style: none;
+  padding: 0;
+  margin: 10px 0 0;
+}
+
+body.ap-toc-st-pills .ap-toc li a {
+  display: inline-block;
+  padding: 4px 11px;
+  border: 1px solid var(--ap-border);
+  background: var(--ap-bg);
+  border-radius: 999px;
+  font-size: 0.86rem;
+}
+
+body.ap-toc-st-minimal .ap-toc {
+  background: transparent;
+  border: 0;
+  border-top: 1px solid var(--ap-border);
+  border-bottom: 1px solid var(--ap-border);
+  border-radius: 0;
+  padding-inline: 0;
+}
+
+/* Related Posts Variants */
+body.ap-rel-st-grid-2 .ap-related-grid,
+body.ap-rel-st-grid-2 .ap-grid-3 {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+body.ap-rel-st-list .ap-related-grid,
+body.ap-rel-st-list .ap-grid-3 {
+  grid-template-columns: 1fr;
+}
+
+body.ap-rel-st-compact .ap-related-card .ap-card-media,
+body.ap-rel-st-compact .ap-related-posts .ap-card-media {
+  display: none;
+}
+
+body.ap-rel-st-compact .ap-related-posts .ap-card {
+  box-shadow: none;
+  border: 0;
+  border-bottom: 1px solid var(--ap-border);
+  border-radius: 0;
+}
+
+/* Mobile & Tablet Safety (320px / 390px / 768px) */
+@media (max-width: 900px) {
+  .ap-split-article-head {
+    grid-template-columns: 1fr;
+    gap: 18px;
+  }
+  .ap-article-shell--sidebar-left .ap-sidebar {
+    order: 0;
+  }
+  body.ap-rel-st-grid-2 .ap-related-grid,
+  body.ap-rel-st-grid-2 .ap-grid-3 {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 760px) {
+  body {
+    font-size: var(--ap-body-size-m);
+  }
+  .ap-wrap {
+    padding: 0 16px;
+  }
+  .ap-entry-content {
+    overflow-wrap: anywhere;
+  }
+  .ap-entry-content pre {
+    overflow-x: auto;
+    max-width: 100%;
+  }
+  body.ap-author-st-split .ap-author-box {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  *,
+  *::before,
+  *::after {
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+  }
+}
+
+/* Reader Dark Mode contrast protection */
+html.ap-dark-mode body.ap-author-st-banner .ap-author-box {
+  background: #1e293b;
+  color: #e2e8f0;
+}
+html.ap-dark-mode body.ap-toc-st-pills .ap-toc li a {
+  background: #1e293b;
+  border-color: #334155;
+  color: #e2e8f0;
+}

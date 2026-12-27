@@ -4,8 +4,13 @@ if ( ! defined( 'ABSPATH' ) ) {
 }
 get_header();
 
-$d           = ap_get_design_settings();
-$has_sidebar = in_array( $d['home_layout'], array( 'magazine', 'list' ), true );
+$d              = ap_get_design_settings();
+$arch_layout    = $d['archive_layout'] ?? 'auto';
+if ( 'auto' === $arch_layout ) {
+    $arch_layout = in_array( $d['home_layout'], array( 'magazine', 'list' ), true ) ? $d['home_layout'] : 'grid-3';
+}
+$has_sidebar = in_array( $arch_layout, array( 'magazine', 'list' ), true );
+$grid_class  = ( 'grid-3' === $arch_layout ) ? 'ap-grid-3' : ( 'list' === $arch_layout ? 'ap-list-stack' : 'ap-grid-2' );
 ?>
 
 <main id="main-content" class="ap-main">
@@ -58,19 +63,44 @@ $has_sidebar = in_array( $d['home_layout'], array( 'magazine', 'list' ), true );
     <div class="<?php echo $has_sidebar ? 'ap-layout-with-sidebar' : ''; ?>">
       <div>
         <?php if ( have_posts() ) : ?>
-          <div class="<?php echo $has_sidebar ? 'ap-grid-2' : 'ap-grid-3'; ?>">
+          <?php if ( 'magazine' === $arch_layout ) : ?>
             <?php
             $i = 0;
+            $opened = false;
+            if ( is_paged() ) {
+                echo '<div class="ap-grid-2">';
+                $opened = true;
+            }
             while ( have_posts() ) :
                 the_post();
-                ap_render_post_card( '', 0 === $i );
+                if ( 0 === $i && ! is_paged() ) {
+                    ap_render_post_card( 'ap-card--lead', true );
+                    echo '<div class="ap-grid-2">';
+                    $opened = true;
+                } else {
+                    ap_render_post_card( '', 0 === $i );
+                }
                 $i++;
             endwhile;
+            if ( $opened ) {
+                echo '</div>';
+            }
             ?>
-          </div>
+          <?php else : ?>
+            <div class="<?php echo esc_attr( $grid_class ); ?>">
+              <?php
+              $i = 0;
+              while ( have_posts() ) :
+                  the_post();
+                  ap_render_post_card( 'list' === $arch_layout ? 'ap-card--horizontal' : '', 0 === $i );
+                  $i++;
+              endwhile;
+              ?>
+            </div>
+          <?php endif; ?>
           <div class="ap-pagination">
             <?php
-            echo wp_kses_post( paginate_links( array(
+            echo wp_kses_post( (string) paginate_links( array(
                 'mid_size'  => 2,
                 'prev_text' => ap_t( __( '&larr; Previous', 'advantage-press' ), 'prev' ),
                 'next_text' => ap_t( __( 'Next &rarr;', 'advantage-press' ), 'next' ),

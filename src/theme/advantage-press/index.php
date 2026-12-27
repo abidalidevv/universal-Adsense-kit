@@ -98,7 +98,7 @@ $pop_cats   = get_categories( array(
 
           <div class="ap-pagination">
             <?php
-            echo wp_kses_post( paginate_links( array(
+            echo wp_kses_post( (string) paginate_links( array(
                 'mid_size'  => 2,
                 'prev_text' => ap_t( __( '&larr; Previous', 'advantage-press' ), 'prev' ),
                 'next_text' => ap_t( __( 'Next &rarr;', 'advantage-press' ), 'next' ),

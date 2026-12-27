@@ -30,7 +30,7 @@ get_header();
         ?>
       </div>
       <div class="ap-pagination">
-        <?php echo wp_kses_post( paginate_links( array( 'prev_text' => ap_t( 'Previous', 'prev' ), 'next_text' => ap_t( 'Next', 'next' ) ) ) ); ?>
+        <?php echo wp_kses_post( (string) paginate_links( array( 'prev_text' => ap_t( 'Previous', 'prev' ), 'next_text' => ap_t( 'Next', 'next' ) ) ) ); ?>
       </div>
     <?php else : ?>
       <div class="ap-empty-box">

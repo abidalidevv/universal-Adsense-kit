@@ -781,17 +781,27 @@ class UASK_Setup_Wizard {
             $custom_accent = ap_ensure_aa_accent( $custom_accent );
         }
 
+        $prev_design = get_option( 'uask_design_settings', array() );
+        $prev_design = is_array( $prev_design ) ? $prev_design : array();
         $design = array(
-            'design_skin'          => sanitize_key( wp_unslash( $_POST['design_skin'] ?? ( $imported['design']['design_skin'] ?? 'clean-editorial' ) ) ),
-            'home_layout'          => sanitize_key( wp_unslash( $_POST['home_layout'] ?? ( $imported['design']['home_layout'] ?? 'magazine' ) ) ),
+            'design_skin'          => sanitize_key( wp_unslash( $_POST['design_skin'] ?? ( $imported['design']['design_skin'] ?? ( $prev_design['design_skin'] ?? 'clean-editorial' ) ) ) ),
+            'home_layout'          => sanitize_key( wp_unslash( $_POST['home_layout'] ?? ( $imported['design']['home_layout'] ?? ( $prev_design['home_layout'] ?? 'magazine' ) ) ) ),
+            'article_layout'       => sanitize_key( wp_unslash( $_POST['article_layout'] ?? ( $imported['design']['article_layout'] ?? ( $prev_design['article_layout'] ?? 'standard' ) ) ) ),
+            'archive_layout'       => sanitize_key( wp_unslash( $_POST['archive_layout'] ?? ( $imported['design']['archive_layout'] ?? ( $prev_design['archive_layout'] ?? 'auto' ) ) ) ),
+            'reading_width'        => sanitize_key( wp_unslash( $_POST['reading_width'] ?? ( $imported['design']['reading_width'] ?? ( $prev_design['reading_width'] ?? 'standard' ) ) ) ),
+            'type_scale'           => sanitize_key( wp_unslash( $_POST['type_scale'] ?? ( $imported['design']['type_scale'] ?? ( $prev_design['type_scale'] ?? 'balanced' ) ) ) ),
+            'card_shape'           => sanitize_key( wp_unslash( $_POST['card_shape'] ?? ( $imported['design']['card_shape'] ?? ( $prev_design['card_shape'] ?? 'rounded' ) ) ) ),
+            'author_box_style'     => sanitize_key( wp_unslash( $_POST['author_box_style'] ?? ( $imported['design']['author_box_style'] ?? ( $prev_design['author_box_style'] ?? 'card' ) ) ) ),
+            'toc_style'            => sanitize_key( wp_unslash( $_POST['toc_style'] ?? ( $imported['design']['toc_style'] ?? ( $prev_design['toc_style'] ?? 'box' ) ) ) ),
+            'related_style'        => sanitize_key( wp_unslash( $_POST['related_style'] ?? ( $imported['design']['related_style'] ?? ( $prev_design['related_style'] ?? 'grid-3' ) ) ) ),
             'header_style'         => $hdr_legacy[ $raw_hdr ] ?? $raw_hdr,
             'sticky_header'        => ! empty( $_POST['sticky_header'] ) ? 1 : 0,
             'show_header_tagline'  => ! empty( $_POST['show_header_tagline'] ) ? 1 : 0,
-            'palette'              => sanitize_key( wp_unslash( $_POST['palette'] ?? ( $imported['design']['palette'] ?? 'ocean-editorial' ) ) ),
+            'palette'              => sanitize_key( wp_unslash( $_POST['palette'] ?? ( $imported['design']['palette'] ?? ( $prev_design['palette'] ?? 'ocean-editorial' ) ) ) ),
             'custom_accent'        => $custom_accent,
-            'font_preset'          => sanitize_key( wp_unslash( $_POST['font_preset'] ?? ( $imported['design']['font_preset'] ?? 'modern-sans' ) ) ),
-            'card_style'           => sanitize_key( wp_unslash( $_POST['card_style'] ?? ( $imported['design']['card_style'] ?? 'elevated' ) ) ),
-            'aspect_ratio'         => sanitize_text_field( wp_unslash( $_POST['aspect_ratio'] ?? '16 / 9' ) ),
+            'font_preset'          => sanitize_key( wp_unslash( $_POST['font_preset'] ?? ( $imported['design']['font_preset'] ?? ( $prev_design['font_preset'] ?? 'modern-sans' ) ) ) ),
+            'card_style'           => sanitize_key( wp_unslash( $_POST['card_style'] ?? ( $imported['design']['card_style'] ?? ( $prev_design['card_style'] ?? 'elevated' ) ) ) ),
+            'aspect_ratio'         => sanitize_text_field( wp_unslash( $_POST['aspect_ratio'] ?? ( $prev_design['aspect_ratio'] ?? '16 / 9' ) ) ),
             'footer_style'         => $ftr_legacy[ $raw_ftr ] ?? $raw_ftr,
             'show_hero'            => ! empty( $_POST['show_hero'] ) ? 1 : 0,
             'hero_eyebrow'         => $req['hero_eyebrow'],
@@ -823,6 +833,11 @@ class UASK_Setup_Wizard {
                 'amber-warm'       => array( '#b45309', '#18181b' ),
                 'teal-modern'      => array( '#0f766e', '#0f172a' ),
             );
+            if ( function_exists( 'ap_get_palettes' ) ) {
+                foreach ( ap_get_palettes() as $pk => $pv ) {
+                    $palette_map[ $pk ] = array( (string) ( $pv['accent'] ?? '#1d4ed8' ), (string) ( $pv['ink'] ?? '#0f172a' ) );
+                }
+            }
             $pair     = $palette_map[ $design['palette'] ] ?? array( '#1d4ed8', '#0f172a' );
             $accent   = $design['custom_accent'] ? $design['custom_accent'] : $pair[0];
             $fav_b64  = trim( (string) wp_unslash( $_POST['generated_favicon_png_b64'] ?? '' ) );
@@ -2139,11 +2154,19 @@ class UASK_Setup_Wizard {
                       <span id="uask-accent-aa-badge" class="uask-hint" style="display:block;font-size:10.5px;margin-top:3px;">Palette default active</span>
                     </div>
                     <div>
-                      <label class="uask-field-label" for="uask_font_preset">Typography</label>
+                      <label class="uask-field-label" for="uask_font_preset">Typography (Zero-CDN)</label>
                       <select id="uask_font_preset" name="font_preset" class="uask-select">
-                        <option value="modern-sans" <?php selected( $design['font_preset'] ?? 'modern-sans', 'modern-sans' ); ?>>Modern Sans</option>
-                        <option value="editorial-serif" <?php selected( $design['font_preset'] ?? 'modern-sans', 'editorial-serif' ); ?>>Editorial Serif + Sans</option>
-                        <option value="clean-humanist" <?php selected( $design['font_preset'] ?? 'modern-sans', 'clean-humanist' ); ?>>Clean Humanist</option>
+                        <?php
+                        $wiz_fonts = function_exists( 'ap_get_font_presets' ) ? ap_get_font_presets() : array(
+                            'modern-sans'    => array( 'label' => 'Modern Sans' ),
+                            'editorial-serif'=> array( 'label' => 'Editorial Serif + Sans' ),
+                            'clean-humanist' => array( 'label' => 'Clean Humanist' ),
+                        );
+                        $cur_font = $design['font_preset'] ?? 'modern-sans';
+                        foreach ( $wiz_fonts as $fkey => $fmeta ) :
+                            ?>
+                            <option value="<?php echo esc_attr( $fkey ); ?>" <?php selected( $cur_font, $fkey ); ?>><?php echo esc_html( $fmeta['label'] ?? $fkey ); ?></option>
+                        <?php endforeach; ?>
                       </select>
                     </div>
                     <div>
@@ -2169,6 +2192,95 @@ class UASK_Setup_Wizard {
                       <label class="uask-inline-check"><input type="checkbox" name="show_header_tagline" value="1" <?php checked( ! empty( $design['show_header_tagline'] ) ); ?>> Show Short Slogan</label>
                     </div>
                   </div>
+
+                  <details class="uask-accordion" id="uask-design-v3-box" style="margin-top:14px;">
+                    <summary>Advanced Reading &amp; Article Structure (Design Engine v3 &mdash; Zero External Fonts)</summary>
+                    <div class="uask-accordion-body">
+                      <p class="uask-hint" style="margin:0 0 10px;">Customize article structure, category grid, reading width, font size scale, card geometry, author bio, TOC, and related posts so every site has a genuine editorial layout with 0ms external font requests.</p>
+                      <div class="uask-grid-2">
+                        <div>
+                          <label class="uask-field-label" for="uask_article_layout">Single Article Layout</label>
+                          <select id="uask_article_layout" name="article_layout" class="uask-select">
+                            <?php
+                            $art_opts = function_exists( 'ap_get_article_layouts' ) ? ap_get_article_layouts() : array( 'standard' => 'Centered Editorial Column' );
+                            foreach ( $art_opts as $k => $lbl ) : ?>
+                              <option value="<?php echo esc_attr( $k ); ?>" <?php selected( $design['article_layout'] ?? 'standard', $k ); ?>><?php echo esc_html( $lbl ); ?></option>
+                            <?php endforeach; ?>
+                          </select>
+                        </div>
+                        <div>
+                          <label class="uask-field-label" for="uask_archive_layout">Category / Archive Layout</label>
+                          <select id="uask_archive_layout" name="archive_layout" class="uask-select">
+                            <?php
+                            $arch_opts = function_exists( 'ap_get_archive_layouts' ) ? ap_get_archive_layouts() : array( 'auto' => 'Match Homepage Layout' );
+                            foreach ( $arch_opts as $k => $lbl ) : ?>
+                              <option value="<?php echo esc_attr( $k ); ?>" <?php selected( $design['archive_layout'] ?? 'auto', $k ); ?>><?php echo esc_html( $lbl ); ?></option>
+                            <?php endforeach; ?>
+                          </select>
+                        </div>
+                        <div>
+                          <label class="uask-field-label" for="uask_reading_width">Reading Column Width</label>
+                          <select id="uask_reading_width" name="reading_width" class="uask-select">
+                            <?php
+                            $rw_opts = function_exists( 'ap_get_reading_widths' ) ? ap_get_reading_widths() : array( 'standard' => array( 'label' => 'Standard (760px)' ) );
+                            foreach ( $rw_opts as $k => $meta ) : ?>
+                              <option value="<?php echo esc_attr( $k ); ?>" <?php selected( $design['reading_width'] ?? 'standard', $k ); ?>><?php echo esc_html( $meta['label'] ?? $k ); ?></option>
+                            <?php endforeach; ?>
+                          </select>
+                        </div>
+                        <div>
+                          <label class="uask-field-label" for="uask_type_scale">Body Font Size Scale</label>
+                          <select id="uask_type_scale" name="type_scale" class="uask-select">
+                            <?php
+                            $ts_opts = function_exists( 'ap_get_type_scales' ) ? ap_get_type_scales() : array( 'balanced' => array( 'label' => 'Balanced (17px / 18px)' ) );
+                            foreach ( $ts_opts as $k => $meta ) : ?>
+                              <option value="<?php echo esc_attr( $k ); ?>" <?php selected( $design['type_scale'] ?? 'balanced', $k ); ?>><?php echo esc_html( $meta['label'] ?? $k ); ?></option>
+                            <?php endforeach; ?>
+                          </select>
+                        </div>
+                        <div>
+                          <label class="uask-field-label" for="uask_card_shape">Card Corner Shape</label>
+                          <select id="uask_card_shape" name="card_shape" class="uask-select">
+                            <?php
+                            $cs_opts = function_exists( 'ap_get_card_shapes' ) ? ap_get_card_shapes() : array( 'rounded' => array( 'label' => 'Rounded (14px)' ) );
+                            foreach ( $cs_opts as $k => $meta ) : ?>
+                              <option value="<?php echo esc_attr( $k ); ?>" <?php selected( $design['card_shape'] ?? 'rounded', $k ); ?>><?php echo esc_html( $meta['label'] ?? $k ); ?></option>
+                            <?php endforeach; ?>
+                          </select>
+                        </div>
+                        <div>
+                          <label class="uask-field-label" for="uask_author_box_style">Author Box Style</label>
+                          <select id="uask_author_box_style" name="author_box_style" class="uask-select">
+                            <?php
+                            $ab_opts = function_exists( 'ap_get_author_box_styles' ) ? ap_get_author_box_styles() : array( 'card' => 'Bordered Card' );
+                            foreach ( $ab_opts as $k => $lbl ) : ?>
+                              <option value="<?php echo esc_attr( $k ); ?>" <?php selected( $design['author_box_style'] ?? 'card', $k ); ?>><?php echo esc_html( $lbl ); ?></option>
+                            <?php endforeach; ?>
+                          </select>
+                        </div>
+                        <div>
+                          <label class="uask-field-label" for="uask_toc_style">Table of Contents Style</label>
+                          <select id="uask_toc_style" name="toc_style" class="uask-select">
+                            <?php
+                            $toc_opts = function_exists( 'ap_get_toc_styles' ) ? ap_get_toc_styles() : array( 'box' => 'Subtle Box' );
+                            foreach ( $toc_opts as $k => $lbl ) : ?>
+                              <option value="<?php echo esc_attr( $k ); ?>" <?php selected( $design['toc_style'] ?? 'box', $k ); ?>><?php echo esc_html( $lbl ); ?></option>
+                            <?php endforeach; ?>
+                          </select>
+                        </div>
+                        <div>
+                          <label class="uask-field-label" for="uask_related_style">Related Posts Layout</label>
+                          <select id="uask_related_style" name="related_style" class="uask-select">
+                            <?php
+                            $rel_opts = function_exists( 'ap_get_related_styles' ) ? ap_get_related_styles() : array( 'grid-3' => '3-Column Cards' );
+                            foreach ( $rel_opts as $k => $lbl ) : ?>
+                              <option value="<?php echo esc_attr( $k ); ?>" <?php selected( $design['related_style'] ?? 'grid-3', $k ); ?>><?php echo esc_html( $lbl ); ?></option>
+                            <?php endforeach; ?>
+                          </select>
+                        </div>
+                      </div>
+                    </div>
+                  </details>
                 </div>
 
                 <div class="uask-sheet-footer">

@@ -5,7 +5,7 @@
 
 $root = dirname( __DIR__ );
 define( 'ABSPATH', $root . '/' );
-define( 'UASK_VERSION', '2.6.0' );
+define( 'UASK_VERSION', '2.7.0' );
 define( 'UASK_PATH', $root . '/src/plugin/universal-adsense-kit/' );
 define( 'UASK_URL', 'https://example.test/wp-content/plugins/universal-adsense-kit/' );
 define( 'OBJECT', 'OBJECT' );
@@ -453,7 +453,7 @@ assert( false !== strpos( $ai_src, '$deadline  = microtime( true )' ) && false =
 assert( false !== strpos( $scan_php, "'timeout' => 90" ) && false !== strpos( $scan_php, '$parsed_port < 1024' ), 'Scanner 90s timeout or local port SSRF guard missing' );
 assert( false !== strpos( $scan_js, 'cachedPipelines = {}' ) && false !== strpos( $scan_js, 'unresolvedPh' ), 'Scanner JS ONNX RAM release or placeholder humanize warning missing' );
 assert( false !== strpos( $seo_src, '$in_main_post' ) && false !== strpos( $seo_src, '$top_p_idx' ) && false !== strpos( $seo_src, 'UASK_Audit_Probes::request' ) && false !== strpos( file_get_contents( UASK_PATH . 'includes/class-audit-probes.php' ), 'wp_safe_remote_get(' ) && false === strpos( $seo_src, "'sslverify' => false" ) && false !== strpos( $seo_src, 'has_site_kit_active' ) && false !== strpos( $seo_src, 'is_author()' ), 'SEO scoped anti-crop, top-level mid-ad, SSL verify, Site Kit guard, or author noindex missing' );
-assert( false !== strpos( $wiz_src, "update_option( \$cat_opt, \$cats, false );\n            wp_send_json_success" ) && false !== strpos( $wiz_src, "selected( \$design['aspect_ratio']" ), 'Wizard Phase 2 created_cat_ids fix or Step 3 select persistence missing' );
+assert( false !== strpos( str_replace( "\r\n", "\n", $wiz_src ), "update_option( \$cat_opt, \$cats, false );\n            wp_send_json_success" ) && false !== strpos( $wiz_src, "selected( \$design['aspect_ratio']" ), 'Wizard Phase 2 created_cat_ids fix or Step 3 select persistence missing' );
 assert( false !== strpos( $ajs_src, 'generated_logo_png_b64: true' ) && false === strpos( $ajs_src, "ai_provider: 'groq'" ), 'JS base64 brandOnly strip or Autopilot provider unlock missing' );
 $auto_src = file_get_contents( UASK_PATH . 'includes/class-autopilot.php' );
 $idx_src  = file_get_contents( UASK_PATH . 'includes/class-indexing.php' );
@@ -728,12 +728,12 @@ $cln_src  = file_get_contents( $root . '/src/plugin/universal-adsense-kit/includ
 assert( false !== strpos( $dh_src, 'uask_deep_health_action' ) && false !== strpos( $dh_src, 'uask_bg_deepscan_tick' ) && false !== strpos( $dh_src, 'uask-deep-health' ) && false !== strpos( $cln_src, "'includes/class-deep-health.php'" ), 'DeepScan Health module or Stage 2 cleanup path missing' );
 assert( false !== strpos( $acss_src, '.uask-aw-page' ) && false !== strpos( $acss_src, '.uask-scan-page' ) && false !== strpos( $acss_src, '.uask-seo-page' ) && false !== strpos( $acss_src, '.uask-api-settings-page' ) && false !== strpos( $acss_src, '.uask-audit-tools-card' ) && false !== strpos( $acss_src, '.uask-cleanup-card' ) && false !== strpos( $acss_src, '.uask-health-page' ), 'Scoped CSS fixes for Article Writer, Scanner, API Settings, SEO, Audit/Cleanup cards, or DeepScan Health missing' );
 assert( false !== strpos( file_get_contents( $root . '/documentation.html' ), 'data:image/png;base64,' ) && false !== strpos( file_get_contents( $root . '/dist/SETUP-GUIDE-ROMAN-URDU.html' ), 'data:image/png;base64,' ), 'Documentation screenshots missing' );
-assert( false === strpos( $main_php_src, "strpos( \$uask_req_uri, 'wp-admin' )" ) && false !== strpos( $main_php_src, 'https://abidalidev.com' ) && false !== strpos( $main_php_src, 'https://github.com/abidalidevv/universal-Adsense-kit' ) && false !== strpos( $main_php_src, "define( 'UASK_VERSION', '2.6.0' )" ), 'Frontend wp-admin false-trigger fix or v2.6.0 abidalidev.com/GitHub metadata missing' );
+assert( false === strpos( $main_php_src, "strpos( \$uask_req_uri, 'wp-admin' )" ) && false !== strpos( $main_php_src, 'https://abidalidev.com' ) && false !== strpos( $main_php_src, 'https://github.com/abidalidevv/universal-Adsense-kit' ) && false !== strpos( $main_php_src, "define( 'UASK_VERSION', '2.7.0' )" ), 'Frontend wp-admin false-trigger fix or v2.7.0 abidalidev.com/GitHub metadata missing' );
 assert( false !== strpos( $cln_src, 'uask_bg_deepscan_tick' ) && false !== strpos( $cln_src, 'uask_404_log' ) && false !== strpos( $cln_src, 'uask_api_settings' ), 'Stage 2/3 orphan cron or option cleanup missing' );
 assert( false !== strpos( $seo_src, 'uask_clear_404_log' ) && false !== strpos( $seo_src, 'uask_404_wlock' ) && false !== strpos( $seo_src, 'phpmyadmin' ) && false !== strpos( $seo_src, 'small logos/screenshots skipped' ) && false !== strpos( $seo_src, '$orig_sz <= 102400' ), '404 clear/throttle, scanner probe filter, or small-image WebP skip missing' );
 assert( false !== strpos( $wiz_src, 'LiteSpeed Host Detected' ) && false !== strpos( $audit_src, "\$depth_ok ? 'pass' : 'advisory'" ), 'LiteSpeed auto-detect default or 15-article ADVISORY check missing' );
 assert( false !== strpos( $main_php_src, 'function get_parent_menu_slug()' ) && false !== strpos( $aw_src, 'get_parent_menu_slug' ) && false !== strpos( $scan_php, 'get_parent_menu_slug' ) && false !== strpos( $set_php, 'get_parent_menu_slug' ) && false !== strpos( $cops_src, 'get_parent_menu_slug' ) && false !== strpos( $dh_src, 'get_parent_menu_slug' ), 'Dynamic Stage 1 submenu slug helper missing across admin modules' );
-assert( false !== strpos( $seo_src, 'function settings_page_url(' ) && false !== strpos( $dh_src, 'UASK_Audit_Evidence::advance' ) && false !== strpos( file_get_contents( $root . '/src/theme/advantage-press/functions.php' ), "define( 'AP_THEME_VERSION', '2.6.0' )" ), 'Stage 3 settings_page_url(), DeepScan cached parity, or AP_THEME_VERSION 2.6.0 missing' );
+assert( false !== strpos( $seo_src, 'function settings_page_url(' ) && false !== strpos( $dh_src, 'UASK_Audit_Evidence::advance' ) && false !== strpos( file_get_contents( $root . '/src/theme/advantage-press/functions.php' ), "define( 'AP_THEME_VERSION', '2.7.0' )" ), 'Stage 3 settings_page_url(), DeepScan cached parity, or AP_THEME_VERSION 2.7.0 missing' );
 
 $long_html = '';
 for ( $h = 1; $h <= 100; $h++ ) {
@@ -1000,3 +1000,39 @@ assert( false === strpos( $mu_generated, 'class-trust-pages.php' ) && false !== 
 $GLOBALS['p4_store_options'] = false;
 unset( $GLOBALS['ml_options']['uask_trust_facts'], $GLOBALS['ml_options']['uask_trust_disclosure_sig'] );
 echo "PASS P5 truthful trust pages, zero fake reply/testing claims, conditional disclosures, drift check, copy audit & cleanup manifest\n";
+
+/* Phase 6 Design Engine v3, 16 AA palettes, 9 zero-CDN fonts, 100-domain uniqueness & template fixes. */
+$p6_pals  = ap_get_palettes();
+$p6_fonts = ap_get_font_presets();
+assert( 16 === count( $p6_pals ) && 9 === count( $p6_fonts ) );
+foreach ( $p6_pals as $pk => $pv ) {
+    assert( ap_contrast_ratio_white( $pv['accent'] ) >= 4.5, "Palette {$pk} failed WCAG AA contrast" );
+}
+assert( 6 === count( ap_get_article_layouts() ) && 5 === count( ap_get_archive_layouts() ) && 4 === count( ap_get_reading_widths() ) && 4 === count( ap_get_type_scales() ) );
+$distinct_profiles = array();
+$distinct_bodies   = array();
+$distinct_widths   = array();
+$distinct_articles = array();
+$niches_100 = array( 'gardening', 'technology', 'food-cooking', 'travel', 'finance', 'education', 'pets', 'health' );
+for ( $i = 1; $i <= 100; $i++ ) {
+    $dom = "site{$i}.example.test";
+    $nch = $niches_100[ $i % count( $niches_100 ) ];
+    $pr  = ap_recommend_design_for_niche( $nch, $dom, 'en' );
+    assert( 0 === $pr['show_hero'] && 0 === $pr['cookie_notice'] && 1 === $pr['use_google_cmp'] );
+    $distinct_profiles[ md5( json_encode( $pr ) ) ] = true;
+    $distinct_bodies[ $p6_fonts[ $pr['font_preset'] ]['body'] ] = true;
+    $distinct_widths[ $pr['reading_width'] ] = true;
+    $distinct_articles[ $pr['article_layout'] ] = true;
+}
+assert( count( $distinct_profiles ) >= 40, 'Expected >= 40 distinct profiles across 100 domains, got ' . count( $distinct_profiles ) );
+assert( count( $distinct_bodies ) >= 4 && count( $distinct_widths ) >= 3 && count( $distinct_articles ) >= 4 );
+$same_a = ap_recommend_design_for_niche( 'gardening', 'stable.example.test', 'en' );
+$same_b = ap_recommend_design_for_niche( 'gardening', 'stable.example.test', 'en' );
+assert( $same_a === $same_b, 'Same domain must produce deterministic design profile' );
+$ur_prof = ap_recommend_design_for_niche( 'gardening', 'urdu.example.test', 'ur' );
+assert( 'rtl-naskh-editorial' === $ur_prof['font_preset'] );
+assert( false === strpos( ap_build_dynamic_css(), 'fonts.google' ) && false === strpos( ap_build_dynamic_css(), 'fonts.gstatic' ) );
+assert( false !== strpos( file_get_contents( $root . '/src/theme/advantage-press/index.php' ), 'wp_kses_post( (string) paginate_links(' ) );
+assert( false !== strpos( file_get_contents( $root . '/src/theme/advantage-press/archive.php' ), 'wp_kses_post( (string) paginate_links(' ) );
+assert( false !== strpos( file_get_contents( $root . '/src/theme/advantage-press/search.php' ), 'wp_kses_post( (string) paginate_links(' ) );
+echo 'PASS P6 Design Engine v3 (16 AA palettes, 9 zero-CDN fonts, ' . count( $distinct_profiles ) . '/100 distinct domain profiles, ' . count( $distinct_bodies ) . " body stacks, RTL fallback & pagination fix)\n";
