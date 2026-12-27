@@ -101,7 +101,11 @@ final class UASK_Audit_Evidence {
             $body_key = hash( 'sha256', preg_replace( '/\s+/u', ' ', $text ) );
             $item['duplicate'] = $item['empty'] ? 0 : ( $s['seen'][ $body_key ] ?? 0 );
             $s['seen'][ $body_key ] = $id;
-            $item['roman'] = preg_match_all( '/\b(kya|hai|hain|nahi|karna|kaise|aur|mein|apko|chahye|milega|krna|hoga)\b/i', $text ) >= 4;
+            $site_lang = class_exists( 'UASK_Languages' ) ? UASK_Languages::current_lang() : 'en';
+            $roman_pat = ( 'de' === $site_lang )
+                ? '/\b(kya|hai|hain|nahi|karna|kaise|aur|apko|chahye|milega|krna|hoga)\b/i'
+                : '/\b(kya|hai|hain|nahi|karna|kaise|aur|mein|apko|chahye|milega|krna|hoga)\b/i';
+            $item['roman'] = ( 'ur' !== $site_lang ) && preg_match_all( $roman_pat, $text ) >= 4;
             $item['cliche'] = (bool) preg_match( '/\b(delve into|in today\'s fast-paced digital world|game-?changer|seamless experience)\b/i', $text );
             $item['thumbnail'] = has_post_thumbnail( $id );
             $file = $item['thumbnail'] ? get_attached_file( get_post_thumbnail_id( $id ) ) : '';

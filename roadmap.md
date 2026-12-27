@@ -1,10 +1,10 @@
 # Universal AdSense Kit • Development roadmap
 
-**Abid Kit | 27 December 2026 | Current v2.9.0 · P0 baseline v2.3.0**
+**Abid Kit | 27 December 2026 | Current v3.0.0 · P0 baseline v2.3.0**
 
 [Detailed discussion, owner corrections aur Q01–Q60](UASK-DISCUSSION-2026-12-23.md) · [v2.3.0 evidence](dist/UPDATE-REPORT-v2.3.0.md) · [v2.2.1 history](dist/UPDATE-REPORT-v2.2.1.md)
 
-**Start here.** Project root `C:\Users\Ali\Desktop\abc`. [Phase 0 verification](dist/PHASE-0-REPORT.md) complete. [Phase 1 cleanup](dist/UPDATE-REPORT-v2.3.1.md) locally tested. [Phase 2 audit](dist/UPDATE-REPORT-v2.3.2.md) locally tested. [ML repair](dist/UPDATE-REPORT-v2.3.3.md) locally tested. [P3 contribution review](dist/UPDATE-REPORT-v2.4.0.md) locally tested. [P4 niche profiles](dist/UPDATE-REPORT-v2.5.0.md) locally tested. [P5 trust pages](dist/UPDATE-REPORT-v2.6.0.md) locally tested. [P6 design engine](dist/UPDATE-REPORT-v2.7.0.md) locally tested. [P7 AI safeguards](dist/UPDATE-REPORT-v2.8.0.md) locally tested. [P8 media/watermark/charts](dist/UPDATE-REPORT-v2.9.0.md) locally tested. Agla scope P9 hai. Har patch ko alag test aur restore karein. Purana chat ya checkbox akela execution ka proof nahi.
+**Start here.** Project root `C:\Users\Ali\Desktop\abc`. [Phase 0 verification](dist/PHASE-0-REPORT.md) complete. [Phase 1 cleanup](dist/UPDATE-REPORT-v2.3.1.md) locally tested. [Phase 2 audit](dist/UPDATE-REPORT-v2.3.2.md) locally tested. [ML repair](dist/UPDATE-REPORT-v2.3.3.md) locally tested. [P3 contribution review](dist/UPDATE-REPORT-v2.4.0.md) locally tested. [P4 niche profiles](dist/UPDATE-REPORT-v2.5.0.md) locally tested. [P5 trust pages](dist/UPDATE-REPORT-v2.6.0.md) locally tested. [P6 design engine](dist/UPDATE-REPORT-v2.7.0.md) locally tested. [P7 AI safeguards](dist/UPDATE-REPORT-v2.8.0.md) locally tested. [P8 media/watermark/charts](dist/UPDATE-REPORT-v2.9.0.md) locally tested. [P9 readiness/recovery](dist/UPDATE-REPORT-v3.0.0.md) locally tested. Agla scope P10 (final planned unit) hai. Har patch ko alag test aur restore karein. Purana chat ya checkbox akela execution ka proof nahi.
 
 ## 1. Decisions jo har release mein follow karne hain
 
@@ -34,7 +34,7 @@
 | Optional after pilot | P11 | 1 |
 | Deferred backlog | F | 1 |
 
-**Resume point** — P0, P1, P2, ML, P3, P4, P5, P6, P7 and P8 complete locally, 10 of 12 planned units. Only 2 planned units remain: P9 Integrated Readiness and P10 Reader Tools & Maintenance. Writer model choices, experiments and final tuning follow all 12 units. Optional P11 and future integrations remain separate decisions.
+**Resume point** — P0, P1, P2, ML, P3, P4, P5, P6, P7, P8 and P9 complete locally, 11 of 12 planned units. Only 1 planned unit remains: P10 Reader Tools & Ongoing Maintenance. Writer model choices, experiments and final tuning follow all 12 units. Optional P11 and future integrations remain separate decisions.
 
 Version numbers planning labels hain. P1 aur ML ko alag release candidates mein rakhein. ML ko v2.3.3 ka suggested patch label diya hai taake language bugs full design work ka wait na karein. Actual tag release ke waqt baseline se decide ho.
 
@@ -50,8 +50,8 @@ Version numbers planning labels hain. P1 aur ML ko alag release candidates mein 
 | P6 | v2.7.0 | Design Engine, typography and mobile layouts | P4, P5 | Complete locally · [Report](dist/UPDATE-REPORT-v2.7.0.md) |
 | P7 | v2.8.0 | Writer and Rewriter safeguards, sources and recovery | P3, P4 | Complete locally · [Report](dist/UPDATE-REPORT-v2.8.0.md) |
 | P8 | v2.9.0 | Media, watermark, charts, contextual linking | P4, P6, P7 | Complete locally · [Report](dist/UPDATE-REPORT-v2.9.0.md) |
-| P9 | v3.0.0 | Integrated readiness and rejection recovery | P1–P8, ML | Next · Planned |
-| P10 | v3.1.0 | Useful niche tools and ongoing maintenance | P9 | Later |
+| P9 | v3.0.0 | Integrated readiness and rejection recovery | P1–P8, ML | Complete locally · [Report](dist/UPDATE-REPORT-v3.0.0.md) |
+| P10 | v3.1.0 | Useful niche tools and ongoing maintenance | P9 | Next · Final planned unit |
 | P11 | After pilot | Optional complete independence and local comparison | P1, P9, pilot | Evaluate |
 | F | Future | Handover manager, optional portfolio app and integrations | Separate decision | Deferred |
 

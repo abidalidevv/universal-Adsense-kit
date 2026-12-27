@@ -16,7 +16,15 @@ final class UASK_Cleanup_Review {
     }
 
     public static function inbox_count() {
-        $name = UASK_Contact_Form::table_name();
+        global $wpdb;
+        $name   = UASK_Contact_Form::table_name();
+        $exists = $wpdb->get_var( $wpdb->prepare( 'SHOW TABLES LIKE %s', $name ) );
+        if ( $wpdb->last_error ) {
+            throw new RuntimeException( 'Database inspection failed. Check database access before retrying.' );
+        }
+        if ( $exists !== $name ) {
+            return 0;
+        }
         $rows = self::rows( "SELECT COUNT(*) AS total FROM {$name}" );
         if ( ! isset( $rows[0]['total'] ) ) {
             throw new RuntimeException( 'Could not count inbox messages.' );

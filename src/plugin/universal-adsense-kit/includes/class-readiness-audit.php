@@ -404,11 +404,15 @@ class UASK_Readiness_Audit {
         foreach ( $all_pub as $it ) {
             if ( ! $it['protected'] && 'post' === $it['type'] && $it['words'] >= 1400 ) { ++$plan; }
         }
-        return UASK_Audit_Evidence::grade( $checks ) + array(
+        $res = UASK_Audit_Evidence::grade( $checks ) + array(
             'checks' => $checks, 'coverage' => $coverage, 'issues' => $issues, 'observations' => $scan['results'] ?? array(),
             'checked_at' => $scan['updated_at'] ?? 0, 'articles' => $pub_count, 'owner_target' => $plan,
             'published' => (int) wp_count_posts( 'post' )->publish, 'job' => $scan['job'] ?? '',
         );
+        if ( class_exists( 'UASK_Readiness_Report' ) ) {
+            $res['readiness_v3'] = UASK_Readiness_Report::build_summary( $res );
+        }
+        return $res;
     }
 
     private static function is_public_page( $page ) {

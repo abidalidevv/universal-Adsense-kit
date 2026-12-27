@@ -21,7 +21,7 @@ if ( ! is_plugin_active( $plugin ) ) {
     $active = activate_plugin( $plugin );
     assert( ! is_wp_error( $active ), is_wp_error( $active ) ? $active->get_error_message() : '' );
 }
-assert( '2.9.0' === UASK_VERSION && current_user_can( 'manage_options' ) );
+assert( '3.0.0' === UASK_VERSION && current_user_can( 'manage_options' ) );
 $log = array( "WordPress {$wp_version} / MariaDB " . $wpdb->db_server_info() . ' / UASK ' . UASK_VERSION );
 class Uask_Test_Stop extends Exception {}
 add_filter( 'wp_die_ajax_handler', function () {

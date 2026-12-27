@@ -5,7 +5,7 @@
 
 $root = dirname( __DIR__ );
 define( 'ABSPATH', $root . '/' );
-define( 'UASK_VERSION', '2.9.0' );
+define( 'UASK_VERSION', '3.0.0' );
 define( 'UASK_PATH', $root . '/src/plugin/universal-adsense-kit/' );
 define( 'UASK_URL', 'https://example.test/wp-content/plugins/universal-adsense-kit/' );
 define( 'OBJECT', 'OBJECT' );
@@ -728,12 +728,12 @@ $cln_src  = file_get_contents( $root . '/src/plugin/universal-adsense-kit/includ
 assert( false !== strpos( $dh_src, 'uask_deep_health_action' ) && false !== strpos( $dh_src, 'uask_bg_deepscan_tick' ) && false !== strpos( $dh_src, 'uask-deep-health' ) && false !== strpos( $cln_src, "'includes/class-deep-health.php'" ), 'DeepScan Health module or Stage 2 cleanup path missing' );
 assert( false !== strpos( $acss_src, '.uask-aw-page' ) && false !== strpos( $acss_src, '.uask-scan-page' ) && false !== strpos( $acss_src, '.uask-seo-page' ) && false !== strpos( $acss_src, '.uask-api-settings-page' ) && false !== strpos( $acss_src, '.uask-audit-tools-card' ) && false !== strpos( $acss_src, '.uask-cleanup-card' ) && false !== strpos( $acss_src, '.uask-health-page' ), 'Scoped CSS fixes for Article Writer, Scanner, API Settings, SEO, Audit/Cleanup cards, or DeepScan Health missing' );
 assert( false !== strpos( file_get_contents( $root . '/documentation.html' ), 'data:image/png;base64,' ) && false !== strpos( file_get_contents( $root . '/dist/SETUP-GUIDE-ROMAN-URDU.html' ), 'data:image/png;base64,' ), 'Documentation screenshots missing' );
-assert( false === strpos( $main_php_src, "strpos( \$uask_req_uri, 'wp-admin' )" ) && false !== strpos( $main_php_src, 'https://abidalidev.com' ) && false !== strpos( $main_php_src, 'https://github.com/abidalidevv/universal-Adsense-kit' ) && false !== strpos( $main_php_src, "define( 'UASK_VERSION', '2.9.0' )" ), 'Frontend wp-admin false-trigger fix or v2.9.0 abidalidev.com/GitHub metadata missing' );
+assert( false === strpos( $main_php_src, "strpos( \$uask_req_uri, 'wp-admin' )" ) && false !== strpos( $main_php_src, 'https://abidalidev.com' ) && false !== strpos( $main_php_src, 'https://github.com/abidalidevv/universal-Adsense-kit' ) && false !== strpos( $main_php_src, "define( 'UASK_VERSION', '3.0.0' )" ), 'Frontend wp-admin false-trigger fix or v3.0.0 abidalidev.com/GitHub metadata missing' );
 assert( false !== strpos( $cln_src, 'uask_bg_deepscan_tick' ) && false !== strpos( $cln_src, 'uask_404_log' ) && false !== strpos( $cln_src, 'uask_api_settings' ), 'Stage 2/3 orphan cron or option cleanup missing' );
 assert( false !== strpos( $seo_src, 'uask_clear_404_log' ) && false !== strpos( $seo_src, 'uask_404_wlock' ) && false !== strpos( $seo_src, 'phpmyadmin' ) && false !== strpos( $seo_src, 'small logos/screenshots skipped' ) && false !== strpos( $seo_src, '$orig_sz <= 102400' ), '404 clear/throttle, scanner probe filter, or small-image WebP skip missing' );
 assert( false !== strpos( $wiz_src, 'LiteSpeed Host Detected' ) && false !== strpos( $audit_src, "\$depth_ok ? 'pass' : 'advisory'" ), 'LiteSpeed auto-detect default or 15-article ADVISORY check missing' );
 assert( false !== strpos( $main_php_src, 'function get_parent_menu_slug()' ) && false !== strpos( $aw_src, 'get_parent_menu_slug' ) && false !== strpos( $scan_php, 'get_parent_menu_slug' ) && false !== strpos( $set_php, 'get_parent_menu_slug' ) && false !== strpos( $cops_src, 'get_parent_menu_slug' ) && false !== strpos( $dh_src, 'get_parent_menu_slug' ), 'Dynamic Stage 1 submenu slug helper missing across admin modules' );
-assert( false !== strpos( $seo_src, 'function settings_page_url(' ) && false !== strpos( $dh_src, 'UASK_Audit_Evidence::advance' ) && false !== strpos( file_get_contents( $root . '/src/theme/advantage-press/functions.php' ), "define( 'AP_THEME_VERSION', '2.9.0' )" ), 'Stage 3 settings_page_url(), DeepScan cached parity, or AP_THEME_VERSION 2.9.0 missing' );
+assert( false !== strpos( $seo_src, 'function settings_page_url(' ) && false !== strpos( $dh_src, 'UASK_Audit_Evidence::advance' ) && false !== strpos( file_get_contents( $root . '/src/theme/advantage-press/functions.php' ), "define( 'AP_THEME_VERSION', '3.0.0' )" ), 'Stage 3 settings_page_url(), DeepScan cached parity, or AP_THEME_VERSION 3.0.0 missing' );
 
 $long_html = '';
 for ( $h = 1; $h <= 100; $h++ ) {
@@ -1099,3 +1099,45 @@ assert( is_array( $ch_ok ) && 180.0 === $ch_ok['total'] && false !== strpos( $ch
 assert( in_array( 'includes/class-media-tools.php', UASK_Cleanup::stage2_paths(), true ) && ! in_array( 'includes/class-media-tools.php', UASK_Cleanup::stage1_paths(), true ) );
 assert( false === strpos( $mu_generated, 'class-media-tools.php' ) && false !== strpos( file_get_contents( UASK_PATH . 'includes/class-cleanup.php' ), "'uask_watermark_settings'" ) );
 echo "PASS P8 media validation, reversible watermark normalization, 180L zero-JS chart, source SSRF guard & Stage 2 manifest\n";
+
+/* Phase 9 5-bucket readiness, hard 100% cap, 29/30/42/43 strategy boundaries, rejection log & micro-fixes. */
+require_once UASK_PATH . 'includes/class-readiness-report.php';
+$mk_posts = function ( $n, $words = 1400, $extra = array() ) {
+    $rows = $extra;
+    for ( $i = 0; $i < $n; $i++ ) {
+        $rows[] = array( 'type' => 'post', 'status' => 'publish', 'protected' => false, 'words' => $words );
+    }
+    return $rows;
+};
+$s29 = UASK_Readiness_Report::evaluate_owner_strategy( $mk_posts( 29, 1400, array( array( 'type' => 'page', 'status' => 'publish', 'protected' => false, 'words' => 2200 ) ) ) );
+$s30 = UASK_Readiness_Report::evaluate_owner_strategy( $mk_posts( 30, 1400 ) );
+$s42 = UASK_Readiness_Report::evaluate_owner_strategy( $mk_posts( 42, 1400 ) );
+$s43 = UASK_Readiness_Report::evaluate_owner_strategy( $mk_posts( 43, 1400 ) );
+$s1399 = UASK_Readiness_Report::evaluate_owner_strategy( $mk_posts( 30, 1399 ) );
+assert( false === $s29['meets_strategy'] && 29 === $s29['eligible_posts'] && 1 === $s29['excluded_other'] );
+assert( true === $s30['meets_strategy'] && true === $s42['meets_strategy'] && true === $s43['meets_strategy'] );
+assert( false === $s1399['meets_strategy'] && 30 === $s1399['short_posts'] );
+
+$cap_crit = UASK_Readiness_Report::build_summary( array(
+    'score' => 100,
+    'coverage' => array( 'total' => 10, 'processed' => 10, 'stale' => false ),
+    'checks' => array( array( 'group' => 'Policy', 'title' => 'Indexing Allowed', 'status' => 'fix', 'severity' => 'critical' ) ),
+) );
+assert( false === $cap_crit['ready_internal'] && $cap_crit['score_capped'] <= 69 );
+$cap_unk = UASK_Readiness_Report::build_summary( array(
+    'score' => 100,
+    'coverage' => array( 'total' => 10, 'processed' => 8, 'stale' => false ),
+    'checks' => array( array( 'group' => 'Content Quality', 'title' => 'Sample', 'status' => 'unknown', 'severity' => 'review' ) ),
+) );
+assert( false === $cap_unk['ready_internal'] && $cap_unk['score_capped'] < 100 );
+$cap_ok = UASK_Readiness_Report::build_summary( array(
+    'score' => 100,
+    'coverage' => array( 'total' => 10, 'processed' => 10, 'stale' => false ),
+    'checks' => array( array( 'group' => 'Content Quality', 'title' => 'Sample', 'status' => 'pass', 'severity' => 'review' ) ),
+) );
+assert( true === $cap_ok['ready_internal'] && 100 === $cap_ok['score_capped'] );
+assert( false !== strpos( file_get_contents( UASK_PATH . 'includes/class-audit-probes.php' ), 'xn--[a-z0-9-]+' ) );
+assert( false !== strpos( file_get_contents( UASK_PATH . 'includes/class-cleanup-review.php' ), 'SHOW TABLES LIKE %s' ) );
+assert( in_array( 'includes/class-readiness-report.php', UASK_Cleanup::stage2_paths(), true ) && ! in_array( 'includes/class-readiness-report.php', UASK_Cleanup::stage1_paths(), true ) );
+assert( false === strpos( $mu_generated, 'class-readiness-report.php' ) && false !== strpos( file_get_contents( UASK_PATH . 'includes/class-cleanup.php' ), "'uask_rejection_log'" ) );
+echo "PASS P9 5-bucket readiness, hard 100% cap, 29/30/42/43 & 1399/1400 boundaries, IDN TLD/table-check fixes & Stage 2 manifest\n";

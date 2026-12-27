@@ -69,6 +69,7 @@ class UASK_Cleanup {
             'includes/class-topic-planner.php',
             'includes/class-trust-pages.php',
             'includes/class-media-tools.php',
+            'includes/class-readiness-report.php',
             'includes/class-contribution.php',
             'includes/class-ai-writer.php',
             'includes/class-ai-settings.php',
@@ -176,7 +177,7 @@ class UASK_Cleanup {
         }
         $remove = array( 'uask_setup_complete', 'uask_deepscan_state', 'uask_deepscan_report', 'uask_writer_pending',
             'uask_api_settings', 'uask_detector_endpoint', 'uask_autopilot_cfg', 'uask_audit_confirmations', 'uask_audit_revision',
-            'uask_editorial_profile', 'uask_topic_plan', 'uask_trust_facts', 'uask_trust_disclosure_sig', 'uask_watermark_settings' );
+            'uask_editorial_profile', 'uask_topic_plan', 'uask_trust_facts', 'uask_trust_disclosure_sig', 'uask_watermark_settings', 'uask_rejection_log' );
         if ( $full_uninstall ) {
             $remove[] = 'uask_indexnow_log';
             $remove[] = 'uask_404_log';

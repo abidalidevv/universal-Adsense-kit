@@ -58,7 +58,7 @@ final class UASK_Audit_Probes {
     }
 
     private static function addresses( $host ) {
-        if ( ! preg_match( '/^[a-z0-9.-]+\.[a-z]{2,}$/iD', $host ) || ! function_exists( 'gethostbynamel' ) ) {
+        if ( ! preg_match( '/^[a-z0-9.-]+\.(?:[a-z]{2,}|xn--[a-z0-9-]+)$/iD', $host ) || ! function_exists( 'gethostbynamel' ) ) {
             return false;
         }
         $v4 = @gethostbynamel( $host );
