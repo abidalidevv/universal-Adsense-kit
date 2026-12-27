@@ -13,7 +13,7 @@ if ( 'local' !== wp_get_environment_type() || 'uaskml' !== DB_NAME || 'lab_' !==
     || ! DISABLE_WP_CRON || '127.0.0.1' !== wp_parse_url( home_url(), PHP_URL_HOST ) || ! is_file( ABSPATH . '.uask-disposable' ) ) {
     exit( 2 );
 }
-assert( '3.2.3' === UASK_VERSION );
+assert( '3.2.4' === UASK_VERSION );
 if ( is_admin() ) {
     require_once ABSPATH . 'wp-admin/includes/admin.php';
     wp_set_current_user( 1 );
@@ -80,7 +80,7 @@ if ( 'handoff' === $mode ) {
 }
 assert( 'regular' === $mode || 'mu' === $mode );
 assert( ( 'regular' === $mode ) === class_exists( 'UASK_Plugin' ) );
-assert( '3.2.3' === AP_THEME_VERSION );
+assert( '3.2.4' === AP_THEME_VERSION );
 assert( 'با' === ap_text_initials( 'باغ' ) );
 $results = array();
 foreach ( UASK_Languages::get_supported_languages() as $code => $spec ) {

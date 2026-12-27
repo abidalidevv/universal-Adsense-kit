@@ -1220,7 +1220,242 @@ class UASK_AI_Writer {
     }
 
     /**
-     * Generate one human-editor-first article draft chunk (A-E prompts).
+     * Default freshness target year for Q0 keyword checks (rolls to next year in Nov/Dec).
+     *
+     * @return int
+     */
+    public static function default_target_year() {
+        $y = (int) gmdate( 'Y' );
+        $m = (int) gmdate( 'n' );
+        return $m >= 11 ? ( $y + 1 ) : $y;
+    }
+
+    /**
+     * Parse up to $max unique secondary / People Also Search For keywords (comma, newline, semicolon, or pipe separated).
+     *
+     * @param string $raw Raw keyword input.
+     * @param int    $max Maximum keywords retained (default 50).
+     * @return array<int,string>
+     */
+    public static function parse_keywords_list( $raw, $max = 50 ) {
+        $max   = max( 1, min( 50, (int) $max ) );
+        $parts = preg_split( '/[\r\n,;|]+/', (string) $raw );
+        $out   = array();
+        $seen  = array();
+        foreach ( (array) $parts as $p ) {
+            $clean = sanitize_text_field( trim( (string) preg_replace( '/\s+/', ' ', (string) $p ) ) );
+            if ( '' === $clean || strlen( $clean ) < 2 ) {
+                continue;
+            }
+            $key = function_exists( 'mb_strtolower' ) ? mb_strtolower( $clean, 'UTF-8' ) : strtolower( $clean );
+            if ( isset( $seen[ $key ] ) ) {
+                continue;
+            }
+            $seen[ $key ] = true;
+            $out[]        = $clean;
+            if ( count( $out ) >= $max ) {
+                break;
+            }
+        }
+        return $out;
+    }
+
+    /**
+     * Build an accessible zero-JS Table of Contents (<nav class="uask-toc">) and add unique id="" attributes to <h2>/<h3> tags.
+     *
+     * @param string $html      Article body HTML.
+     * @param string $lang_code Language code for localized TOC heading.
+     * @return array{html:string,toc_html:string,count:int}
+     */
+    public static function build_toc_html( $html, $lang_code = 'en' ) {
+        $html = (string) $html;
+        if ( '' === trim( $html ) ) {
+            return array( 'html' => $html, 'toc_html' => '', 'count' => 0 );
+        }
+        // Strip any pre-existing auto-generated TOC before rebuilding cleanly.
+        $html = (string) preg_replace( '#<nav\b[^>]*class=["\'][^"\']*uask-toc[^"\']*["\'][^>]*>.*?</nav>\s*#is', '', $html );
+
+        $titles = array(
+            'en' => 'Table of Contents',
+            'ur' => 'مضامین کی فہرست',
+            'ar' => 'جدول المحتويات',
+            'es' => 'Tabla de contenidos',
+            'fr' => 'Table des matières',
+            'de' => 'Inhaltsverzeichnis',
+            'it' => 'Indice dei contenuti',
+            'pt' => 'Índice',
+            'tr' => 'İçindekiler',
+            'id' => 'Daftar Isi',
+        );
+        $toc_label = $titles[ sanitize_key( (string) $lang_code ) ] ?? 'Table of Contents';
+
+        $items = array();
+        $used  = array();
+        $idx   = 0;
+        $updated = (string) preg_replace_callback(
+            '#<(h[23])(\b[^>]*)>(.*?)</\1>#is',
+            static function ( $m ) use ( &$items, &$used, &$idx ) {
+                $tag   = strtolower( $m[1] );
+                $attrs = $m[2];
+                $inner = $m[3];
+                $text  = trim( html_entity_decode( wp_strip_all_tags( $inner ), ENT_QUOTES, 'UTF-8' ) );
+                if ( '' === $text ) {
+                    return $m[0];
+                }
+                ++$idx;
+                if ( preg_match( '/\bid=["\']([^"\']+)["\']/i', $attrs, $im ) ) {
+                    $id = sanitize_key( $im[1] );
+                } else {
+                    $base = sanitize_title( $text );
+                    if ( '' === $base ) {
+                        $base = 'section-' . $idx;
+                    }
+                    $id = $base;
+                    $n  = 2;
+                    while ( isset( $used[ $id ] ) ) {
+                        $id = $base . '-' . $n;
+                        ++$n;
+                    }
+                    $attrs .= ' id="' . esc_attr( $id ) . '"';
+                }
+                $used[ $id ] = true;
+                $items[]     = array( 'level' => 'h3' === $tag ? 3 : 2, 'id' => $id, 'text' => $text );
+                return '<' . $tag . $attrs . '>' . $inner . '</' . $tag . '>';
+            },
+            $html
+        );
+
+        if ( count( $items ) < 2 ) {
+            return array( 'html' => $updated, 'toc_html' => '', 'count' => count( $items ) );
+        }
+
+        $li_parts = array();
+        foreach ( $items as $it ) {
+            $cls        = 3 === $it['level'] ? ' class="uask-toc-sub"' : '';
+            $li_parts[] = '<li' . $cls . '><a href="#' . esc_attr( $it['id'] ) . '">' . esc_html( $it['text'] ) . '</a></li>';
+        }
+        $toc_html = '<nav class="uask-toc" aria-label="' . esc_attr( $toc_label ) . '" style="background:#f8fafc;border:1px solid #cbd5e1;border-radius:8px;padding:14px 18px;margin:18px 0;">'
+            . '<p class="uask-toc-title" style="margin:0 0 8px;font-weight:700;">' . esc_html( $toc_label ) . '</p>'
+            . '<ul style="margin:0;padding-inline-start:20px;line-height:1.65;">' . implode( '', $li_parts ) . '</ul>'
+            . '</nav>';
+
+        // Insert TOC immediately before the first <h2> (keeps direct-answer intro paragraphs on top).
+        $pos = stripos( $updated, '<h2' );
+        if ( false !== $pos ) {
+            $final = substr( $updated, 0, $pos ) . $toc_html . "\n\n" . substr( $updated, $pos );
+        } else {
+            $final = $toc_html . "\n\n" . $updated;
+        }
+        return array( 'html' => $final, 'toc_html' => $toc_html, 'count' => count( $items ) );
+    }
+
+    /**
+     * Local deterministic Master-Prompt & Q0 quality checker (zero API cost).
+     *
+     * @param string $html Draft HTML.
+     * @param array  $opts Optional: target_year, title, secondary_keywords, expected_faq_min, expected_faq_max, max_lists.
+     * @return array
+     */
+    public static function check_master_prompt_quality( $html, $opts = array() ) {
+        $html        = (string) $html;
+        $plain       = trim( html_entity_decode( wp_strip_all_tags( str_replace( array( '</h2>', '</h3>', '</h4>', '</p>', '</li>', '</tr>' ), "\n", $html ) ), ENT_QUOTES, 'UTF-8' ) );
+        $title       = (string) ( $opts['title'] ?? '' );
+        $sec_kws     = self::parse_keywords_list( (string) ( $opts['secondary_keywords'] ?? '' ), 50 );
+        $target_year = (int) ( $opts['target_year'] ?? self::default_target_year() );
+        $max_lists   = max( 1, (int) ( $opts['max_lists'] ?? 2 ) );
+        $combined    = $title . "\n" . $plain;
+        $lower       = function_exists( 'mb_strtolower' ) ? mb_strtolower( $combined, 'UTF-8' ) : strtolower( $combined );
+
+        $words_arr   = '' !== $plain ? preg_split( '/\s+/u', $plain, -1, PREG_SPLIT_NO_EMPTY ) : array();
+        $word_count  = count( $words_arr );
+        $h1_count    = (int) preg_match_all( '/<h1\b/i', $html );
+        $h2_count    = (int) preg_match_all( '/<h2\b/i', $html );
+        $h3_count    = (int) preg_match_all( '/<h3\b/i', $html );
+        $table_count = (int) preg_match_all( '/<table\b/i', $html );
+        $p_count     = (int) preg_match_all( '/<p\b/i', $html );
+        $has_toc     = (bool) preg_match( '/class=["\'][^"\']*uask-toc[^"\']*["\']/i', $html );
+
+        // Count major lists outside TOC nav.
+        $no_toc      = (string) preg_replace( '#<nav\b[^>]*class=["\'][^"\']*uask-toc[^"\']*["\'][^>]*>.*?</nav>#is', '', $html );
+        $list_count  = (int) preg_match_all( '/<(?:ul|ol)\b/i', $no_toc );
+
+        // Count FAQ items inside the Frequently Asked Questions <h2> block.
+        $faq_count = 0;
+        if ( preg_match( '/<h2\b[^>]*>[^<]*(?:frequently asked|faq|سوالات|الأسئلة|preguntas frecuentes|questions fréquentes|häufig gestellte)[^<]*<\/h2>(.*?)(?=<h2\b|$)/is', $html, $fm ) ) {
+            $faq_count = (int) preg_match_all( '/<h3\b/i', $fm[1] );
+        }
+
+        $em_dash_count = (int) preg_match_all( '/\x{2014}/u', $plain );
+        $banned_phrases = array(
+            'furthermore', 'moreover', "in today's fast-paced world", 'in conclusion',
+            'delve', 'tapestry', 'seamless', 'unlock', 'game-changer', 'cutting-edge',
+            'it is important to note', 'in the realm of', 'dive deep into',
+        );
+        $robotic_hits = array();
+        foreach ( $banned_phrases as $bp ) {
+            if ( false !== strpos( $lower, $bp ) ) {
+                $robotic_hits[] = $bp;
+            }
+        }
+        $ai_mentions = array();
+        foreach ( array( 'as an ai', 'language model', 'chatgpt', 'openai', 'i am an artificial' ) as $am ) {
+            if ( false !== strpos( $lower, $am ) ) {
+                $ai_mentions[] = $am;
+            }
+        }
+
+        $has_year_kw = $target_year >= 2020 && ( false !== strpos( $combined, (string) $target_year ) );
+        $matched_kws = 0;
+        foreach ( $sec_kws as $kw ) {
+            $kl = function_exists( 'mb_strtolower' ) ? mb_strtolower( $kw, 'UTF-8' ) : strtolower( $kw );
+            if ( '' !== $kl && false !== strpos( $lower, $kl ) ) {
+                ++$matched_kws;
+            }
+        }
+
+        $warnings = array();
+        if ( $h1_count > 0 ) {
+            $warnings[] = 'Remove <h1> inside article body (' . $h1_count . ' found).';
+        }
+        if ( $em_dash_count > 0 ) {
+            $warnings[] = 'Remove ' . $em_dash_count . ' em dash(es) (—) per Master Prompt style rule.';
+        }
+        if ( ! empty( $robotic_hits ) ) {
+            $warnings[] = 'Replace robotic phrases: ' . implode( ', ', $robotic_hits ) . '.';
+        }
+        if ( ! empty( $ai_mentions ) ) {
+            $warnings[] = 'Remove AI self-references: ' . implode( ', ', $ai_mentions ) . '.';
+        }
+        if ( $list_count > $max_lists ) {
+            $warnings[] = $list_count . ' list blocks found (recommended max ' . $max_lists . ' major lists unless how-to requires more).';
+        }
+        if ( $target_year >= 2020 && ! $has_year_kw ) {
+            $warnings[] = 'Q0: Target year ' . $target_year . ' keyword not yet included (add only if genuinely relevant to this topic).';
+        }
+
+        return array(
+            'word_count'     => $word_count,
+            'h1_count'       => $h1_count,
+            'h2_count'       => $h2_count,
+            'h3_count'       => $h3_count,
+            'paragraph_count'=> $p_count,
+            'table_count'    => $table_count,
+            'list_count'     => $list_count,
+            'faq_count'      => $faq_count,
+            'has_toc'        => $has_toc,
+            'em_dash_count'  => $em_dash_count,
+            'robotic_hits'   => $robotic_hits,
+            'ai_mentions'    => $ai_mentions,
+            'target_year'    => $target_year,
+            'has_year_kw'    => $has_year_kw,
+            'sec_kw_total'   => count( $sec_kws ),
+            'sec_kw_matched' => $matched_kws,
+            'warnings'       => $warnings,
+        );
+    }
+
+    /**
+     * Generate one human-editor-first article draft chunk (A-E prompts + Universal Master Prompt rules).
      *
      * Supports steps: 'intro_outline', 'section', 'faq_close', 'pre_publish_check'.
      *
@@ -1240,7 +1475,9 @@ class UASK_AI_Writer {
 
         $real_questions = sanitize_textarea_field( (string) ( $args['real_questions'] ?? '' ) );
         $questions_list = self::parse_clean_lines( $real_questions, 5 );
-        if ( 'faq_close' === $step && empty( $questions_list ) ) {
+        $auto_faqs      = ! empty( $args['auto_faqs'] );
+        $faq_target     = max( 8, min( 10, absint( $args['faq_count'] ?? 9 ) ) );
+        if ( 'faq_close' === $step && empty( $questions_list ) && ! $auto_faqs ) {
             return array(
                 'html'    => '',
                 'skipped' => true,
@@ -1256,58 +1493,71 @@ class UASK_AI_Writer {
             return new WP_Error( 'uask_masked_key', __( 'API key contains placeholder "*" characters. Please save the complete key in Universal Kit -> AI & Detector APIs.', 'universal-adsense-kit' ) );
         }
 
-        $title     = sanitize_text_field( (string) ( $args['title'] ?? '' ) );
-        $focus_kw  = sanitize_text_field( (string) ( $args['focus_keyword'] ?? '' ) );
-        $sec_kws   = sanitize_text_field( (string) ( $args['secondary_keywords'] ?? '' ) );
+        $title       = sanitize_text_field( (string) ( $args['title'] ?? '' ) );
+        $focus_kw    = sanitize_text_field( (string) ( $args['focus_keyword'] ?? '' ) );
+        $sec_kw_list = self::parse_keywords_list( (string) ( $args['secondary_keywords'] ?? '' ), 50 );
+        $sec_kws     = implode( ', ', $sec_kw_list );
+        $target_year = absint( $args['target_year'] ?? self::default_target_year() );
+        if ( $target_year < 2024 || $target_year > 2035 ) {
+            $target_year = self::default_target_year();
+        }
         $category  = sanitize_text_field( (string) ( $args['category'] ?? '' ) );
         $ext_urls  = sanitize_textarea_field( (string) ( $args['external_links'] ?? '' ) );
         $int_links = is_array( $args['internal_links'] ?? null ) ? $args['internal_links'] : array();
         $site_name = sanitize_text_field( (string) ( $args['site_name'] ?? get_bloginfo( 'name' ) ) );
+        $domain    = sanitize_text_field( (string) ( $args['domain'] ?? wp_parse_url( home_url(), PHP_URL_HOST ) ) );
         $niche     = sanitize_text_field( (string) ( $args['niche_label'] ?? '' ) );
         $audience  = sanitize_text_field( (string) ( $args['audience'] ?? 'everyday readers' ) );
         $country   = sanitize_text_field( (string) ( $args['country'] ?? 'global readers' ) );
+        $author    = sanitize_text_field( (string) ( $args['author_name'] ?? '' ) );
+        $role      = sanitize_text_field( (string) ( $args['author_role'] ?? '' ) );
         $lang_c    = sanitize_key( $args['language'] ?? 'en' );
         $langs     = class_exists( 'UASK_Languages' ) ? UASK_Languages::get_supported_languages() : array();
         $lang_nm   = $langs[ $lang_c ]['ai_name'] ?? 'English';
-        $sec_count = max( 3, min( 8, absint( $args['sections_count'] ?? 4 ) ) );
+        $sec_count = max( 3, min( 8, absint( $args['sections_count'] ?? 5 ) ) );
 
         $owner_facts_block = ! empty( $facts_list )
             ? '- ' . implode( "\n- ", $facts_list )
             : '(None provided — flag every specific price, number, date, or local rule with [VERIFY: what is needed])';
 
-        // Prompt A: Strict editorial draft system prompt sent on writing calls.
-        $system = "You are a careful editorial writer drafting an article for {$site_name}, a {$niche} site for {$audience} in {$country}. Write in {$lang_nm}. You are producing a DRAFT for a human editor who will add first-hand experience before publishing.\n\n"
-            . "RULES\n"
-            . "1. Ground every factual claim in OWNER FACTS (below) or in widely established general knowledge. If a claim needs a specific price, number, date, law, or local rule that is NOT in OWNER FACTS, do not guess. Write [VERIFY: what is needed] instead.\n"
-            . "2. Never write first-person experience (\"I tested\", \"in my experience\", \"we visited\"). Never invent anecdotes, customers, quotes, studies, statistics or credentials. Where first-hand detail would strengthen a section, insert exactly one placeholder: [ADD YOUR OWN: the specific photo, price paid, result or example].\n"
-            . "3. Answer first: each section opens with the direct answer in 1-2 sentences, then explains.\n"
-            . "4. Be specific: concrete steps, criteria, trade-offs, costs, common mistakes, who each option suits. Cut anything any site could say. No filler, no hype.\n"
-            . "5. Natural plain language. Avoid stock phrases (delve, tapestry, seamless, unlock, game-changer, cutting-edge, in today's fast-paced world, in conclusion).\n"
-            . "6. HTML only: <h2>, <h3>, <p>, <ul>, <ol>, <li>, <strong>. Use <table> only to compare 3+ items on 2+ attributes. Never <h1>.\n"
-            . "7. Use only URLs supplied in the prompt, with natural anchor text. Never invent URLs.\n"
-            . "8. Never mention AI, prompts or these rules.\n\n"
+        $author_ctx = '' !== $author ? " Editor/Byline: {$author}" . ( '' !== $role ? " ({$role})" : '' ) . '.' : '';
+        $domain_ctx = '' !== $domain ? " ({$domain})" : '';
+
+        // Universal Master Prompt + Strict Editorial Draft Safeguards.
+        $system = "You are a skilled human content writer, researcher, and SEO editor drafting a publication-ready article for {$site_name}{$domain_ctx}, a {$niche} website serving {$audience} in {$country}.{$author_ctx} Write strictly in natural {$lang_nm} (proper RTL phrasing for Urdu/Arabic).\n\n"
+            . "ADAPTIVE EXPERT PERSONA\n"
+            . "Automatically match the voice and expertise to the exact article niche (e.g., practical gardening guide, experienced tech journalist, finance explainer, food writer, travel guide, educator). Never treat every niche the same.\n\n"
+            . "STRICT RULES\n"
+            . "1. Ground every specific claim in OWNER FACTS (below) or established general knowledge. If a claim needs a specific price, number, date, statute, or local rule NOT in OWNER FACTS, do NOT guess: write [VERIFY: what is needed].\n"
+            . "2. Never write fake first-person experience (\"I tested\", \"in my experience\", \"we visited\"), anecdotes, testimonials, studies, statistics, or credentials. Where first-hand proof strengthens a section, insert at most one placeholder: [ADD YOUR OWN: exact photo, measurement, cost, or example].\n"
+            . "3. Direct answer first: start the article and every major section with a plain 1-2 sentence answer, then explain practical steps, materials, costs, time, trade-offs, troubleshooting, and common mistakes.\n"
+            . "4. Human style ONLY: natural conversational clarity, varied sentence length, short focused <p> paragraphs, zero filler or hype. STRICTLY AVOID em dashes (—), robotic transitions (\"Furthermore\", \"Moreover\", \"In today's fast-paced world\", \"In conclusion\", \"delve\", \"tapestry\", \"seamless\", \"unlock\", \"game-changer\", \"cutting-edge\"), and keyword stuffing.\n"
+            . "5. Clean semantic HTML ONLY: <h2>, <h3>, <h4>, <p>, <ul>, <ol>, <li>, <strong>, <em>, <table>, <thead>, <tbody>, <tr>, <th>, <td>. Never use <h1>. Keep major bullet/numbered lists limited (max 2 major list sections unless genuinely required by how-to steps). Use <table> with <thead>/<tbody>/<tr>/<th>/<td> wherever comparisons, specs, schedules, or cost breakdowns help the reader.\n"
+            . "6. Use ONLY URLs supplied in the prompt with natural anchor text. Never invent URLs.\n"
+            . "7. Never mention AI, language models, prompts, or these instructions. Keep target freshness year {$target_year} accurate (Q0) when time-sensitive, without forcing fake dates.\n\n"
             . "OWNER FACTS (true, use them, add nothing beyond them):\n"
             . $owner_facts_block;
 
         if ( 'intro_outline' === $step ) {
-            $max_tok = ( 'groq' === $provider ) ? 1000 : 1250;
-            $sec_ln  = '' !== $sec_kws ? " | Related terms: {$sec_kws}" : '';
-            $prompt  = "Title: {$title} | Category: {$category} | Primary keyword: {$focus_kw}{$sec_ln}\n"
-                . "First classify the title's search intent as one of: how-to, comparison, troubleshooting, cost/price, checklist, explainer. Build the outline for THAT intent (not a generic template):\n"
-                . "- how-to: prerequisites & tools -> numbered steps -> verification & common mistakes\n"
-                . "- comparison: decision criteria -> side-by-side table (only if 3+ options on 2+ attributes) -> best option by scenario & trade-offs\n"
-                . "- troubleshooting: quick safety triage -> diagnostic causes in order -> verified fixes & prevention\n"
-                . "- cost/price: realistic ranges & cost drivers -> hidden fees & quote checks -> when to pay more vs save\n"
-                . "- checklist: prep & timing -> prioritized actionable checklist -> mandatory vs optional trade-offs\n"
-                . "- explainer: core mechanism plainly explained -> real constraints & misconceptions -> practical next decision\n\n"
+            $max_tok = ( 'groq' === $provider ) ? 1050 : 1300;
+            $sec_ln  = '' !== $sec_kws ? " | Related / People Also Search For terms (up to 50, weave naturally — never stuff): {$sec_kws}" : '';
+            $prompt  = "Website: {$site_name}{$domain_ctx} | Niche: {$niche} | Category: {$category} | Freshness Year (Q0): {$target_year}\n"
+                . "Title: {$title} | Primary keyword: {$focus_kw}{$sec_ln}\n"
+                . "First classify the title's search intent as one of: how-to, comparison, troubleshooting, cost/price, checklist, explainer. Build a DYNAMIC outline tailored to THAT exact title & niche (never reuse one fixed template):\n"
+                . "- how-to: materials/requirements -> step-by-step instructions -> expected time/cost -> verification & common mistakes/troubleshooting\n"
+                . "- comparison: decision criteria -> structured comparison table -> trade-offs, pricing & best choice by scenario\n"
+                . "- troubleshooting: quick safety triage -> diagnostic causes in order -> verified fixes, alternatives & prevention\n"
+                . "- cost/price: realistic ranges & cost drivers -> budget breakdown table -> hidden fees, quote checks & save-vs-spend\n"
+                . "- checklist: prep & timing -> prioritized actionable checklist -> limitations & mandatory vs optional\n"
+                . "- explainer: core mechanism plainly explained -> worked example or calculation -> misconceptions & practical next decision\n\n"
                 . "Return ONLY these tagged blocks:\n"
                 . "[[INTENT]]one of: how-to | comparison | troubleshooting | cost/price | checklist | explainer[[/INTENT]]\n"
-                . "[[SEO_TITLE]]Clean search title 50-60 chars matching keyword naturally[[/SEO_TITLE]]\n"
+                . "[[SEO_TITLE]]Clean search title under 60 chars matching primary keyword naturally[[/SEO_TITLE]]\n"
                 . "[[EXCERPT]]Meta description strictly 135-155 chars summarizing real reader value[[/EXCERPT]]\n"
                 . "[[IMAGE_ALT]]Descriptive 8-14 word Featured Image ALT text matching topic + keyword[[/IMAGE_ALT]]\n"
-                . "[[INTRO_HTML]]40-60 word <p> direct answer answering the core query cleanly, plus one 1-2 sentence <p> who this guide is for and what decision it helps make (NO <h1>, NO fluff)[[/INTRO_HTML]]\n"
-                . "[[OUTLINE]]Exactly {$sec_count} concrete <h2> headings tailored to that intent, one per line, no <h2> tags[[/OUTLINE]]\n"
-                . "[[IMAGE_SLOTS]]3-5 lines formatted as: after section N | what photo/screenshot | alt text[[/IMAGE_SLOTS]]\n"
+                . "[[INTRO_HTML]]45-65 word <p> direct answer addressing the reader's problem immediately (include primary keyword naturally), plus one 1-2 sentence <p> clarifying who this guide suits (beginner vs advanced) and what it covers (NO <h1>, NO generic openers, NO em dashes)[[/INTRO_HTML]]\n"
+                . "[[OUTLINE]]Exactly {$sec_count} concrete, descriptive <h2> headings tailored to this exact topic & intent, one per line, no <h2> tags[[/OUTLINE]]\n"
+                . "[[IMAGE_SLOTS]]3-5 lines formatted as: after section N | what photo/screenshot/chart | alt text[[/IMAGE_SLOTS]]\n"
                 . "[[NEEDS_FROM_EDITOR]]Bullet list of exact first-hand photos, prices, dates, local rules, or test results the human editor must fill in before publishing[[/NEEDS_FROM_EDITOR]]";
 
             $raw = self::dispatch_with_fallback( $provider, $raw_key, $model, $system, $prompt, 25, $max_tok );
@@ -1385,10 +1635,10 @@ class UASK_AI_Writer {
                 $prev_text = '' !== trim( (string) $raw_prev ) ? sanitize_textarea_field( (string) $raw_prev ) : '(This is the first body section after the intro)';
             }
 
-            // Up to 6 internal link candidates supplied so model chooses 0-2 truly relevant ones (or 0).
+            // Up to 8 internal link candidates supplied so model chooses 0-2 truly relevant ones (or 0).
             $int_block = '';
             if ( ! empty( $int_links ) ) {
-                $pool      = array_slice( $int_links, 0, 6 );
+                $pool      = array_slice( $int_links, 0, 8 );
                 $int_lines = array();
                 foreach ( $pool as $il ) {
                     if ( ! empty( $il['url'] ) && ! empty( $il['title'] ) ) {
@@ -1405,14 +1655,27 @@ class UASK_AI_Writer {
                 $ext_block = "\n- Owner-supplied External Sources (use ONLY if directly relevant using <a href=\"URL\" target=\"_blank\" rel=\"noopener noreferrer\">source name</a>; never invent URLs):\n" . $ext_urls;
             }
 
-            $max_tok = ( 'groq' === $provider ) ? 860 : 980;
-            $prompt  = "Article Title: {$title} | Category: {$category} | Intent: {$intent} | Primary keyword: {$focus_kw}\n"
+            // Rotate a focused subset of the 50 secondary keywords per section to avoid stuffing.
+            $kw_slice_note = '';
+            if ( ! empty( $sec_kw_list ) ) {
+                $per_sec  = max( 3, (int) ceil( count( $sec_kw_list ) / $sec_count ) );
+                $offset   = ( ( $sec_idx - 1 ) * $per_sec ) % count( $sec_kw_list );
+                $subset   = array_slice( $sec_kw_list, $offset, $per_sec );
+                if ( ! empty( $subset ) ) {
+                    $kw_slice_note = "\n- Secondary / PASF terms to weave naturally IF they fit this section (never stuff): " . implode( ', ', $subset );
+                }
+            }
+
+            $max_tok = ( 'groq' === $provider ) ? 960 : 1150;
+            $prompt  = "Website: {$site_name}{$domain_ctx} | Niche: {$niche} | Category: {$category} | Intent: {$intent} | Primary keyword: {$focus_kw} | Freshness Year (Q0): {$target_year}\n"
+                . "Article Title: {$title}\n"
                 . "Full Outline:\n{$outline_text}\n\n"
                 . "Already Covered in Earlier Sections (DO NOT repeat these points):\n{$prev_text}\n\n"
-                . "Now write ONLY section #{$sec_idx}: <h2>{$sec_title}</h2> (250-350 words).\n"
-                . "- Start immediately with <h2>{$sec_title}</h2> followed by a direct 1-2 sentence answer <p>, then concrete steps, criteria, trade-offs, costs/parameters (use [VERIFY: what is needed] if unknown), or common mistakes.\n"
-                . "- Insert at most ONE [ADD YOUR OWN: ...] placeholder if first-hand photo/price/result helps.\n"
-                . "- Use <table> ONLY if comparing 3+ items on 2+ attributes.{$int_block}{$ext_block}\n\n"
+                . "Now write ONLY section #{$sec_idx}: <h2>{$sec_title}</h2> (300-420 words so the complete guide lands cleanly in 1,600-2,200+ words).\n"
+                . "- Start immediately with <h2>{$sec_title}</h2> followed by a direct 1-2 sentence answer <p>, then practical, concrete guidance (materials/requirements, exact steps, expected time/cost, trade-offs, limitations, common mistakes, troubleshooting, or worked calculation/example where helpful).\n"
+                . "- Use short readable <p> paragraphs. Keep bullet/numbered lists limited (prefer paragraphs + <h3> sub-blocks; use a <ul>/<ol> only when genuinely listing steps or items). Use a semantic <table><thead><tbody><tr><th><td> when comparing options, specs, schedules, or costs.\n"
+                . "- Insert at most ONE [ADD YOUR OWN: ...] placeholder where first-hand photo/price/result helps, and [VERIFY: ...] for unknown prices/dates/local rules.\n"
+                . "- ZERO em dashes (—), ZERO robotic transitions (Furthermore, Moreover, In today's fast-paced world, delve, seamless, unlock, game-changer).{$kw_slice_note}{$int_block}{$ext_block}\n\n"
                 . "Return ONLY:\n"
                 . "[[SECTION_HTML]]<h2>{$sec_title}</h2>...[[/SECTION_HTML]]\n"
                 . "[[SECTION_SUMMARY]]One factual line (max 25 words) summarizing this section's main takeaway so later sections do not repeat it.[[/SECTION_SUMMARY]]";
@@ -1442,18 +1705,32 @@ class UASK_AI_Writer {
         }
 
         if ( 'faq_close' === $step ) {
-            $q_block = '';
+            $q_lines = array();
             foreach ( $questions_list as $qi => $qv ) {
-                $q_block .= ( $qi + 1 ) . '. ' . $qv . "\n";
+                $q_lines[] = ( $qi + 1 ) . '. ' . $qv;
             }
-            $max_tok = ( 'groq' === $provider ) ? 780 : 880;
-            $prompt  = "Article Title: {$title} | Primary keyword: {$focus_kw}\n"
-                . "Write <h2>Frequently Asked Questions</h2> answering ONLY the owner-supplied real questions listed below (do NOT add extra questions, and do NOT write a conclusion or \"Final Takeaway\" section).\n"
+            if ( $auto_faqs ) {
+                $extra_needed = max( 0, $faq_target - count( $questions_list ) );
+                $sec_note     = '' !== $sec_kws ? " | Related terms/PASF: {$sec_kws}" : '';
+                $q_instr      = ! empty( $q_lines )
+                    ? "Answer ALL owner-supplied real reader questions below FIRST, then add {$extra_needed} additional non-repetitive, genuinely useful FAQs based on real search intent for this exact topic so there are strictly {$faq_target} FAQs total (between 8 and 10).\nOwner Questions:\n" . implode( "\n", $q_lines ) . "\n"
+                    : "Generate strictly {$faq_target} distinct, genuinely helpful FAQs (between 8 and 10) based on real reader concerns, search intent, troubleshooting, cost, time, and edge cases NOT already repeated verbatim from the outline.{$sec_note}\n";
+                $conclusion_instr = "After the FAQs, add ONE concise <h2>Next Steps</h2> (or localized equivalent) with a single 45-65 word <p> giving a practical immediate next step (no fluff, no \"In conclusion\").";
+                $max_tok          = ( 'groq' === $provider ) ? 1350 : 1650;
+            } else {
+                $q_instr          = "Answer ONLY the owner-supplied real questions listed below (do NOT add extra questions, and do NOT write a conclusion or \"Final Takeaway\" section).\nOwner Questions:\n" . implode( "\n", $q_lines ) . "\n";
+                $conclusion_instr = '';
+                $max_tok          = ( 'groq' === $provider ) ? 780 : 880;
+            }
+
+            $prompt = "Website: {$site_name}{$domain_ctx} | Niche: {$niche} | Article Title: {$title} | Primary keyword: {$focus_kw} | Freshness Year (Q0): {$target_year}\n"
+                . "Write <h2>Frequently Asked Questions</h2>.\n"
+                . $q_instr
                 . "Format each question strictly as:\n"
                 . "<h3>Exact Question?</h3>\n"
-                . "<p>Direct 40-55 word plain answer opening cleanly with the core fact (write [VERIFY: what is needed] for any unknown price, date, number, or local rule).</p>\n\n"
-                . "Owner Questions:\n{$q_block}\n"
-                . "Return ONLY:\n[[FAQ_HTML]]<h2>Frequently Asked Questions</h2>...[[/FAQ_HTML]]";
+                . "<p>Direct 35-55 word plain answer opening cleanly with the core fact (write [VERIFY: what is needed] for any unknown price, date, number, or local rule; NEVER invent statistics, testimonials, or em dashes).</p>\n"
+                . ( '' !== $conclusion_instr ? "\n{$conclusion_instr}\n" : '' )
+                . "\nReturn ONLY:\n[[FAQ_HTML]]<h2>Frequently Asked Questions</h2>...[[/FAQ_HTML]]";
 
             $raw = self::dispatch_with_fallback( $provider, $raw_key, $model, $system, $prompt, 25, $max_tok );
             if ( is_wp_error( $raw ) ) {
@@ -1474,12 +1751,17 @@ class UASK_AI_Writer {
             );
         }
 
-        // 'pre_publish_check' (Prompt E) — factual + repetition + fluff audit checklist only.
+        // 'pre_publish_check' (Prompt E) — factual + repetition + fluff + Master Prompt quality checklist.
         $draft = (string) ( $args['draft'] ?? '' );
         if ( '' === trim( wp_strip_all_tags( $draft ) ) ) {
             return new WP_Error( 'uask_empty_draft', __( 'Generate or paste draft HTML before running Pre-Publish Check.', 'universal-adsense-kit' ) );
         }
         $ph         = self::find_editor_placeholders( $draft );
+        $mp_quality = self::check_master_prompt_quality( $draft, array(
+            'title'              => $title,
+            'secondary_keywords' => $sec_kws,
+            'target_year'        => $target_year,
+        ) );
         $draft_text = html_entity_decode(
             wp_strip_all_tags( str_replace( array( '</h2>', '</h3>', '</p>', '</li>', '</tr>' ), "\n", $draft ) ),
             ENT_QUOTES,
@@ -1503,7 +1785,7 @@ class UASK_AI_Writer {
             . "1. Review part {$page}/{$total}. Check {$local['verify_count']} [VERIFY] and {$local['add_your_own_count']} [ADD YOUR OWN] markers in this part.\n"
             . "2. Unbacked Specific Claims: list every price, number, percentage, date, study, quote, law, or local claim NOT backed by OWNER FACTS and NOT already marked [VERIFY: ...]. Write 'None found' if clean.\n"
             . "3. Repeated Points Across Sections: list any point repeated between sections. Write 'None found' if clean.\n"
-            . "4. Vague Filler Sentences: quote any generic sentence any random site could say so editor can cut or make specific. Write 'None found' if clean.\n\n"
+            . "4. Vague Filler Sentences or Robotic Tone: quote any generic sentence or em dash / robotic phrase so editor can cut or rewrite. Write 'None found' if clean.\n\n"
             . "DRAFT:\n{$draft_text}\n\n"
             . "Return ONLY:\n[[CHECK_REPORT]]...[[/CHECK_REPORT]]";
 
@@ -1526,6 +1808,9 @@ class UASK_AI_Writer {
         $local_contradictions = self::find_numeric_contradictions( $full_plain );
         $rev_hash             = substr( hash( 'sha256', $draft ), 0, 16 );
         $final_report         = "Part {$page}/{$total} (rev:{$rev_hash})\n" . $report;
+        if ( ! empty( $mp_quality['warnings'] ) && 1 === $page ) {
+            $final_report .= "\nLocal Master-Prompt & Q0 Checks:\n- " . implode( "\n- ", $mp_quality['warnings'] );
+        }
         if ( ! empty( $local_contradictions ) ) {
             $final_report .= "\nLocal Contradiction Check:\n- " . implode( "\n- ", $local_contradictions );
         }
@@ -1536,6 +1821,7 @@ class UASK_AI_Writer {
             'next_page'            => $page < $total ? $page + 1 : null,
             'revision_hash'        => $rev_hash,
             'local_contradictions' => $local_contradictions,
+            'master_quality'       => $mp_quality,
             'report'               => $final_report,
             'verify_count'         => $ph['verify_count'],
             'add_your_own_count'   => $ph['add_your_own_count'],

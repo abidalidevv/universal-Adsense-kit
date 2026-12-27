@@ -13,7 +13,12 @@
 
     var cfg = UASKWriter;
     var kwEl = document.getElementById('uask-aw-keyword');
+    var targetYearEl = document.getElementById('uask-aw-target-year');
     var secKwEl = document.getElementById('uask-aw-sec-keywords');
+    var secKwCntEl = document.getElementById('uask-aw-sec-kw-count');
+    var autoFaqsEl = document.getElementById('uask-aw-auto-faqs');
+    var incTocEl = document.getElementById('uask-aw-include-toc');
+    var tocBtn = document.getElementById('uask-aw-toc-btn');
     var extUrlEl = document.getElementById('uask-aw-ext-urls');
     var slugEl = document.getElementById('uask-aw-slug');
     var imgAltEl = document.getElementById('uask-aw-img-alt');
@@ -82,6 +87,64 @@
       return String(raw || '').split(/[\r\n]+/).map(function (line) {
         return line.trim().replace(/^(?:\d+[.)](?!\d)\s*|[-*•]+\s*)/, '').trim();
       }).filter(function (line) { return Array.from(line).length >= minLen; });
+    }
+
+    function parseKeywords50(raw) {
+      var seen = new Set();
+      var out = [];
+      String(raw || '').split(/[\r\n,;|]+/).forEach(function (part) {
+        var clean = part.replace(/\s+/g, ' ').trim();
+        if (clean.length < 2) return;
+        var k = clean.toLowerCase();
+        if (seen.has(k) || out.length >= 50) return;
+        seen.add(k);
+        out.push(clean);
+      });
+      return out;
+    }
+
+    function updateSecKwCounter() {
+      if (!secKwEl || !secKwCntEl) return;
+      var kws = parseKeywords50(secKwEl.value);
+      secKwCntEl.textContent = kws.length + ' / 50 secondary keywords';
+      secKwCntEl.style.color = kws.length > 0 ? '#15803d' : '#64748b';
+    }
+
+    function buildTocHtml(rawHtml, langCode) {
+      var html = String(rawHtml || '').replace(/<nav\b[^>]*class=["'][^"']*uask-toc[^"']*["'][^>]*>[\s\S]*?<\/nav>\s*/gi, '');
+      var titles = {
+        en: 'Table of Contents', ur: 'مضامین کی فہرست', ar: 'جدول المحتويات',
+        es: 'Tabla de contenidos', fr: 'Table des matières', de: 'Inhaltsverzeichnis',
+        it: 'Indice dei contenuti', pt: 'Índice', tr: 'İçindekiler', id: 'Daftar Isi'
+      };
+      var label = titles[langCode] || 'Table of Contents';
+      var used = {};
+      var items = [];
+      var idx = 0;
+      var updated = html.replace(/<(h[23])(\b[^>]*)>([\s\S]*?)<\/\1>/gi, function (m, tag, attrs, inner) {
+        var text = inner.replace(/<[^>]*>/g, '').replace(/\s+/g, ' ').trim();
+        if (!text) return m;
+        idx++;
+        var idMatch = attrs.match(/\bid=["']([^"']+)["']/i);
+        var id = idMatch ? idMatch[1] : (slugify(text) || ('section-' + idx));
+        if (!idMatch) {
+          var base = id, n = 2;
+          while (used[id]) { id = base + '-' + n; n++; }
+          attrs += ' id="' + escapeHtml(id) + '"';
+        }
+        used[id] = true;
+        items.push({ level: tag.toLowerCase() === 'h3' ? 3 : 2, id: id, text: text });
+        return '<' + tag + attrs + '>' + inner + '</' + tag + '>';
+      });
+      if (items.length < 2) return updated;
+      var lis = items.map(function (it) {
+        return '<li' + (it.level === 3 ? ' class="uask-toc-sub"' : '') + '><a href="#' + escapeHtml(it.id) + '">' + escapeHtml(it.text) + '</a></li>';
+      }).join('');
+      var toc = '<nav class="uask-toc" aria-label="' + escapeHtml(label) + '" style="background:#f8fafc;border:1px solid #cbd5e1;border-radius:8px;padding:14px 18px;margin:18px 0;">'
+        + '<p class="uask-toc-title" style="margin:0 0 8px;font-weight:700;">' + escapeHtml(label) + '</p>'
+        + '<ul style="margin:0;padding-inline-start:20px;line-height:1.65;">' + lis + '</ul></nav>';
+      var pos = updated.search(/<h2\b/i);
+      return pos !== -1 ? (updated.slice(0, pos) + toc + '\n\n' + updated.slice(pos)) : (toc + '\n\n' + updated);
     }
 
     function parseOwnerFacts(raw) {
@@ -174,18 +237,45 @@
           if (a.indexOf(host) !== -1 || /href=["']\//.test(a)) intLinks++;
           else extLinks++;
         });
+        var noToc = raw.replace(/<nav\b[^>]*class=["'][^"']*uask-toc[^"']*["'][^>]*>[\s\S]*?<\/nav>/gi, '');
+        var hasToc = /class=["'][^"']*uask-toc[^"']*["']/i.test(raw);
         var hasTable = /<table\b/i.test(raw);
-        var hasList = /<(?:ul|ol)\b/i.test(raw);
-        var hasFaq = /frequently asked|faq/i.test(raw) && /<h3\b/i.test(raw);
+        var listCount = (noToc.match(/<(?:ul|ol)\b/gi) || []).length;
+        var faqMatch = raw.match(/<h2\b[^>]*>[^<]*(?:frequently asked|faq|سوالات|الأسئلة)[^<]*<\/h2>([\s\S]*?)(?=<h2\b|$)/i);
+        var faqCount = faqMatch ? (faqMatch[1].match(/<h3\b/gi) || []).length : 0;
+        var emDashes = (plain.match(/\u2014/g) || []).length;
+        var lowerAll = ((titleEl ? titleEl.value : '') + ' ' + plain).toLowerCase();
+        var robotHits = ['furthermore', 'moreover', "in today's fast-paced world", 'in conclusion', 'delve', 'tapestry', 'seamless', 'unlock', 'game-changer', 'cutting-edge']
+          .filter(function (p) { return lowerAll.indexOf(p) !== -1; });
+        var targetYr = targetYearEl ? targetYearEl.value.trim() : '';
+        var hasYr = targetYr ? lowerAll.indexOf(targetYr) !== -1 : true;
         var kwIntro = kw ? (wordsArr.slice(0, 120).join(' ').toLowerCase().indexOf(kw) !== -1) : true;
         seoAuditEl.innerHTML =
-          '<strong>SEO + Editorial Gate:</strong> '
+          '<strong>SEO + Master-Prompt Gate:</strong> '
           + 'Title: <b>' + tLen + 'c</b> | Meta: <b>' + dLen + 'c</b> | Body H1: <b style="color:' + (h1s === 0 ? '#15803d' : '#b91c1c') + '">' + h1s + '</b> | '
-          + 'H2s: <b>' + h2s + '</b> | Internal Links: <b>' + intLinks + '</b> | External Links: <b>' + extLinks + '</b> | '
-          + 'Table: <b>' + (hasTable ? 'Yes' : 'No') + '</b> | Lists: <b>' + (hasList ? 'Yes' : 'No') + '</b> | FAQ: <b>' + (hasFaq ? 'Yes' : 'Skipped/None') + '</b> | '
+          + 'H2s: <b>' + h2s + '</b> | Int Links: <b>' + intLinks + '</b> | Ext: <b>' + extLinks + '</b> | '
+          + 'TOC: <b style="color:' + (hasToc ? '#15803d' : '#64748b') + '">' + (hasToc ? 'Yes' : 'No') + '</b> | '
+          + 'Table: <b>' + (hasTable ? 'Yes' : 'No') + '</b> | Lists: <b style="color:' + (listCount <= 2 ? '#15803d' : '#b45309') + '">' + listCount + '</b> | '
+          + 'FAQs: <b style="color:' + (faqCount >= 8 && faqCount <= 10 ? '#15803d' : '#b45309') + '">' + faqCount + '</b> | '
+          + 'Em-dashes: <b style="color:' + (emDashes === 0 ? '#15803d' : '#b91c1c') + '">' + emDashes + '</b> | '
+          + 'AI-phrases: <b style="color:' + (robotHits.length === 0 ? '#15803d' : '#b91c1c') + '">' + robotHits.length + '</b> | '
+          + 'Q0(' + escapeHtml(targetYr || 'Year') + '): <b style="color:' + (hasYr ? '#15803d' : '#b45309') + '">' + (hasYr ? 'Yes' : 'Missing') + '</b> | '
           + 'Placeholders: <b style="color:' + (phCount === 0 ? '#15803d' : '#b45309') + '">' + phCount + '</b>'
-          + (kw ? ' | Keyword in Intro: <b>' + (kwIntro ? 'Yes' : 'Add naturally') + '</b>' : '');
+          + (kw ? ' | KW Intro: <b>' + (kwIntro ? 'Yes' : 'Add') + '</b>' : '');
       }
+    }
+
+    if (secKwEl) {
+      secKwEl.addEventListener('input', updateSecKwCounter);
+      updateSecKwCounter();
+    }
+    if (tocBtn) {
+      tocBtn.addEventListener('click', function () {
+        if (!outEl || !outEl.value.trim()) return;
+        outEl.value = buildTocHtml(outEl.value, langSel ? langSel.value : 'en');
+        updateStats();
+        checkpoint();
+      });
     }
 
     if (factsEl) {
@@ -214,7 +304,11 @@
       return {
         title: titleEl.value.trim(),
         focus_keyword: kwEl ? kwEl.value.trim() : '',
-        secondary_keywords: secKwEl ? secKwEl.value.trim() : '',
+        target_year: targetYearEl ? targetYearEl.value.trim() : '',
+        secondary_keywords: secKwEl ? parseKeywords50(secKwEl.value).join(', ') : '',
+        auto_faqs: (autoFaqsEl && autoFaqsEl.checked) ? 1 : 0,
+        faq_count: 9,
+        include_toc: (incTocEl && incTocEl.checked) ? 1 : 0,
         external_links: extUrlEl ? extUrlEl.value.trim() : '',
         local_override: localEl ? localEl.value.trim() : '',
         category: catName,
@@ -276,7 +370,7 @@
     var recoveryEl = document.getElementById('uask-aw-recovery');
     var newBtn = document.getElementById('uask-aw-new');
     var activePost = 0, draftToken = '', review = null, busy = false, published = false;
-    var fields = [titleEl, kwEl, secKwEl, extUrlEl, slugEl, imgAltEl, localEl, catSel, lenSel, factsEl,
+    var fields = [titleEl, kwEl, targetYearEl, secKwEl, extUrlEl, slugEl, imgAltEl, localEl, catSel, lenSel, factsEl,
       realQEl, provSel, langSel, angleEl, excerptEl, outEl].filter(Boolean);
 
     function setBusy(value) {
@@ -409,7 +503,8 @@
       var base = buildBasePayload();
       var secCount = base.sections_count;
       var hasQuestions = parseLines(base.real_questions, 5).length > 0;
-      var totalSteps = secCount + (hasQuestions ? 3 : 2);
+      var runFaqs = hasQuestions || !!base.auto_faqs;
+      var totalSteps = secCount + (runFaqs ? 3 : 2);
 
       if (busy || published) return;
       if (!isResume && outEl.value.trim() && !window.confirm('Replace this text in the current draft session? Use Start new article for a separate post.')) return;
@@ -517,21 +612,29 @@
         }, Promise.resolve());
       }).then(function () {
         if (pendingState.didFaq) return null;
-        if (!hasQuestions) {
+        if (!runFaqs) {
           pendingState.didFaq = true;
           return null;
         }
-        setProgress(89, 'Writing FAQs from your real reader questions...');
+        setProgress(89, hasQuestions ? 'Writing 8–10 FAQs (prioritizing your reader questions)...' : 'Writing 8–10 topic-grounded FAQs & Next Steps...');
         return pause(300).then(function () {
           return callChunk(Object.assign({}, base, { step: 'faq_close' })).then(function (faqRes) {
             if (faqRes.html) pendingState.parts.push(faqRes.html);
             pendingState.didFaq = true;
             outEl.value = pendingState.parts.join('\n\n');
+            if (base.include_toc) {
+              outEl.value = buildTocHtml(outEl.value, base.language || 'en');
+            }
             updateStats();
             checkpoint();
           });
         });
       }).then(function () {
+        if (base.include_toc && outEl.value.indexOf('uask-toc') === -1) {
+          outEl.value = buildTocHtml(outEl.value, base.language || 'en');
+          updateStats();
+          checkpoint();
+        }
         if (pendingState.didCheck) return null;
         return reviewDraft(base).then(function () { pendingState.didCheck = true; });
       }).then(function () {
@@ -613,6 +716,8 @@
       fd.append('title', title);
       fd.append('slug', slugEl ? slugEl.value.trim() : '');
       fd.append('focus_keyword', kwEl ? kwEl.value.trim() : '');
+      fd.append('include_toc', (incTocEl && incTocEl.checked) ? '1' : '0');
+      fd.append('language', langSel ? langSel.value : 'en');
       fd.append('img_alt', imgAltEl ? imgAltEl.value.trim() : '');
       fd.append('content', html);
       fd.append('excerpt', excerptEl ? excerptEl.value.trim() : '');

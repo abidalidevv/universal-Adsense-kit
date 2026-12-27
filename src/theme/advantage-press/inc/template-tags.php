@@ -151,6 +151,11 @@ function ap_inject_table_of_contents( $content ) {
         return $content;
     }
 
+    // Never render a second TOC if the article already contains an inline uask-toc or ap-toc.
+    if ( false !== strpos( $content, 'uask-toc' ) || false !== strpos( $content, 'ap-toc' ) ) {
+        return $content;
+    }
+
     if ( ! preg_match_all( '/<h([23])([^>]*)>(.*?)<\/h\1>/is', $content, $matches, PREG_SET_ORDER ) ) {
         return $content;
     }

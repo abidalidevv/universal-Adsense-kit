@@ -18,7 +18,7 @@ if ( ! defined( 'DB_NAME' ) || 'uaskp5' !== DB_NAME || 'lab_' !== $table_prefix 
     exit( 2 );
 }
 wp_set_current_user( 1 );
-assert( '3.2.3' === UASK_VERSION );
+assert( '3.2.4' === UASK_VERSION );
 assert( class_exists( 'UASK_Trust_Pages' ) );
 
 // 1. Default blank facts yield NO fake 1-3 business day reply promises or unconfirmed fact-checking claims.

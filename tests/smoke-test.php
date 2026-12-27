@@ -5,7 +5,7 @@
 
 $root = dirname( __DIR__ );
 define( 'ABSPATH', $root . '/' );
-define( 'UASK_VERSION', '3.2.3' );
+define( 'UASK_VERSION', '3.2.4' );
 define( 'UASK_PATH', $root . '/src/plugin/universal-adsense-kit/' );
 define( 'UASK_URL', 'https://example.test/wp-content/plugins/universal-adsense-kit/' );
 define( 'OBJECT', 'OBJECT' );
@@ -728,12 +728,12 @@ $cln_src  = file_get_contents( $root . '/src/plugin/universal-adsense-kit/includ
 assert( false !== strpos( $dh_src, 'uask_deep_health_action' ) && false !== strpos( $dh_src, 'uask_bg_deepscan_tick' ) && false !== strpos( $dh_src, 'uask-deep-health' ) && false !== strpos( $cln_src, "'includes/class-deep-health.php'" ), 'DeepScan Health module or Stage 2 cleanup path missing' );
 assert( false !== strpos( $acss_src, '.uask-aw-page' ) && false !== strpos( $acss_src, '.uask-scan-page' ) && false !== strpos( $acss_src, '.uask-seo-page' ) && false !== strpos( $acss_src, '.uask-api-settings-page' ) && false !== strpos( $acss_src, '.uask-audit-tools-card' ) && false !== strpos( $acss_src, '.uask-cleanup-card' ) && false !== strpos( $acss_src, '.uask-health-page' ), 'Scoped CSS fixes for Article Writer, Scanner, API Settings, SEO, Audit/Cleanup cards, or DeepScan Health missing' );
 assert( false !== strpos( file_get_contents( $root . '/documentation.html' ), 'data:image/png;base64,' ) && false !== strpos( file_get_contents( $root . '/dist/SETUP-GUIDE-ROMAN-URDU.html' ), 'data:image/png;base64,' ), 'Documentation screenshots missing' );
-assert( false === strpos( $main_php_src, "strpos( \$uask_req_uri, 'wp-admin' )" ) && false !== strpos( $main_php_src, 'https://abidalidev.com' ) && false !== strpos( $main_php_src, 'https://github.com/abidalidevv/universal-Adsense-kit' ) && false !== strpos( $main_php_src, "define( 'UASK_VERSION', '3.2.3' )" ), 'Frontend wp-admin false-trigger fix or v3.2.3 abidalidev.com/GitHub metadata missing' );
+assert( false === strpos( $main_php_src, "strpos( \$uask_req_uri, 'wp-admin' )" ) && false !== strpos( $main_php_src, 'https://abidalidev.com' ) && false !== strpos( $main_php_src, 'https://github.com/abidalidevv/universal-Adsense-kit' ) && false !== strpos( $main_php_src, "define( 'UASK_VERSION', '3.2.4' )" ), 'Frontend wp-admin false-trigger fix or v3.2.4 abidalidev.com/GitHub metadata missing' );
 assert( false !== strpos( $cln_src, 'uask_bg_deepscan_tick' ) && false !== strpos( $cln_src, 'uask_404_log' ) && false !== strpos( $cln_src, 'uask_api_settings' ), 'Stage 2/3 orphan cron or option cleanup missing' );
 assert( false !== strpos( $seo_src, 'uask_clear_404_log' ) && false !== strpos( $seo_src, 'uask_404_wlock' ) && false !== strpos( $seo_src, 'phpmyadmin' ) && false !== strpos( $seo_src, 'small logos/screenshots skipped' ) && false !== strpos( $seo_src, '$orig_sz <= 102400' ), '404 clear/throttle, scanner probe filter, or small-image WebP skip missing' );
 assert( false !== strpos( $wiz_src, 'LiteSpeed Host Detected' ) && false !== strpos( $audit_src, "\$depth_ok ? 'pass' : 'advisory'" ), 'LiteSpeed auto-detect default or 15-article ADVISORY check missing' );
 assert( false !== strpos( $main_php_src, 'function get_parent_menu_slug()' ) && false !== strpos( $aw_src, 'get_parent_menu_slug' ) && false !== strpos( $scan_php, 'get_parent_menu_slug' ) && false !== strpos( $set_php, 'get_parent_menu_slug' ) && false !== strpos( $cops_src, 'get_parent_menu_slug' ) && false !== strpos( $dh_src, 'get_parent_menu_slug' ), 'Dynamic Stage 1 submenu slug helper missing across admin modules' );
-assert( false !== strpos( $seo_src, 'function settings_page_url(' ) && false !== strpos( $dh_src, 'UASK_Audit_Evidence::advance' ) && false !== strpos( file_get_contents( $root . '/src/theme/advantage-press/functions.php' ), "define( 'AP_THEME_VERSION', '3.2.3' )" ), 'Stage 3 settings_page_url(), DeepScan cached parity, or AP_THEME_VERSION 3.2.3 missing' );
+assert( false !== strpos( $seo_src, 'function settings_page_url(' ) && false !== strpos( $dh_src, 'UASK_Audit_Evidence::advance' ) && false !== strpos( file_get_contents( $root . '/src/theme/advantage-press/functions.php' ), "define( 'AP_THEME_VERSION', '3.2.4' )" ), 'Stage 3 settings_page_url(), DeepScan cached parity, or AP_THEME_VERSION 3.2.4 missing' );
 
 $long_html = '';
 for ( $h = 1; $h <= 100; $h++ ) {
@@ -1258,3 +1258,30 @@ foreach ( array( 51, 100, 150 ) as $scnt ) {
 // 4. Watermark reference finder & atomic save helper exist.
 assert( method_exists( 'UASK_Media_Tools', 'find_derivative_references' ) && method_exists( 'UASK_Media_Tools', 'save_attachment_metadata_atomic' ) && method_exists( 'UASK_Media_Tools', 'ajax_get_meta' ) );
 echo "PASS v3.2.3 regression checks (chart precision/errors/source, missing evidence block, 51/100/150 batch compare & dedup, P8 atomic/ref helpers)\n";
+
+/* v3.2.4 Master Prompt, 50-keyword PASF, Q0 freshness year, TOC & 8-10 FAQ checks */
+$mp_year = UASK_AI_Writer::default_target_year();
+assert( $mp_year >= 2026 && $mp_year <= 2035, 'Invalid dynamic Q0 default year' );
+$kw_raw = implode( ', ', array_map( static function ( $i ) { return "keyword {$i}"; }, range( 1, 65 ) ) ) . "\nKeyword 1; keyword 2";
+$kw_parsed = UASK_AI_Writer::parse_keywords_list( $kw_raw, 50 );
+assert( 50 === count( $kw_parsed ) && 'keyword 1' === $kw_parsed[0] && 'keyword 50' === $kw_parsed[49], '50-keyword cap/dedup failed' );
+$toc_in = '<p>Direct intro answer.</p><h2>Budget Table</h2><p>Costs.</p><h3>Small Pots</h3><p>Details.</p><h2>Budget Table</h2><p>More.</p>';
+$toc_out = UASK_AI_Writer::build_toc_html( $toc_in, 'en' );
+assert( false !== strpos( $toc_out['toc_html'], 'uask-toc' ) && 3 === $toc_out['count'] && false !== strpos( $toc_out['html'], 'id="budget-table-2"' ), 'TOC builder failed unique ids' );
+$toc_ur = UASK_AI_Writer::build_toc_html( $toc_in, 'ur' );
+assert( false !== strpos( $toc_ur['toc_html'], 'مضامین کی فہرست' ), 'Localized Urdu TOC heading missing' );
+$mp_bad = UASK_AI_Writer::check_master_prompt_quality( '<h1>Bad</h1><p>Furthermore, this is a seamless solution — truly great.</p><ul><li>1</li></ul><ul><li>2</li></ul><ul><li>3</li></ul><p>As an AI language model.</p>', array( 'title' => 'Old Guide', 'target_year' => 2027 ) );
+assert( 1 === $mp_bad['h1_count'] && 1 === $mp_bad['em_dash_count'] && ! empty( $mp_bad['robotic_hits'] ) && ! empty( $mp_bad['ai_mentions'] ) && 3 === $mp_bad['list_count'] && false === $mp_bad['has_year_kw'], 'Master prompt detector missed defects' );
+$faq_html = '<p>Start a vegetable garden in 2027 with two raised beds.</p><h2>Setup</h2><table><thead><tr><th>Item</th><th>Size</th></tr></thead><tbody><tr><td>Bed</td><td>4x8</td></tr></tbody></table><h2>Frequently Asked Questions</h2>'
+    . implode( '', array_map( static function ( $i ) { return "<h3>Q{$i}?</h3><p>Plain direct answer {$i}.</p>"; }, range( 1, 9 ) ) );
+$mp_ok = UASK_AI_Writer::check_master_prompt_quality( UASK_AI_Writer::build_toc_html( $faq_html, 'en' )['html'], array( 'title' => 'Garden 2027', 'secondary_keywords' => 'raised beds, garden', 'target_year' => 2027 ) );
+assert( 9 === $mp_ok['faq_count'] && 1 === $mp_ok['table_count'] && $mp_ok['has_toc'] && 0 === $mp_ok['em_dash_count'] && empty( $mp_ok['warnings'] ), 'Clean Master Prompt sample failed: ' . implode( '; ', $mp_ok['warnings'] ) );
+// Verify writer UI exposes 50-keyword field, Q0 target year, auto 8-10 FAQs, TOC checkbox & domain context.
+$aw_php = file_get_contents( $root . '/src/plugin/universal-adsense-kit/includes/class-article-writer.php' );
+$aw_js  = file_get_contents( $root . '/src/plugin/universal-adsense-kit/assets/article-writer.js' );
+assert( false !== strpos( $aw_php, 'uask-aw-target-year' ) && false !== strpos( $aw_php, 'uask-aw-auto-faqs' ) && false !== strpos( $aw_php, 'uask-aw-include-toc' ) && false !== strpos( $aw_php, 'Up to 50' ) && false !== strpos( $aw_php, "ctx['domain']" ), 'Article Writer v3.2.4 UI fields missing' );
+assert( false !== strpos( $aw_js, 'parseKeywords50' ) && false !== strpos( $aw_js, 'buildTocHtml' ) && false !== strpos( $aw_js, 'Em-dashes:' ) && false !== strpos( $aw_js, 'auto_faqs' ), 'Article Writer v3.2.4 JS hooks missing' );
+// Backward compatibility: faq_close without auto_faqs still skips when no real_questions supplied.
+$faq_skip_bc = UASK_AI_Writer::write_article_chunk( array( 'step' => 'faq_close', 'owner_facts' => "Fact one here\nFact two here\nFact three here", 'real_questions' => '' ) );
+assert( is_array( $faq_skip_bc ) && ! empty( $faq_skip_bc['skipped'] ), 'faq_close backward compat broken' );
+echo "PASS v3.2.4 Master Prompt, 50-keyword PASF, Q0 dynamic year, localized TOC & 8-10 FAQ checks\n";

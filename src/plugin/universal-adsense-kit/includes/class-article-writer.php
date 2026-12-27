@@ -122,6 +122,7 @@ class UASK_Article_Writer {
 
         return array(
             'site_name'         => $raw_site,
+            'domain'            => '' !== $clean_h ? $clean_h : (string) wp_parse_url( home_url(), PHP_URL_HOST ),
             'niche_label'       => $niche_l,
             'specialization_id' => (string) ( $saved['specialization_id'] ?? '' ),
             'sub_angle'         => ! empty( $saved['sub_angle'] ) ? (string) $saved['sub_angle'] : $niche_l,
@@ -260,7 +261,10 @@ class UASK_Article_Writer {
             'step'               => sanitize_key( wp_unslash( $_POST['step'] ?? 'intro_outline' ) ),
             'title'              => $in_title,
             'focus_keyword'      => $in_kw,
-            'secondary_keywords' => sanitize_text_field( wp_unslash( $_POST['secondary_keywords'] ?? '' ) ),
+            'secondary_keywords' => sanitize_textarea_field( wp_unslash( $_POST['secondary_keywords'] ?? '' ) ),
+            'target_year'        => absint( $_POST['target_year'] ?? UASK_AI_Writer::default_target_year() ),
+            'auto_faqs'          => ! empty( $_POST['auto_faqs'] ) ? 1 : 0,
+            'faq_count'          => max( 8, min( 10, absint( $_POST['faq_count'] ?? 9 ) ) ),
             'category'           => $in_cat,
             'owner_facts'        => sanitize_textarea_field( wp_unslash( $_POST['owner_facts'] ?? $_POST['notes'] ?? '' ) ),
             'real_questions'     => sanitize_textarea_field( wp_unslash( $_POST['real_questions'] ?? '' ) ),
@@ -271,13 +275,14 @@ class UASK_Article_Writer {
             'review_page'        => absint( $_POST['review_page'] ?? 1 ),
             'external_links'     => sanitize_textarea_field( wp_unslash( $_POST['external_links'] ?? '' ) ),
             'internal_links'     => self::get_internal_link_candidates( $in_cat, $in_title, $in_kw ),
-            'sections_count'     => absint( $_POST['sections_count'] ?? 4 ),
+            'sections_count'     => absint( $_POST['sections_count'] ?? 5 ),
             'section_title'      => sanitize_text_field( wp_unslash( $_POST['section_title'] ?? '' ) ),
             'section_index'      => absint( $_POST['section_index'] ?? 1 ),
             'provider'           => sanitize_key( wp_unslash( $_POST['provider'] ?? UASK_AI_Writer::get_default_provider() ) ),
             'api_key'            => (string) wp_unslash( $_POST['api_key'] ?? '' ),
             'model'              => sanitize_text_field( wp_unslash( $_POST['model'] ?? UASK_AI_Writer::get_default_model() ) ),
             'site_name'          => $ctx['site_name'],
+            'domain'             => $ctx['domain'],
             'niche_label'        => sanitize_text_field( wp_unslash( $_POST['niche_override'] ?? '' ) ) ?: $ctx['niche_label'],
             'sub_angle'          => sanitize_text_field( wp_unslash( $_POST['angle_override'] ?? '' ) ) ?: $ctx['sub_angle'],
             'audience'           => $ctx['audience'],
@@ -308,6 +313,14 @@ class UASK_Article_Writer {
         $focus   = sanitize_text_field( wp_unslash( $_POST['focus_keyword'] ?? '' ) );
         $img_alt = sanitize_text_field( wp_unslash( $_POST['img_alt'] ?? '' ) );
         $content = wp_kses_post( wp_unslash( $_POST['content'] ?? '' ) );
+        $inc_toc = ! empty( $_POST['include_toc'] );
+        if ( $inc_toc && class_exists( 'UASK_AI_Writer' ) && false === stripos( $content, 'uask-toc' ) ) {
+            $toc_lang = sanitize_key( wp_unslash( $_POST['language'] ?? 'en' ) );
+            $toc_res  = UASK_AI_Writer::build_toc_html( $content, $toc_lang );
+            if ( ! empty( $toc_res['toc_html'] ) ) {
+                $content = $toc_res['html'];
+            }
+        }
         $excerpt = sanitize_text_field( wp_unslash( $_POST['excerpt'] ?? '' ) );
         $cat_id  = absint( $_POST['category_id'] ?? 0 );
         $status  = ( 'publish' === sanitize_key( wp_unslash( $_POST['post_status'] ?? 'draft' ) ) ) ? 'publish' : 'draft';
@@ -507,6 +520,7 @@ class UASK_Article_Writer {
           <div class="uask-card" style="margin-top:14px;background:#f8fafc;border-left:4px solid #047857;padding:12px 16px;">
             <div style="display:flex;gap:16px;flex-wrap:wrap;font-size:12.5px;align-items:center;">
               <span><strong>Site:</strong> <?php echo esc_html( $ctx['site_name'] ); ?></span>
+              <span><strong>Domain:</strong> <?php echo esc_html( $ctx['domain'] ); ?></span>
               <span><strong>Niche:</strong> <?php echo esc_html( $ctx['niche_label'] ); ?></span>
               <span><strong>Angle:</strong> <?php echo esc_html( $ctx['sub_angle'] ); ?></span>
               <span><strong>Audience:</strong> <?php echo esc_html( $ctx['audience'] ); ?></span>
@@ -536,12 +550,18 @@ class UASK_Article_Writer {
               <div class="uask-grid-2" style="margin-top:10px;gap:10px;">
                 <div class="uask-field-group">
                   <label class="uask-field-label" for="uask-aw-keyword">Focus Keyword (On-Page + Schema)</label>
-                  <input type="text" id="uask-aw-keyword" class="uask-input" placeholder="e.g. cut summer cooling costs">
+                  <input type="text" id="uask-aw-keyword" class="uask-input" placeholder="e.g. start a vegetable garden at home">
                 </div>
                 <div class="uask-field-group">
-                  <label class="uask-field-label" for="uask-aw-sec-keywords">Secondary / Semantic Terms (AIO/LLM)</label>
-                  <input type="text" id="uask-aw-sec-keywords" class="uask-input" placeholder="e.g. home ventilation, window film, ceiling fan">
+                  <label class="uask-field-label" for="uask-aw-target-year">Target Year (Q0 Freshness Keyword)</label>
+                  <input type="number" id="uask-aw-target-year" class="uask-input" min="2024" max="2035" value="<?php echo esc_attr( (string) ( class_exists( 'UASK_AI_Writer' ) ? UASK_AI_Writer::default_target_year() : (int) gmdate( 'Y' ) ) ); ?>">
                 </div>
+              </div>
+
+              <div class="uask-field-group" style="margin-top:10px;">
+                <label class="uask-field-label" for="uask-aw-sec-keywords">Secondary / People Also Search For Keywords (Up to 50)</label>
+                <textarea id="uask-aw-sec-keywords" class="uask-input" rows="2" placeholder="Paste comma- or line-separated secondary &amp; PASF keywords (up to 50). Distributed naturally across sections — never stuffed."></textarea>
+                <small id="uask-aw-sec-kw-count" style="color:#64748b;">0 / 50 secondary keywords</small>
               </div>
 
               <div class="uask-grid-2" style="margin-top:10px;gap:10px;">
@@ -557,12 +577,21 @@ class UASK_Article_Writer {
                   <label class="uask-field-label" for="uask-aw-length">Target Depth / Safe Chunk Count</label>
                   <select id="uask-aw-length" class="uask-select">
                     <option value="3">950–1,200 Words (5 Safe Chunks + FAQ)</option>
-                    <option value="4" selected>1,250–1,600 Words (6 Safe Chunks + Table + FAQ)</option>
-                    <option value="5">1,600–2,100 Words (7 Safe Chunks + Table + FAQ)</option>
+                    <option value="4">1,250–1,600 Words (6 Safe Chunks + Table + FAQ)</option>
+                    <option value="5" selected>1,600–2,200 Words (Master Prompt + Table + TOC + 8–10 FAQs)</option>
                     <option value="6">2,100–2,600 Words Deep Guide (8 Chunks)</option>
                     <option value="8">2,600–3,400+ Words Mega Pillar Guide (10 Chunks)</option>
                   </select>
                 </div>
+              </div>
+
+              <div style="display:flex;gap:18px;flex-wrap:wrap;margin-top:8px;font-size:12.5px;">
+                <label style="display:flex;align-items:center;gap:6px;font-weight:600;color:#1e293b;">
+                  <input type="checkbox" id="uask-aw-auto-faqs" value="1" checked> Auto-generate 8–10 relevant FAQs (prioritizes pasted PAA questions)
+                </label>
+                <label style="display:flex;align-items:center;gap:6px;font-weight:600;color:#1e293b;">
+                  <input type="checkbox" id="uask-aw-include-toc" value="1" checked> Include accessible Table of Contents (TOC)
+                </label>
               </div>
 
               <div class="uask-field-group" style="margin-top:10px;">
@@ -663,7 +692,10 @@ class UASK_Article_Writer {
               <div id="uask-aw-review-box" style="display:none;margin-top:10px;padding:10px 12px;border-radius:8px;background:#fffbeb;border:1px solid #fcd34d;font-size:12px;color:#334155;">
                 <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:6px;">
                   <strong style="color:#92400e;">Human Editor Brief &amp; Pre-Publish Checklist</strong>
-                  <button type="button" class="button button-small" id="uask-aw-check-btn">&#128269; Re-run Pre-Publish Check</button>
+                  <div style="display:flex;gap:6px;flex-wrap:wrap;">
+                    <button type="button" class="button button-small" id="uask-aw-toc-btn">&#128209; Rebuild TOC</button>
+                    <button type="button" class="button button-small" id="uask-aw-check-btn">&#128269; Re-run Pre-Publish Check</button>
+                  </div>
                 </div>
                 <div id="uask-aw-needs-editor" style="margin-bottom:6px;"></div>
                 <div id="uask-aw-image-slots" style="margin-bottom:6px;"></div>

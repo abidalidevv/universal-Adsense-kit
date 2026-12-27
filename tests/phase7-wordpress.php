@@ -18,7 +18,7 @@ if ( ! defined( 'DB_NAME' ) || 'uaskp7' !== DB_NAME || 'lab_' !== $table_prefix 
     exit( 2 );
 }
 wp_set_current_user( 1 );
-assert( '3.2.3' === UASK_VERSION && array() === array_filter( UASK_AI_Writer::default_api_keys() ) );
+assert( '3.2.4' === UASK_VERSION && array() === array_filter( UASK_AI_Writer::default_api_keys() ) );
 
 // 1. Semantic/polarity/negation/unit/link guards inside real WP runtime.
 assert( is_wp_error( UASK_AI_Writer::guard_rewrite( '<p>Cost 25 <a href="https://example.test/">Source</a></p>', '<p>Cost 75</p>' ) ) );
