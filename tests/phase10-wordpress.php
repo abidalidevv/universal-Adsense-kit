@@ -18,7 +18,7 @@ if ( ! defined( 'DB_NAME' ) || 'uaskp10' !== DB_NAME || 'lab_' !== $table_prefix
     exit( 2 );
 }
 wp_set_current_user( 1 );
-assert( '3.1.0' === UASK_VERSION && class_exists( 'UASK_Hybrid_Starters' ) && class_exists( 'UASK_Maintenance_Planner' ) );
+assert( '3.2.0' === UASK_VERSION && class_exists( 'UASK_Hybrid_Starters' ) && class_exists( 'UASK_Maintenance_Planner' ) );
 
 // 1. All 5 reader tools have explicit labels, aria-live, worked example & 180L garden bed.
 $tools = UASK_Hybrid_Starters::get_tool_templates();

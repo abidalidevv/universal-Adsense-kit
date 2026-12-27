@@ -1,10 +1,10 @@
 # Universal AdSense Kit • Development roadmap
 
-**Abid Kit | 27 December 2026 | Current v3.1.0 · P0 baseline v2.3.0**
+**Abid Kit | 27 December 2026 | Current v3.2.0 · P0 baseline v2.3.0**
 
 [Detailed discussion, owner corrections aur Q01–Q60](UASK-DISCUSSION-2026-12-23.md) · [v2.3.0 evidence](dist/UPDATE-REPORT-v2.3.0.md) · [v2.2.1 history](dist/UPDATE-REPORT-v2.2.1.md)
 
-**Start here.** Project root `C:\Users\Ali\Desktop\abc`. [Phase 0 verification](dist/PHASE-0-REPORT.md) complete. [Phase 1 cleanup](dist/UPDATE-REPORT-v2.3.1.md) locally tested. [Phase 2 audit](dist/UPDATE-REPORT-v2.3.2.md) locally tested. [ML repair](dist/UPDATE-REPORT-v2.3.3.md) locally tested. [P3 contribution review](dist/UPDATE-REPORT-v2.4.0.md) locally tested. [P4 niche profiles](dist/UPDATE-REPORT-v2.5.0.md) locally tested. [P5 trust pages](dist/UPDATE-REPORT-v2.6.0.md) locally tested. [P6 design engine](dist/UPDATE-REPORT-v2.7.0.md) locally tested. [P7 AI safeguards](dist/UPDATE-REPORT-v2.8.0.md) locally tested. [P8 media/watermark/charts](dist/UPDATE-REPORT-v2.9.0.md) locally tested. [P9 readiness/recovery](dist/UPDATE-REPORT-v3.0.0.md) locally tested. [P10 reader tools/maintenance](dist/UPDATE-REPORT-v3.1.0.md) locally tested. **All 12 / 12 planned units complete locally!** Next: live pilot & AI model benchmark (optional P11 / future backlog remain separate decisions).
+**Start here.** Project root `C:\Users\Ali\Desktop\abc`. [Phase 0 verification](dist/PHASE-0-REPORT.md) complete. [Phase 1 cleanup](dist/UPDATE-REPORT-v2.3.1.md) locally tested. [Phase 2 audit](dist/UPDATE-REPORT-v2.3.2.md) locally tested. [ML repair](dist/UPDATE-REPORT-v2.3.3.md) locally tested. [P3 contribution review](dist/UPDATE-REPORT-v2.4.0.md) locally tested. [P4 niche profiles](dist/UPDATE-REPORT-v2.5.0.md) locally tested. [P5 trust pages](dist/UPDATE-REPORT-v2.6.0.md) locally tested. [P6 design engine](dist/UPDATE-REPORT-v2.7.0.md) locally tested. [P7 AI safeguards](dist/UPDATE-REPORT-v2.8.0.md) locally tested. [P8 media/watermark/charts](dist/UPDATE-REPORT-v2.9.0.md) locally tested. [P9 readiness/recovery](dist/UPDATE-REPORT-v3.0.0.md) locally tested. [P10 reader tools/maintenance](dist/UPDATE-REPORT-v3.1.0.md) locally tested. [P11 independence/comparison](dist/UPDATE-REPORT-v3.2.0.md) locally tested. **All 12 / 12 planned units + optional P11 complete locally!** Next: live 5–10 site pilot & AI model benchmark (`F` future backlog remains deferred).
 
 ## 1. Decisions jo har release mein follow karne hain
 
@@ -52,7 +52,7 @@ Version numbers planning labels hain. P1 aur ML ko alag release candidates mein 
 | P8 | v2.9.0 | Media, watermark, charts, contextual linking | P4, P6, P7 | Complete locally · [Report](dist/UPDATE-REPORT-v2.9.0.md) |
 | P9 | v3.0.0 | Integrated readiness and rejection recovery | P1–P8, ML | Complete locally · [Report](dist/UPDATE-REPORT-v3.0.0.md) |
 | P10 | v3.1.0 | Useful niche tools and ongoing maintenance | P9 | Complete locally · [Report](dist/UPDATE-REPORT-v3.1.0.md) |
-| P11 | After pilot | Optional complete independence and local comparison | P1, P9, pilot | Evaluate |
+| P11 | v3.2.0 | Optional complete independence and local comparison | P1, P9, pilot | Complete locally · [Report](dist/UPDATE-REPORT-v3.2.0.md) |
 | F | Future | Handover manager, optional portfolio app and integrations | Separate decision | Deferred |
 
 ## 2. Code map and baseline evidence
