@@ -18,7 +18,7 @@ if ( ! defined( 'DB_NAME' ) || 'uaskp8' !== DB_NAME || 'lab_' !== $table_prefix 
     exit( 2 );
 }
 wp_set_current_user( 1 );
-assert( '3.0.0' === UASK_VERSION && class_exists( 'UASK_Media_Tools' ) );
+assert( '3.1.0' === UASK_VERSION && class_exists( 'UASK_Media_Tools' ) );
 
 // 1. Internal link candidate finder reaches older post outside latest 40 AND skips self-link.
 $cat_id = wp_insert_term( 'Solar Pumps', 'category' );

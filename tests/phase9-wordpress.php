@@ -18,7 +18,7 @@ if ( ! defined( 'DB_NAME' ) || 'uaskp9' !== DB_NAME || 'lab_' !== $table_prefix 
     exit( 2 );
 }
 wp_set_current_user( 1 );
-assert( '3.0.0' === UASK_VERSION && class_exists( 'UASK_Readiness_Report' ) );
+assert( '3.1.0' === UASK_VERSION && class_exists( 'UASK_Readiness_Report' ) );
 
 // 1. Live Readiness Audit includes separated readiness_v3 5-bucket summary & hard 100% cap.
 $audit = UASK_Readiness_Audit::run_audit();
@@ -31,7 +31,7 @@ echo "PASS P9-01 live audit returns 5-bucket readiness_v3 & blocks false 100%\n"
 // 2. Sanitized evidence export contains zero API keys or private secrets.
 $exp = UASK_Readiness_Report::export_evidence( $audit );
 $json = wp_json_encode( $exp );
-assert( 1 === $exp['schema_version'] && '3.0.0' === $exp['uask_version'] && false === stripos( $json, 'api_key' ) && false === stripos( $json, 'sk-or-' ) );
+assert( 1 === $exp['schema_version'] && '3.1.0' === $exp['uask_version'] && false === stripos( $json, 'api_key' ) && false === stripos( $json, 'sk-or-' ) );
 echo "PASS P9-02 sanitized evidence export verified\n";
 
 // 3. Rejection recovery log records exact message and resolves after manual retest.

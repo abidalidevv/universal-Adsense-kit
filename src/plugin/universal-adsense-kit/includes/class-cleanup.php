@@ -70,6 +70,7 @@ class UASK_Cleanup {
             'includes/class-trust-pages.php',
             'includes/class-media-tools.php',
             'includes/class-readiness-report.php',
+            'includes/class-maintenance-planner.php',
             'includes/class-contribution.php',
             'includes/class-ai-writer.php',
             'includes/class-ai-settings.php',

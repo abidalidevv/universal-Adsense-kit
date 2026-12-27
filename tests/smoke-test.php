@@ -5,7 +5,7 @@
 
 $root = dirname( __DIR__ );
 define( 'ABSPATH', $root . '/' );
-define( 'UASK_VERSION', '3.0.0' );
+define( 'UASK_VERSION', '3.1.0' );
 define( 'UASK_PATH', $root . '/src/plugin/universal-adsense-kit/' );
 define( 'UASK_URL', 'https://example.test/wp-content/plugins/universal-adsense-kit/' );
 define( 'OBJECT', 'OBJECT' );
@@ -601,7 +601,7 @@ assert( false !== strpos( $wiz_src, 'skip_theme_install' ), 'PRO-08 skip bundled
 // Sprint 4 assertions: Soft Editorial Hints, Niche Risk Tiers, Auto-Stagger, Thin Consolidator + 301 Map, WebP Optimizer, Continuity Checklist, Stage 1 Hybrid Starters.
 require_once $root . '/src/plugin/universal-adsense-kit/includes/class-hybrid-starters.php';
 assert( in_array( 'includes/class-hybrid-starters.php', UASK_Cleanup::stage1_paths(), true ), 'class-hybrid-starters.php missing from stage1_paths' );
-assert( count( UASK_Hybrid_Starters::get_tool_templates() ) === 3, 'Expected 3 micro JS utility templates' );
+assert( count( UASK_Hybrid_Starters::get_tool_templates() ) === 5, 'Expected 5 micro JS utility templates (P10)' );
 $h5_sample = UASK_Hybrid_Starters::build_h5_hybrid_markup( 'Sudoku Mechanics', '' );
 assert( false !== strpos( $h5_sample, '<table>' ) && str_word_count( strip_tags( $h5_sample ) ) >= 250, 'H5 hybrid wrapper missing table or substance' );
 assert( 1 === UASK_Content_Ops::evaluate_niche_risk_tier( 'gardening' )['tier'], 'Risk Tier 1 classification failed' );
@@ -728,12 +728,12 @@ $cln_src  = file_get_contents( $root . '/src/plugin/universal-adsense-kit/includ
 assert( false !== strpos( $dh_src, 'uask_deep_health_action' ) && false !== strpos( $dh_src, 'uask_bg_deepscan_tick' ) && false !== strpos( $dh_src, 'uask-deep-health' ) && false !== strpos( $cln_src, "'includes/class-deep-health.php'" ), 'DeepScan Health module or Stage 2 cleanup path missing' );
 assert( false !== strpos( $acss_src, '.uask-aw-page' ) && false !== strpos( $acss_src, '.uask-scan-page' ) && false !== strpos( $acss_src, '.uask-seo-page' ) && false !== strpos( $acss_src, '.uask-api-settings-page' ) && false !== strpos( $acss_src, '.uask-audit-tools-card' ) && false !== strpos( $acss_src, '.uask-cleanup-card' ) && false !== strpos( $acss_src, '.uask-health-page' ), 'Scoped CSS fixes for Article Writer, Scanner, API Settings, SEO, Audit/Cleanup cards, or DeepScan Health missing' );
 assert( false !== strpos( file_get_contents( $root . '/documentation.html' ), 'data:image/png;base64,' ) && false !== strpos( file_get_contents( $root . '/dist/SETUP-GUIDE-ROMAN-URDU.html' ), 'data:image/png;base64,' ), 'Documentation screenshots missing' );
-assert( false === strpos( $main_php_src, "strpos( \$uask_req_uri, 'wp-admin' )" ) && false !== strpos( $main_php_src, 'https://abidalidev.com' ) && false !== strpos( $main_php_src, 'https://github.com/abidalidevv/universal-Adsense-kit' ) && false !== strpos( $main_php_src, "define( 'UASK_VERSION', '3.0.0' )" ), 'Frontend wp-admin false-trigger fix or v3.0.0 abidalidev.com/GitHub metadata missing' );
+assert( false === strpos( $main_php_src, "strpos( \$uask_req_uri, 'wp-admin' )" ) && false !== strpos( $main_php_src, 'https://abidalidev.com' ) && false !== strpos( $main_php_src, 'https://github.com/abidalidevv/universal-Adsense-kit' ) && false !== strpos( $main_php_src, "define( 'UASK_VERSION', '3.1.0' )" ), 'Frontend wp-admin false-trigger fix or v3.1.0 abidalidev.com/GitHub metadata missing' );
 assert( false !== strpos( $cln_src, 'uask_bg_deepscan_tick' ) && false !== strpos( $cln_src, 'uask_404_log' ) && false !== strpos( $cln_src, 'uask_api_settings' ), 'Stage 2/3 orphan cron or option cleanup missing' );
 assert( false !== strpos( $seo_src, 'uask_clear_404_log' ) && false !== strpos( $seo_src, 'uask_404_wlock' ) && false !== strpos( $seo_src, 'phpmyadmin' ) && false !== strpos( $seo_src, 'small logos/screenshots skipped' ) && false !== strpos( $seo_src, '$orig_sz <= 102400' ), '404 clear/throttle, scanner probe filter, or small-image WebP skip missing' );
 assert( false !== strpos( $wiz_src, 'LiteSpeed Host Detected' ) && false !== strpos( $audit_src, "\$depth_ok ? 'pass' : 'advisory'" ), 'LiteSpeed auto-detect default or 15-article ADVISORY check missing' );
 assert( false !== strpos( $main_php_src, 'function get_parent_menu_slug()' ) && false !== strpos( $aw_src, 'get_parent_menu_slug' ) && false !== strpos( $scan_php, 'get_parent_menu_slug' ) && false !== strpos( $set_php, 'get_parent_menu_slug' ) && false !== strpos( $cops_src, 'get_parent_menu_slug' ) && false !== strpos( $dh_src, 'get_parent_menu_slug' ), 'Dynamic Stage 1 submenu slug helper missing across admin modules' );
-assert( false !== strpos( $seo_src, 'function settings_page_url(' ) && false !== strpos( $dh_src, 'UASK_Audit_Evidence::advance' ) && false !== strpos( file_get_contents( $root . '/src/theme/advantage-press/functions.php' ), "define( 'AP_THEME_VERSION', '3.0.0' )" ), 'Stage 3 settings_page_url(), DeepScan cached parity, or AP_THEME_VERSION 3.0.0 missing' );
+assert( false !== strpos( $seo_src, 'function settings_page_url(' ) && false !== strpos( $dh_src, 'UASK_Audit_Evidence::advance' ) && false !== strpos( file_get_contents( $root . '/src/theme/advantage-press/functions.php' ), "define( 'AP_THEME_VERSION', '3.1.0' )" ), 'Stage 3 settings_page_url(), DeepScan cached parity, or AP_THEME_VERSION 3.1.0 missing' );
 
 $long_html = '';
 for ( $h = 1; $h <= 100; $h++ ) {
@@ -1141,3 +1141,26 @@ assert( false !== strpos( file_get_contents( UASK_PATH . 'includes/class-cleanup
 assert( in_array( 'includes/class-readiness-report.php', UASK_Cleanup::stage2_paths(), true ) && ! in_array( 'includes/class-readiness-report.php', UASK_Cleanup::stage1_paths(), true ) );
 assert( false === strpos( $mu_generated, 'class-readiness-report.php' ) && false !== strpos( file_get_contents( UASK_PATH . 'includes/class-cleanup.php' ), "'uask_rejection_log'" ) );
 echo "PASS P9 5-bucket readiness, hard 100% cap, 29/30/42/43 & 1399/1400 boundaries, IDN TLD/table-check fixes & Stage 2 manifest\n";
+
+/* Phase 10 Accessible Reader Tools (5 tools incl. 180L garden bed) & Read-Only Maintenance Planner. */
+require_once UASK_PATH . 'includes/class-hybrid-starters.php';
+require_once UASK_PATH . 'includes/class-maintenance-planner.php';
+$p10_tools = UASK_Hybrid_Starters::get_tool_templates();
+assert( 5 === count( $p10_tools ) && isset( $p10_tools['garden-soil-calculator'], $p10_tools['electricity-cost-calculator'] ) );
+foreach ( $p10_tools as $tk => $tv ) {
+    assert( false !== strpos( $tv['content'], 'aria-live="polite"' ) && false !== strpos( $tv['content'], 'Worked Example' ) && false !== strpos( $tv['content'], '<label for=' ), "Tool {$tk} missing accessibility/example" );
+}
+assert( false !== strpos( $p10_tools['garden-soil-calculator']['content'], '180 litres' ) );
+
+$now_ts = strtotime( '2026-12-27 00:00:00 UTC' );
+$m_rep  = UASK_Maintenance_Planner::analyze_inventory( array(
+    array( 'id' => 1, 'title' => 'Solar Pump Sizing Guide', 'url' => 'https://site.test/a/', 'content' => '<p>See [VERIFY: price] and https://example.com in 2021.</p>', 'modified_ts' => $now_ts - 220 * 86400, 'thumb_id' => 77 ),
+    array( 'id' => 2, 'title' => 'Solar Pump Sizing Basics', 'url' => 'https://site.test/b/', 'content' => '<p>Fresh post linking to https://site.test/a/.</p>', 'modified_ts' => $now_ts - 10 * 86400, 'thumb_id' => 77 ),
+), array( 'site_domain' => 'site.test', 'now_ts' => $now_ts, 'current_year' => 2026 ) );
+assert( 1 === count( $m_rep['stale'] ) && 1 === count( $m_rep['orphans'] ) && 2 === $m_rep['orphans'][0]['id'] );
+assert( 1 === count( $m_rep['overlaps'] ) && 1 === count( $m_rep['repeated_thumbs'] ) && 1 === count( $m_rep['placeholders'] ) && 1 === count( $m_rep['wrong_brand'] ) && 1 === count( $m_rep['aging_years'] ) );
+$cal = UASK_Maintenance_Planner::build_operator_calendar( $m_rep, 'Operator A' );
+assert( 'Operator A' === $cal['operator'] && 'P1-now' === $cal['tasks'][0]['priority'] && count( $cal['tasks'] ) >= 4 );
+assert( in_array( 'includes/class-maintenance-planner.php', UASK_Cleanup::stage2_paths(), true ) && ! in_array( 'includes/class-maintenance-planner.php', UASK_Cleanup::stage1_paths(), true ) );
+assert( false === strpos( $mu_generated, 'class-maintenance-planner.php' ) );
+echo "PASS P10 5 accessible reader tools (180L garden bed), read-only maintenance scanner, operator calendar & Stage 2 manifest\n";
