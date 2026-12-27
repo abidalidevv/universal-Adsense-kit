@@ -18,7 +18,7 @@ if ( ! defined( 'DB_NAME' ) || 'uaskp8' !== DB_NAME || 'lab_' !== $table_prefix 
     exit( 2 );
 }
 wp_set_current_user( 1 );
-assert( '3.2.0' === UASK_VERSION && class_exists( 'UASK_Media_Tools' ) );
+assert( '3.2.1' === UASK_VERSION && class_exists( 'UASK_Media_Tools' ) );
 
 // 1. Internal link candidate finder reaches older post outside latest 40 AND skips self-link.
 $cat_id = wp_insert_term( 'Solar Pumps', 'category' );
@@ -75,7 +75,7 @@ $chart = UASK_Media_Tools::build_chart_html( array(
 assert( is_array( $chart ) && 180.0 === $chart['total'] && false !== strpos( $chart['html'], '<table>' ) && false === stripos( $chart['html'], '<script' ) );
 assert( is_wp_error( UASK_Media_Tools::sanitize_source_record( array( 'url' => 'http://localhost/admin' ) ) ) );
 assert( in_array( 'includes/class-media-tools.php', UASK_Cleanup::stage2_paths(), true ) );
-assert( '543b9a06a4af727e9e7b895551c883826d90becd189f797733dd391ba861545b' === hash_file( 'sha256', UASK_PATH . 'assets/admin.css' ) );
+assert( '6c07ca1298090f95fa546cb03cfc41bf39f026da536491d8effa97cce21c56d2' === hash_file( 'sha256', UASK_PATH . 'assets/admin.css' ) );
 $mu = UASK_Cleanup::build_mu_runtime_code();
 assert( is_string( $mu ) && 84245 === strlen( $mu ) && strlen( $mu ) < 90000 );
 echo "PASS P8-03 180L accessible zero-JS chart, SSRF check, Stage 2 manifest, MU=84245 & locked admin.css\n";

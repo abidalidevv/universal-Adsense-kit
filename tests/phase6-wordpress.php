@@ -19,7 +19,7 @@ if ( ! defined( 'DB_NAME' ) || 'uaskp6' !== DB_NAME || 'lab_' !== $table_prefix 
 }
 wp_set_current_user( 1 );
 switch_theme( 'advantage-press' );
-assert( '3.2.0' === UASK_VERSION && '3.2.0' === AP_THEME_VERSION );
+assert( '3.2.1' === UASK_VERSION && '3.2.1' === AP_THEME_VERSION );
 
 // 1. 100 simulated domains produce diverse dynamic CSS with zero external font URLs.
 $css_set = array();
@@ -82,7 +82,7 @@ ob_start();
 UASK_Setup_Wizard::render_page();
 $wiz_html = ob_get_clean();
 assert( false !== strpos( $wiz_html, 'uask-design-v3-box' ) && false !== strpos( $wiz_html, 'uask_article_layout' ) && false !== strpos( $wiz_html, 'rtl-naskh-editorial' ) );
-assert( '543b9a06a4af727e9e7b895551c883826d90becd189f797733dd391ba861545b' === hash_file( 'sha256', UASK_PATH . 'assets/admin.css' ) );
+assert( '6c07ca1298090f95fa546cb03cfc41bf39f026da536491d8effa97cce21c56d2' === hash_file( 'sha256', UASK_PATH . 'assets/admin.css' ) );
 $mu = UASK_Cleanup::build_mu_runtime_code();
 assert( is_string( $mu ) && 84245 === strlen( $mu ) && strlen( $mu ) < 90000 );
 echo "PASS P6-04 index.php clean, Wizard Step 3 v3 controls, MU_RUNTIME_BYTES=84245 & locked admin.css\n";

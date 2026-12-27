@@ -95,9 +95,9 @@ class UASK_Hybrid_Starters {
      */
     public static function build_h5_hybrid_markup( $title, $embed_url = '' ) {
         $e_title = esc_html( $title );
-        $e_url   = esc_url( $embed_url );
+        $e_url   = esc_url( $embed_url, array( 'https' ) );
         $frame   = '' !== $e_url
-            ? '<div style="position:relative;aspect-ratio:16/9;background:#0f172a;border-radius:12px;overflow:hidden;margin:18px 0;"><iframe src="' . $e_url . '" title="' . esc_attr( $title ) . '" style="width:100%;height:100%;border:0;" loading="lazy" allowfullscreen></iframe></div>'
+            ? '<div style="position:relative;aspect-ratio:16/9;background:#0f172a;border-radius:12px;overflow:hidden;margin:18px 0;"><iframe src="' . $e_url . '" title="' . esc_attr( $title ) . '" sandbox="allow-scripts allow-same-origin" style="width:100%;height:100%;border:0;" loading="lazy" allowfullscreen></iframe></div>'
             : '<div style="padding:28px;border:2px dashed #94a3b8;border-radius:12px;text-align:center;margin:18px 0;"><strong>[ADD YOUR OWN: Self-hosted H5 Canvas / Safe Embed URL]</strong></div>';
 
         $guide = str_repeat(
@@ -155,7 +155,8 @@ class UASK_Hybrid_Starters {
                 ) );
             }
         }
-        $dest = ( $pid && ! is_wp_error( $pid ) ) ? get_edit_post_link( $pid, 'raw' ) : admin_url( 'admin.php?page=uask-content-ops' );
+        $edit_url = ( $pid && ! is_wp_error( $pid ) ) ? get_edit_post_link( $pid, 'raw' ) : '';
+        $dest     = $edit_url ? $edit_url : admin_url( 'admin.php?page=uask-content-ops' );
         wp_safe_redirect( $dest );
         exit;
     }

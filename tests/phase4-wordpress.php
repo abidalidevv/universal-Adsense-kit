@@ -18,7 +18,7 @@ if ( ! defined( 'DB_NAME' ) || 'uaskp4' !== DB_NAME || 'lab_' !== $table_prefix 
     exit( 2 );
 }
 wp_set_current_user( 1 );
-assert( '3.2.0' === UASK_VERSION );
+assert( '3.2.1' === UASK_VERSION );
 assert( class_exists( 'UASK_Site_Profile' ) && class_exists( 'UASK_Topic_Planner' ) );
 
 // P4-01: Upgrade from legacy v2.4.0 flat uask_site_profile without data loss.
@@ -122,7 +122,7 @@ assert( false !== strpos( $cln_src, 'uask_clear_abandoned_launch' ) && false !==
 $ap_src = file_get_contents( UASK_PATH . 'includes/class-autopilot.php' );
 assert( false !== strpos( $ap_src, 'locked_fields' ) );
 // Check Admin CSS SHA-256 stayed locked.
-assert( '543b9a06a4af727e9e7b895551c883826d90becd189f797733dd391ba861545b' === hash_file( 'sha256', UASK_PATH . 'assets/admin.css' ) );
+assert( '6c07ca1298090f95fa546cb03cfc41bf39f026da536491d8effa97cce21c56d2' === hash_file( 'sha256', UASK_PATH . 'assets/admin.css' ) );
 echo "PASS P4-17/19/20 cleanup manifests, MU_RUNTIME_BYTES=" . strlen( $mu ) . ", Autopilot locks & locked admin.css hash\n";
 
 echo "ALL PHASE 4 WORDPRESS TESTS PASSED\n";

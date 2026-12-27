@@ -18,7 +18,7 @@ if ( ! defined( 'DB_NAME' ) || 'uaskp9' !== DB_NAME || 'lab_' !== $table_prefix 
     exit( 2 );
 }
 wp_set_current_user( 1 );
-assert( '3.2.0' === UASK_VERSION && class_exists( 'UASK_Readiness_Report' ) );
+assert( '3.2.1' === UASK_VERSION && class_exists( 'UASK_Readiness_Report' ) );
 
 // 1. Live Readiness Audit includes separated readiness_v3 5-bucket summary & hard 100% cap.
 $audit = UASK_Readiness_Audit::run_audit();
@@ -31,7 +31,7 @@ echo "PASS P9-01 live audit returns 5-bucket readiness_v3 & blocks false 100%\n"
 // 2. Sanitized evidence export contains zero API keys or private secrets.
 $exp = UASK_Readiness_Report::export_evidence( $audit );
 $json = wp_json_encode( $exp );
-assert( 1 === $exp['schema_version'] && '3.2.0' === $exp['uask_version'] && false === stripos( $json, 'api_key' ) && false === stripos( $json, 'sk-or-' ) );
+assert( 1 === $exp['schema_version'] && '3.2.1' === $exp['uask_version'] && false === stripos( $json, 'api_key' ) && false === stripos( $json, 'sk-or-' ) );
 echo "PASS P9-02 sanitized evidence export verified\n";
 
 // 3. Rejection recovery log records exact message and resolves after manual retest.
@@ -50,7 +50,7 @@ $tbl = UASK_Contact_Form::table_name();
 $wpdb->query( "DROP TABLE IF EXISTS {$tbl}" );
 assert( 0 === UASK_Cleanup_Review::inbox_count() );
 assert( in_array( 'includes/class-readiness-report.php', UASK_Cleanup::stage2_paths(), true ) );
-assert( '543b9a06a4af727e9e7b895551c883826d90becd189f797733dd391ba861545b' === hash_file( 'sha256', UASK_PATH . 'assets/admin.css' ) );
+assert( '6c07ca1298090f95fa546cb03cfc41bf39f026da536491d8effa97cce21c56d2' === hash_file( 'sha256', UASK_PATH . 'assets/admin.css' ) );
 $mu = UASK_Cleanup::build_mu_runtime_code();
 assert( is_string( $mu ) && 84245 === strlen( $mu ) && strlen( $mu ) < 90000 );
 echo "PASS P9-04 missing inbox table safe, Stage 2 manifest, MU=84245 & locked admin.css\n";

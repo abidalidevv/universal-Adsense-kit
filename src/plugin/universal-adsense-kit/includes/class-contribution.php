@@ -580,8 +580,14 @@ final class UASK_Contribution {
         if ( 'uask_contribution' !== $key || ! current_user_can( 'edit_post', $id ) ) { return; }
         $old = get_post_meta( $id, self::META, true );
         $state = get_post_meta( $id, self::STATE, true );
-        $text = ! $old ? 'Not checked' : ( 'stale' === $state || self::VERSION !== ( $old['rules'] ?? '' ) || self::revision( get_post( $id ) ) !== ( $old['revision'] ?? '' ) ? 'Stale · recheck' :
-            $old['grade']['decision'] . ' · ' . $old['grade']['score'] . '% confirmed · ' . $old['time'] );
+        $post_obj = get_post( $id );
+        if ( ! $post_obj ) {
+            echo esc_html( 'Missing post' );
+            return;
+        }
+        $score_txt = isset( $old['grade']['score'] ) && null !== $old['grade']['score'] ? $old['grade']['score'] . '% confirmed' : 'Needs review';
+        $text = ! $old ? 'Not checked' : ( 'stale' === $state || self::VERSION !== ( $old['rules'] ?? '' ) || self::revision( $post_obj ) !== ( $old['revision'] ?? '' ) ? 'Stale · recheck' :
+            ( $old['grade']['decision'] ?? 'Review' ) . ' · ' . $score_txt . ' · ' . ( $old['time'] ?? '' ) );
         echo '<span class="uask-occ-status" role="status">' . esc_html( $text ) . '</span>';
     }
 

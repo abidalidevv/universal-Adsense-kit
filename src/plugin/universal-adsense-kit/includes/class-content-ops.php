@@ -432,7 +432,11 @@ class UASK_Content_Ops {
             }
             // Never blindly overwrite another editor's metadata or unserialize third-party objects.
             $meta = get_post_meta( $pid );
+            $volatile = array( '_edit_lock', '_edit_last', '_pingme', '_encloseme' );
             foreach ( array_unique( array_merge( array_keys( $row['meta'] ), array_keys( (array) $meta ) ) ) as $key ) {
+                if ( in_array( $key, $volatile, true ) ) {
+                    continue;
+                }
                 if ( ( $meta[ $key ] ?? null ) !== ( $row['meta'][ $key ] ?? null ) ) {
                     $issues[] = "metadata changed #{$pid} {$key}";
                 }
@@ -761,12 +765,42 @@ class UASK_Content_Ops {
                   <option value="word-counter">Tool Page: Word &amp; Reading-Time Counter</option>
                   <option value="unit-converter">Tool Page: Quick Unit Converter</option>
                   <option value="cost-calculator">Tool Page: Budget Cost Estimator</option>
+                  <option value="garden-soil-calculator">Tool Page: Raised Garden Bed Soil Calculator (180 L)</option>
+                  <option value="electricity-cost-calculator">Tool Page: Appliance Electricity Cost Estimator</option>
                   <option value="h5-hybrid">H5 Hybrid Post: Game / Interactive Guide Wrapper (&ge;600w)</option>
                 </select>
                 <input type="text" name="hybrid_title" class="regular-text" placeholder="H5 Post Title (only for H5 Hybrid)">
                 <input type="url" name="hybrid_embed_url" class="regular-text" placeholder="Optional H5 self-hosted embed URL">
                 <button type="submit" class="button">Create Draft Template</button>
               </form>
+            </div>
+          <?php endif; ?>
+
+          <?php if ( class_exists( 'UASK_Maintenance_Planner' ) ) :
+              $mp_rep = UASK_Maintenance_Planner::scan_current_site( array( 'stale_days' => 180 ) );
+              $mp_cal = UASK_Maintenance_Planner::build_operator_calendar( $mp_rep, wp_get_current_user()->display_name ?: 'Assigned Editor' );
+              ?>
+            <div class="uask-card" id="uask-maintenance-panel" style="margin-top:18px;border-left:4px solid #6366f1;">
+              <h2>Read-Only Editorial Maintenance &amp; Review Calendar</h2>
+              <p class="description">Scans up to 200 published posts read-only (never modifies or deletes articles).<?php echo ! empty( $mp_rep['truncated'] ) ? ' <strong>Note: 200-post cap reached.</strong>' : ''; ?></p>
+              <p style="margin:8px 0;">
+                Stale (180d+): <strong><?php echo count( $mp_rep['stale'] ); ?></strong> &middot;
+                Orphans: <strong><?php echo count( $mp_rep['orphans'] ); ?></strong> &middot;
+                Overlapping titles: <strong><?php echo count( $mp_rep['overlaps'] ); ?></strong> &middot;
+                Repeated thumbs: <strong><?php echo count( $mp_rep['repeated_thumbs'] ); ?></strong> &middot;
+                Placeholders: <strong><?php echo count( $mp_rep['placeholders'] ); ?></strong> &middot;
+                Wrong-brand: <strong><?php echo count( $mp_rep['wrong_brand'] ); ?></strong> &middot;
+                Aging years: <strong><?php echo count( $mp_rep['aging_years'] ); ?></strong>
+              </p>
+              <?php if ( empty( $mp_cal['tasks'] ) ) : ?>
+                <p style="color:#166534;margin:4px 0 0;">No maintenance tasks flagged across <?php echo (int) $mp_rep['scanned']; ?> scanned published post(s).</p>
+              <?php else : ?>
+                <ul style="margin:6px 0 0 18px;list-style:disc;">
+                  <?php foreach ( $mp_cal['tasks'] as $mt ) : ?>
+                    <li><strong><?php echo esc_html( $mt['cadence'] ); ?>:</strong> <?php echo esc_html( $mt['task'] ); ?> (<?php echo (int) $mt['count']; ?>)</li>
+                  <?php endforeach; ?>
+                </ul>
+              <?php endif; ?>
             </div>
           <?php endif; ?>
           </details>

@@ -808,10 +808,12 @@ class UASK_Setup_Wizard {
             'hero_heading'         => $req['hero_heading'],
             'hero_subtext'         => $req['hero_subtext'],
             'auto_hide_empty_cats' => ! empty( $_POST['auto_hide_empty_cats'] ) ? 1 : 0,
-            'show_breadcrumbs'     => 1,
-            'show_toc'             => 1,
-            'show_author_box'      => 1,
-            'show_related_posts'   => 1,
+            'show_breadcrumbs'     => isset( $prev_design['show_breadcrumbs'] ) ? (int) $prev_design['show_breadcrumbs'] : 1,
+            'show_toc'             => isset( $prev_design['show_toc'] ) ? (int) $prev_design['show_toc'] : 1,
+            'show_author_box'      => isset( $prev_design['show_author_box'] ) ? (int) $prev_design['show_author_box'] : 1,
+            'show_related_posts'   => isset( $prev_design['show_related_posts'] ) ? (int) $prev_design['show_related_posts'] : 1,
+            'show_share_links'     => isset( $prev_design['show_share_links'] ) ? (int) $prev_design['show_share_links'] : 1,
+            'thin_cat_threshold'   => isset( $prev_design['thin_cat_threshold'] ) ? (int) $prev_design['thin_cat_threshold'] : 3,
             'cookie_notice'        => 0,
             'use_google_cmp'       => 1,
             'contact_email'        => $req['email'],
@@ -2086,7 +2088,7 @@ class UASK_Setup_Wizard {
                             </label>
                         <?php endforeach; ?>
                       </div>
-                      <p class="uask-hint" style="margin-top:8px;">All 6 palettes enforce AA text contrast. Your accent color automatically drives Header ribbons, CTA buttons, and Footer rules.</p>
+                      <p class="uask-hint" style="margin-top:8px;">All 16 palettes enforce AA text contrast. Your accent color automatically drives Header ribbons, CTA buttons, and Footer rules.</p>
                     </div>
                   </div>
 
@@ -2120,7 +2122,7 @@ class UASK_Setup_Wizard {
                     <label class="uask-field-label">5. Footer Architecture (12 Unique Designs) <span class="req">*</span></label>
                     <div class="uask-preset-grid-4">
                       <?php
-                      $ftr_norm_map = array( 'three-col' => 'kicker-dark', 'two-col' => 'editorial-white', 'centered' => 'maktub-light' );
+                      $ftr_norm_map = array( 'three-col' => 'kicker-dark', 'two-col' => 'editorial-white', 'centered' => 'veen-dot-light' );
                       $raw_ftr_cur  = $design['footer_style'] ?? 'kicker-dark';
                       $active_ftr   = $ftr_norm_map[ $raw_ftr_cur ] ?? $raw_ftr_cur;
                       foreach ( $footers as $fkey => $fmeta ) :

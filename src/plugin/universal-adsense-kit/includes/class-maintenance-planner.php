@@ -59,13 +59,14 @@ class UASK_Maintenance_Planner {
             if ( $thumb > 0 ) {
                 $thumb_usage[ $thumb ][] = $id;
             }
-            if ( preg_match( '/\[(?:VERIFY|ADD YOUR OWN)\b[^\]]*\]|lorem ipsum|example\.com/i', $content ) ) {
+            $has_ph = (bool) preg_match( '/\[(?:VERIFY|ADD YOUR OWN)\b[^\]]*\]|lorem ipsum/i', $content );
+            if ( $has_ph ) {
                 $placeholders[] = array( 'id' => $id, 'title' => $title );
             }
-            if ( '' !== $site_domain && preg_match_all( '~https?://(?:www\.)?([a-z0-9.-]+\.[a-z]{2,})~i', $content, $lm ) ) {
+            if ( '' !== $site_domain && preg_match_all( '~https?://(?:www\.)?([a-z0-9.-]+\.(?:[a-z]{2,}|xn--[a-z0-9-]+))~i', $content, $lm ) ) {
                 foreach ( $lm[1] as $host ) {
                     $h = strtolower( $host );
-                    if ( in_array( $h, array( 'example.com', 'example.org', 'example.net', 'yoursite.com', 'yourdomain.com' ), true ) ) {
+                    if ( $h !== $site_domain && in_array( $h, array( 'example.com', 'example.org', 'example.net', 'yoursite.com', 'yourdomain.com' ), true ) ) {
                         $wrong_brand[] = array( 'id' => $id, 'title' => $title, 'host' => $h );
                         break;
                     }
@@ -84,16 +85,26 @@ class UASK_Maintenance_Planner {
                 }
             }
 
-            // Internal link detection
+            // Exact internal link URL matching (avoids /guide/ matching /guide-2/).
+            $hrefs = array();
+            if ( preg_match_all( '~<a\b[^>]*\bhref\s*=\s*(?:"([^"]*)"|\'([^\']*)\')~i', $content, $hm, PREG_SET_ORDER ) ) {
+                foreach ( $hm as $hmatch ) {
+                    $raw_href = rtrim( strtok( (string) ( $hmatch[1] ?? $hmatch[2] ?? '' ), '#?' ), '/' );
+                    if ( '' !== $raw_href ) {
+                        $hrefs[ $raw_href ] = true;
+                    }
+                }
+            }
             foreach ( $items as $target ) {
                 $tid  = (int) ( $target['id'] ?? 0 );
-                $turl = (string) ( $target['url'] ?? '' );
-                if ( $tid > 0 && $tid !== $id && '' !== $turl && false !== strpos( $content, $turl ) ) {
+                $turl = rtrim( strtok( (string) ( $target['url'] ?? '' ), '#?' ), '/' );
+                if ( $tid > 0 && $tid !== $id && '' !== $turl && isset( $hrefs[ $turl ] ) ) {
                     $incoming[ $tid ] = ( $incoming[ $tid ] ?? 0 ) + 1;
                 }
             }
 
-            preg_match_all( '/[\p{L}\p{N}]{3,}/u', strtolower( $title ), $tm );
+            $title_low = function_exists( 'mb_strtolower' ) ? mb_strtolower( $title, 'UTF-8' ) : strtolower( $title );
+            preg_match_all( '/[\p{L}\p{N}]{3,}/u', $title_low, $tm );
             $title_tokens[ $id ] = array_values( array_diff( array_unique( $tm[0] ?? array() ), $stop ) );
         }
 
@@ -215,16 +226,20 @@ class UASK_Maintenance_Planner {
         ) );
         $rows = array();
         foreach ( $q as $p ) {
+            $mg = (string) $p->post_modified_gmt;
+            $mt = ( '' !== $mg && '0000-00-00 00:00:00' !== $mg ) ? (int) strtotime( $mg . ' UTC' ) : 0;
             $rows[] = array(
                 'id'          => (int) $p->ID,
                 'title'       => (string) $p->post_title,
                 'url'         => (string) get_permalink( $p->ID ),
                 'content'     => (string) $p->post_content,
-                'modified_ts' => (int) strtotime( (string) $p->post_modified_gmt . ' UTC' ),
+                'modified_ts' => $mt,
                 'thumb_id'    => (int) get_post_thumbnail_id( $p->ID ),
             );
         }
         $opts['site_domain'] = (string) wp_parse_url( home_url(), PHP_URL_HOST );
-        return self::analyze_inventory( $rows, $opts );
+        $rep = self::analyze_inventory( $rows, $opts );
+        $rep['truncated'] = count( $q ) >= 200;
+        return $rep;
     }
 }

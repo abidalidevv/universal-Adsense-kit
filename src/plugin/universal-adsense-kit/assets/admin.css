@@ -1988,7 +1988,26 @@
   }
 }
 
-/* Tool screens only. The wizard and inbox keep their own approved layout. */
+/* v3.2.1: Narrowly scoped Contact Inbox mobile overflow fix (Setup Wizard untouched) */
+.uask-inbox-table-wrap {
+  width: 100%;
+  max-width: 100%;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+}
+@media (max-width: 782px) {
+  .uask-inbox-page {
+    max-width: 100%;
+    overflow-x: hidden;
+  }
+  .uask-inbox-page .uask-inbox-table-wrap table {
+    min-width: 560px;
+  }
+  .uask-inbox-page .uask-inbox-table-wrap td,
+  .uask-inbox-page .uask-inbox-table-wrap th {
+    overflow-wrap: anywhere;
+  }
+}
 :is(.uask-aw-page,.uask-scan-page,.uask-health-page,.uask-seo-page,.uask-api-settings-page,.uask-audit-page) :is(code,td,summary,.description) {
   overflow-wrap: anywhere;
 }

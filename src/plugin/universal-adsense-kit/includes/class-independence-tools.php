@@ -26,13 +26,32 @@ class UASK_Independence_Tools {
         $is_ap      = ( 'advantage-press' === $theme_slug );
         $seo_opt    = (array) get_option( 'uask_seo_settings', array() );
         $cf7_sc     = trim( (string) ( $seo_opt['cf7_shortcode'] ?? '' ) );
-        $inbox_rows = class_exists( 'UASK_Cleanup_Review' ) ? (int) UASK_Cleanup_Review::inbox_count() : 0;
+        $inbox_rows = 0;
+        if ( class_exists( 'UASK_Cleanup_Review' ) ) {
+            try {
+                $inbox_rows = (int) UASK_Cleanup_Review::inbox_count();
+            } catch ( Exception $e ) {
+                $inbox_rows = -1;
+            }
+        }
         $pub_posts  = function_exists( 'wp_count_posts' ) ? (int) ( wp_count_posts( 'post' )->publish ?? 0 ) : 0;
 
-        $mode = $has_wizard ? 'full-tools' : ( $has_audit ? 'stage1-lean' : ( $has_mu ? 'mu-runtime' : 'lean-production' ) );
+        if ( ! $is_ap && '' !== $theme_slug ) {
+            $mode = 'independent-theme';
+        } elseif ( $has_wizard ) {
+            $mode = 'full-tools';
+        } elseif ( $has_audit ) {
+            $mode = 'stage1-lean';
+        } elseif ( $has_mu ) {
+            $mode = 'mu-runtime';
+        } else {
+            $mode = 'lean-production';
+        }
 
         $blockers = array();
-        if ( $inbox_rows > 0 ) {
+        if ( $inbox_rows < 0 ) {
+            $blockers[] = 'Could not verify Contact Inbox row count; inspect database before Stage 3 removal.';
+        } elseif ( $inbox_rows > 0 ) {
             $blockers[] = "Contact Inbox stores {$inbox_rows} message(s); export or keep Stage 2 before Stage 3 removal.";
         }
         if ( ! empty( $seo_opt['enable_auto_ads'] ) || ! empty( $seo_opt['adsense_pub_id'] ) ) {
@@ -57,6 +76,7 @@ class UASK_Independence_Tools {
             'offline_operator_ok' => true,
             'modes_summary'       => array(
                 'full-tools'        => 'All wizard, AI writer, audit, and maintenance modules active.',
+                'stage1-lean'       => 'Setup Wizard & Blueprints removed; Audit, AI tools, Inbox, and runtime active.',
                 'lean-production'   => 'Runtime SEO, sitemap, 301 redirects, ads.txt, and built-in Contact Inbox retained.',
                 'mu-runtime'        => 'Single-file uask-runtime.php active inside mu-plugins/; full plugin removed.',
                 'independent-theme' => 'External theme or standalone fallback handles layout; unrelated assets never touched.',
@@ -90,7 +110,8 @@ class UASK_Independence_Tools {
         $stop = array( 'the', 'and', 'for', 'with', 'how', 'what', 'why', 'when', 'where', 'best', 'guide', 'your', 'from', 'that', 'this' );
         $topic_tokens = array();
         foreach ( (array) ( $args['titles'] ?? array() ) as $title ) {
-            preg_match_all( '/[\p{L}\p{N}]{3,}/u', strtolower( (string) $title ), $m );
+            $lower = function_exists( 'mb_strtolower' ) ? mb_strtolower( (string) $title, 'UTF-8' ) : strtolower( (string) $title );
+            preg_match_all( '/[\p{L}\p{N}]{3,}/u', $lower, $m );
             foreach ( ( $m[0] ?? array() ) as $tok ) {
                 if ( ! in_array( $tok, $stop, true ) ) {
                     $topic_tokens[ $tok ] = true;

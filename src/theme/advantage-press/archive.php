@@ -31,7 +31,7 @@ $grid_class  = ( 'grid-3' === $arch_layout ) ? 'ap-grid-3' : ( 'list' === $arch_
         <aside class="ap-author-box" style="margin-top:12px;">
           <?php
           if ( function_exists( 'ap_get_author_avatar_html' ) ) {
-              echo ap_get_author_avatar_html( $author_obj->ID, $a_initials ? $a_initials : 'ED', $a_name ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
+              echo ap_get_author_avatar_html( $a_id, $a_initials ? $a_initials : 'ED', $a_name ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
           } else {
               echo '<div class="ap-author-avatar" aria-hidden="true">' . esc_html( $a_initials ? $a_initials : 'ED' ) . '</div>';
           }
@@ -44,7 +44,7 @@ $grid_class  = ( 'grid-3' === $arch_layout ) ? 'ap-grid-3' : ( 'list' === $arch_
             <?php endif; ?>
             <?php
             if ( function_exists( 'ap_get_author_social_links_html' ) ) {
-                echo ap_get_author_social_links_html( $author_obj->ID ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
+                echo ap_get_author_social_links_html( $a_id ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
             }
             ?>
           </div>

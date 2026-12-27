@@ -18,7 +18,17 @@
       'burgundy-classic': ['#9f1239', '#1c1917'],
       'indigo-tech': ['#4338ca', '#0f172a'],
       'amber-warm': ['#b45309', '#18181b'],
-      'teal-modern': ['#0f766e', '#0f172a']
+      'teal-modern': ['#0f766e', '#0f172a'],
+      'botanical-sage': ['#3f6212', '#1a2e05'],
+      'terracotta-kitchen': ['#9a3412', '#1c1917'],
+      'slate-devtools': ['#334155', '#0f172a'],
+      'espresso-journal': ['#78350f', '#271e18'],
+      'nordic-cobalt': ['#1e40af', '#111827'],
+      'olive-garden': ['#4d7c0f', '#1e2918'],
+      'plum-editorial': ['#6b21a8', '#1f162a'],
+      'crimson-review': ['#b91c1c', '#18181b'],
+      'pacific-travel': ['#0369a1', '#0c2233'],
+      'charcoal-finance': ['#166534', '#111827']
     };
 
     var freqCostMap = null;
@@ -1312,7 +1322,7 @@
           'vivid-full', 'dark-masthead-bar', 'colored-band', 'insider-split', 'search-bar-split'
         ];
         var palList = Object.keys(paletteColors);
-        var fontList = ['modern-sans', 'editorial-serif', 'clean-humanist'];
+        var fontList = ['modern-sans', 'editorial-serif', 'clean-humanist', 'classic-book', 'literary-garamond', 'tech-mono-head', 'newsroom-condensed', 'calm-reading'];
         var cardList = ['elevated', 'bordered', 'minimal'];
         var ratioList = ['16 / 9', '4 / 3', '3 / 2'];
         var footList = [
@@ -1628,7 +1638,7 @@
           var parsed = JSON.parse(presetBox.value.trim());
           var d = parsed.design || parsed;
           var hdrLegacy = { 'left-inline': 'newsfy-topbar', 'centered': 'broadsheet-masthead', 'minimal': 'newsfy-slim' };
-          var ftrLegacy = { 'three-col': 'kicker-dark', 'two-col': 'editorial-white', 'centered': 'maktub-light' };
+          var ftrLegacy = { 'three-col': 'kicker-dark', 'two-col': 'editorial-white', 'centered': 'veen-dot-light' };
           if (d.design_skin) setCheckedRadio('design_skin', d.design_skin);
           if (d.home_layout) setCheckedRadio('home_layout', d.home_layout);
           if (d.header_style) setCheckedRadio('header_style', hdrLegacy[d.header_style] || d.header_style);
@@ -1646,6 +1656,10 @@
           if (d.font_preset && document.getElementById('uask_font_preset')) document.getElementById('uask_font_preset').value = d.font_preset;
           if (d.card_style && document.getElementById('uask_card_style')) document.getElementById('uask_card_style').value = d.card_style;
           if (d.aspect_ratio && document.getElementById('uask_aspect_ratio')) document.getElementById('uask_aspect_ratio').value = d.aspect_ratio;
+          ['article_layout', 'archive_layout', 'reading_width', 'type_scale', 'card_shape', 'author_box_style', 'toc_style', 'related_style'].forEach(function (k) {
+            var el = document.getElementById('uask_' + k);
+            if (el && d[k]) el.value = d[k];
+          });
           var stickyCb = form.querySelector('input[name="sticky_header"]');
           var taglineCb = form.querySelector('input[name="show_header_tagline"]');
           if (stickyCb && typeof d.sticky_header !== 'undefined') stickyCb.checked = !!d.sticky_header;
@@ -2172,9 +2186,7 @@
         setVal('uask_hero_subtext', id.hero_subtext);
         setVal('uask_author_bio', id.author_bio);
 
-        if (rndBtn) {
-          rndBtn.click();
-        }
+        // Preserve user's chosen skin/layout/font/cards; apply only explicit Autopilot suggestions.
         if (id.palette) {
           setCheckedRadio('palette', id.palette);
         }

@@ -3,7 +3,7 @@ if ( ! defined( 'ABSPATH' ) ) {
     exit;
 }
 
-define( 'AP_THEME_VERSION', '3.2.0' );
+define( 'AP_THEME_VERSION', '3.2.1' );
 
 require_once get_template_directory() . '/inc/design-engine.php';
 require_once get_template_directory() . '/inc/performance.php';
@@ -157,7 +157,7 @@ function ap_wrap_responsive_tables( $content ) {
         return $content;
     }
     return (string) preg_replace_callback(
-        '/(<div\b[^>]*class=["\'][^"\']*(?:ap-table-wrap|wp-block-table)[^"\']*["\'][^>]*>)?(<table\b[^>]*>.*?<\/table>)/is',
+        '/(<(?:div|figure)\b[^>]*class=["\'][^"\']*(?:ap-table-wrap|wp-block-table)[^"\']*["\'][^>]*>\s*)?(<table\b[^>]*>.*?<\/table>)/is',
         function ( $m ) {
             if ( ! empty( $m[1] ) ) {
                 return $m[0];

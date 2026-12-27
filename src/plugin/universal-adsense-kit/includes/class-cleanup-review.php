@@ -36,6 +36,9 @@ final class UASK_Cleanup_Review {
     public static function inbox_export() {
         $table = UASK_Contact_Form::table_name();
         $total = self::inbox_count();
+        if ( 0 === $total ) {
+            return array( 'count' => 0, 'messages' => array() );
+        }
         $rows  = self::rows( "SELECT id, sender_name, sender_email, subject, message, status, created_at FROM {$table} ORDER BY id" );
         if ( count( $rows ) !== $total || self::inbox_count() !== $total ) {
             throw new RuntimeException( 'Inbox changed during export. Retry to get a consistent count.' );
@@ -89,13 +92,15 @@ final class UASK_Cleanup_Review {
     public static function inventory() {
         global $wpdb;
         $theme = wp_get_theme();
+        $redir_opt = get_option( 'uask_redirects_301', array() );
+        $redir_arr = is_array( $redir_opt ) ? $redir_opt : array();
         $data  = array(
             'plugin' => UASK_VERSION, 'theme' => $theme->get_stylesheet(),
             'theme_version' => $theme->get( 'Version' ), 'inbox_rows' => self::inbox_count(),
             'counts' => array(), 'items' => array(), 'placements' => array(), 'embeds' => array(),
             'terms' => array(), 'widgets' => array(), 'menus' => get_nav_menu_locations(),
-            'redirect_count' => count( (array) get_option( 'uask_redirects_301', array() ) ),
-            'redirect_hash' => hash( 'sha256', serialize( get_option( 'uask_redirects_301', array() ) ) ),
+            'redirect_count' => count( $redir_arr ),
+            'redirect_hash' => hash( 'sha256', serialize( $redir_arr ) ),
             'seo_hash' => hash( 'sha256', serialize( get_option( 'uask_seo_settings', array() ) ) ),
             'design_hash' => hash( 'sha256', serialize( get_option( 'uask_design_settings', array() ) ) ),
             'language' => UASK_Languages::current_lang(),

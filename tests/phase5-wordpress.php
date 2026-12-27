@@ -18,7 +18,7 @@ if ( ! defined( 'DB_NAME' ) || 'uaskp5' !== DB_NAME || 'lab_' !== $table_prefix 
     exit( 2 );
 }
 wp_set_current_user( 1 );
-assert( '3.2.0' === UASK_VERSION );
+assert( '3.2.1' === UASK_VERSION );
 assert( class_exists( 'UASK_Trust_Pages' ) );
 
 // 1. Default blank facts yield NO fake 1-3 business day reply promises or unconfirmed fact-checking claims.
@@ -70,7 +70,7 @@ assert( false !== strpos( $wiz_html, 'uask-trust-facts-box' ) && false !== strpo
 assert( in_array( 'includes/class-trust-pages.php', UASK_Cleanup::stage2_paths(), true ) && ! in_array( 'includes/class-trust-pages.php', UASK_Cleanup::stage1_paths(), true ) );
 $mu = UASK_Cleanup::build_mu_runtime_code();
 assert( is_string( $mu ) && 84245 === strlen( $mu ) && strlen( $mu ) < 90000 );
-assert( '543b9a06a4af727e9e7b895551c883826d90becd189f797733dd391ba861545b' === hash_file( 'sha256', UASK_PATH . 'assets/admin.css' ) );
+assert( '6c07ca1298090f95fa546cb03cfc41bf39f026da536491d8effa97cce21c56d2' === hash_file( 'sha256', UASK_PATH . 'assets/admin.css' ) );
 echo "PASS P5-04 Wizard questionnaire render, Stage 2 manifest, MU_RUNTIME_BYTES=84245 & locked admin.css\n";
 
 echo "ALL PHASE 5 WORDPRESS TESTS PASSED\n";

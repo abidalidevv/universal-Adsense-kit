@@ -78,7 +78,8 @@ class UASK_Media_Tools {
         if ( ! in_array( $scheme, array( 'http', 'https' ), true ) || '' === $host ) {
             return new WP_Error( 'uask_source_scheme', 'Only public http/https source URLs are allowed.' );
         }
-        if ( in_array( $host, array( 'localhost', '127.0.0.1', '::1', '0.0.0.0' ), true ) || preg_match( '/^(?:10\.|192\.168\.|172\.(?:1[6-9]|2\d|3[01])\.)/', $host ) ) {
+        $bare_host = trim( $host, '[]' );
+        if ( in_array( $bare_host, array( 'localhost', '::1', '0.0.0.0' ), true ) || preg_match( '/^(?:127\.|10\.|169\.254\.|192\.168\.|172\.(?:1[6-9]|2\d|3[01])\.)/', $bare_host ) ) {
             return new WP_Error( 'uask_source_private', 'Local or private-network source URLs are blocked.' );
         }
         $status = sanitize_key( (string) ( $in['status'] ?? 'unverified' ) );
@@ -234,7 +235,7 @@ class UASK_Media_Tools {
         imagefilledrectangle( $im, $x, $y, $x + $box_w, $y + $box_h, $bg );
         imagestring( $im, $gd_font, $x + 7, $y + 4, $label, $fg );
 
-        $hash_key = substr( hash( 'sha256', $domain . '|' . $corner . '|' . $opacity . '|' . basename( $src ) ), 0, 8 );
+        $hash_key = substr( hash( 'sha256', $domain . '|' . $corner . '|' . $opacity . '|' . $pad . '|' . basename( $src ) ), 0, 8 );
         $base     = preg_replace( '/\.[^.]+$/', '', $src );
         $dest     = $base . '-wm-' . $hash_key . '.' . $ext;
         $ok       = false;

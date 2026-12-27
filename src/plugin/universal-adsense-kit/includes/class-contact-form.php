@@ -226,11 +226,12 @@ class UASK_Contact_Form {
             . "Subject: {$subject}\n\n"
             . "Message:\n{$message}\n";
 
+        $safe_name = trim( (string) preg_replace( '/[,;<>"\r\n]+/', ' ', $name ) );
         $mailed = wp_mail(
             $target_email,
             "[{$site_name}] Contact: {$subject}",
             $mail_body,
-            array( 'Reply-To: ' . $name . ' <' . $email . '>' )
+            array( 'Reply-To: ' . ( '' !== $safe_name ? $safe_name . ' <' . $email . '>' : $email ) )
         );
 
         wp_safe_redirect( add_query_arg( 'uask_cf', ( $stored || $mailed ) ? 'sent' : 'error', $redirect_base ) . '#uask-contact-form' );
@@ -278,7 +279,7 @@ class UASK_Contact_Form {
         $table = self::table_name();
         $rows  = $wpdb->get_results( "SELECT * FROM {$table} ORDER BY id DESC LIMIT 100" ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
         ?>
-        <div class="wrap uask-wrap">
+        <div class="wrap uask-wrap uask-inbox-page">
           <h1><?php esc_html_e( 'Contact Form Inbox', 'universal-adsense-kit' ); ?></h1>
           <p class="description">
             <?php esc_html_e( 'Every message submitted via [uask_contact_form] is saved safely here (even if PHP mail() is unconfigured on your hosting) and forwarded to your admin email.', 'universal-adsense-kit' ); ?>
@@ -289,6 +290,7 @@ class UASK_Contact_Form {
               <p><?php esc_html_e( 'No contact inquiries yet. Your Contact Us page form is active and ready.', 'universal-adsense-kit' ); ?></p>
             </div>
           <?php else : ?>
+            <div class="uask-inbox-table-wrap">
             <table class="widefat striped" style="margin-top:16px;">
               <thead>
                 <tr>
@@ -331,6 +333,7 @@ class UASK_Contact_Form {
                 <?php endforeach; ?>
               </tbody>
             </table>
+            </div>
           <?php endif; ?>
         </div>
         <?php

@@ -683,6 +683,7 @@ UASK_PROBE;
             $count = 'unknown';
             $can = false;
         }
+        $abandoned_launch = '';
         ?>
         <div class="uask-card uask-cleanup-card" style="margin-top:22px;border-left:4px solid #b45309;">
           <h2>Cleanup and recovery</h2>
@@ -773,6 +774,22 @@ UASK_PROBE;
               <button type="submit" class="button" style="margin-top:6px;">Restore From Pasted JSON</button>
             </form>
           </div>
+          <?php if ( class_exists( 'UASK_Independence_Tools' ) ) :
+              $ind = UASK_Independence_Tools::measure_dependencies();
+              ?>
+            <div class="uask-snapshot-box" id="uask-independence-panel" style="margin-top:12px;border-left:4px solid #2563eb;">
+              <h3 style="margin-top:0;">Installation Mode &amp; Dependency Check</h3>
+              <p style="margin:4px 0 8px;"><strong>Active Mode:</strong> <code><?php echo esc_html( $ind['mode'] ); ?></code> &middot; Theme: <code><?php echo esc_html( $ind['active_theme'] ); ?></code> &middot; Inbox rows: <strong><?php echo (int) $ind['inbox_rows']; ?></strong> &middot; CF7 fallback: <strong><?php echo $ind['cf7_configured'] ? 'Configured' : 'None'; ?></strong></p>
+              <p class="description" style="margin:0 0 6px;"><?php echo esc_html( $ind['modes_summary'][ $ind['mode'] ] ?? '' ); ?> All operators remain fully independent offline.</p>
+              <?php if ( ! empty( $ind['removal_blockers'] ) ) : ?>
+                <ul style="margin:6px 0 0 18px;list-style:disc;font-size:12.5px;color:#92400e;">
+                  <?php foreach ( $ind['removal_blockers'] as $blk ) : ?>
+                    <li><?php echo esc_html( $blk ); ?></li>
+                  <?php endforeach; ?>
+                </ul>
+              <?php endif; ?>
+            </div>
+          <?php endif; ?>
           <?php if ( ! empty( $abandoned_launch ) && $can ) : ?>
             <div class="uask-snapshot-box" style="margin-top:12px;border-left:4px solid #d97706;">
               <h3 style="margin-top:0;">Abandoned Launch Lock Recovery</h3>
@@ -841,15 +858,24 @@ UASK_PROBE;
             }
         }
         if ( isset( $snap['uask_seo_settings'] ) && is_array( $snap['uask_seo_settings'] ) ) {
+            $clean_seo = array();
             foreach ( $snap['uask_seo_settings'] as $key => $value ) {
                 if ( ! is_scalar( $value ) ) {
                     return false;
                 }
-                if ( 0 === strpos( $key, 'ad_slot_' ) && ! current_user_can( 'unfiltered_html' ) ) {
-                    $snap['uask_seo_settings'][ $key ] = wp_kses_post( (string) $value );
+                $k = sanitize_key( (string) $key );
+                if ( '' === $k ) {
+                    continue;
+                }
+                if ( 0 === strpos( $k, 'ad_slot_' ) ) {
+                    $clean_seo[ $k ] = current_user_can( 'unfiltered_html' ) ? (string) $value : wp_kses_post( (string) $value );
+                } elseif ( 'ads_txt_custom' === $k ) {
+                    $clean_seo[ $k ] = sanitize_textarea_field( (string) $value );
+                } else {
+                    $clean_seo[ $k ] = sanitize_text_field( (string) $value );
                 }
             }
-            update_option( 'uask_seo_settings', $snap['uask_seo_settings'] );
+            update_option( 'uask_seo_settings', $clean_seo );
         }
         if ( isset( $snap['uask_design_settings'] ) && is_array( $snap['uask_design_settings'] ) ) {
             $d                   = $snap['uask_design_settings'];

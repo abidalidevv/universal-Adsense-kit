@@ -345,7 +345,7 @@ $render_author_widget = function () {
     <div>
       <h3 class="ap-footer-title"><?php echo esc_html( ap_t( __( 'How We Research', 'advantage-press' ), 'how_we_research' ) ); ?></h3>
       <p class="ap-footer-note"><?php echo esc_html( ap_t( __( 'Independent informational guides written for clarity and practical usefulness.', 'advantage-press' ), 'footer_note' ) ); ?></p>
-      <?php ap_render_header_cta( 'ap-cta-outline-light', ap_t( __( 'Editorial Standards', 'advantage-press' ), 'editorial_standards' ) ); ?>
+      <a class="ap-cta-outline-light" href="<?php echo esc_url( $ed_url ); ?>"><span><?php echo esc_html( ap_t( __( 'Editorial Standards', 'advantage-press' ), 'editorial_standards' ) ); ?></span></a>
     </div>
     <div>
       <h3 class="ap-footer-title"><?php echo esc_html( ap_t( __( 'Connect', 'advantage-press' ), 'contact' ) ); ?></h3>

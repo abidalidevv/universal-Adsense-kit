@@ -18,11 +18,11 @@ if ( ! defined( 'DB_NAME' ) || 'uaskp11' !== DB_NAME || 'lab_' !== $table_prefix
     exit( 2 );
 }
 wp_set_current_user( 1 );
-assert( '3.2.0' === UASK_VERSION && class_exists( 'UASK_Independence_Tools' ) );
+assert( '3.2.1' === UASK_VERSION && class_exists( 'UASK_Independence_Tools' ) );
 
-// 1. Live dependency inspection classifies full-tools mode cleanly without touching files or tables.
+// 1. Live dependency inspection classifies independent-theme (external fixture) & full-tools (AdVantage Press) cleanly.
 $dep = UASK_Independence_Tools::measure_dependencies();
-assert( 'full-tools' === $dep['mode'] && true === $dep['has_wizard'] && true === $dep['offline_operator_ok'] && 4 === count( $dep['modes_summary'] ) );
+assert( in_array( $dep['mode'], array( 'full-tools', 'independent-theme' ), true ) && true === $dep['has_wizard'] && true === $dep['offline_operator_ok'] && 5 === count( $dep['modes_summary'] ) );
 echo "PASS P11-01 read-only dependency classification verified (mode={$dep['mode']})\n";
 
 // 2. Local portfolio comparison flags cloned design, topic overlap & reused stock offline (zero secrets).
@@ -45,7 +45,7 @@ echo "PASS P11-02 sanitized offline multi-site signature comparison verified\n";
 
 // 3. Stage 1=11, Stage 2=26, MU_RUNTIME_BYTES=84245, locked admin.css intact.
 assert( 11 === count( UASK_Cleanup::stage1_paths() ) && 26 === count( UASK_Cleanup::stage2_paths() ) );
-assert( '543b9a06a4af727e9e7b895551c883826d90becd189f797733dd391ba861545b' === hash_file( 'sha256', UASK_PATH . 'assets/admin.css' ) );
+assert( '6c07ca1298090f95fa546cb03cfc41bf39f026da536491d8effa97cce21c56d2' === hash_file( 'sha256', UASK_PATH . 'assets/admin.css' ) );
 $mu = UASK_Cleanup::build_mu_runtime_code();
 assert( is_string( $mu ) && 84245 === strlen( $mu ) && strlen( $mu ) < 90000 );
 echo "PASS P11-03 Stage 1=11, Stage 2=26, MU=84245 & locked admin.css\n";

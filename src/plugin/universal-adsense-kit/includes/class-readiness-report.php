@@ -15,6 +15,50 @@ class UASK_Readiness_Report {
     const STRATEGY_MIN_POSTS = 30;
     const STRATEGY_MIN_WORDS = 1400;
 
+    /** Register admin-post handlers for sanitized evidence export and rejection log. */
+    public static function init() {
+        add_action( 'admin_post_uask_export_readiness_v3', array( __CLASS__, 'handle_export_evidence' ) );
+        add_action( 'admin_post_uask_record_rejection', array( __CLASS__, 'handle_record_rejection' ) );
+        add_action( 'admin_post_uask_resolve_rejection', array( __CLASS__, 'handle_resolve_rejection' ) );
+    }
+
+    public static function handle_export_evidence() {
+        if ( ! current_user_can( 'manage_options' ) ) {
+            wp_die( 'Unauthorized' );
+        }
+        check_admin_referer( 'uask_export_readiness_v3' );
+        $audit = class_exists( 'UASK_Readiness_Audit' ) ? UASK_Readiness_Audit::run_audit() : array();
+        $data  = self::export_evidence( $audit );
+        nocache_headers();
+        header( 'Content-Type: application/json; charset=utf-8' );
+        header( 'Content-Disposition: attachment; filename="uask-readiness-evidence.json"' );
+        echo wp_json_encode( $data, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES );
+        exit;
+    }
+
+    public static function handle_record_rejection() {
+        if ( ! current_user_can( 'manage_options' ) ) {
+            wp_die( 'Unauthorized' );
+        }
+        check_admin_referer( 'uask_record_rejection' );
+        $msg   = (string) wp_unslash( $_POST['rejection_message'] ?? '' );
+        $notes = (string) wp_unslash( $_POST['rejection_notes'] ?? '' );
+        self::record_rejection( $msg, array(), $notes );
+        wp_safe_redirect( admin_url( 'admin.php?page=uask-audit' ) );
+        exit;
+    }
+
+    public static function handle_resolve_rejection() {
+        if ( ! current_user_can( 'manage_options' ) ) {
+            wp_die( 'Unauthorized' );
+        }
+        check_admin_referer( 'uask_resolve_rejection' );
+        $id = sanitize_key( wp_unslash( $_POST['rejection_id'] ?? '' ) );
+        self::resolve_rejection( $id );
+        wp_safe_redirect( admin_url( 'admin.php?page=uask-audit' ) );
+        exit;
+    }
+
     /**
      * Evaluate owner editorial strategy using eligible published posts ONLY.
      * Excludes legal/trust pages, password-protected posts, drafts, and short/filler bodies.
@@ -102,8 +146,8 @@ class UASK_Readiness_Report {
                 ++$buckets[ $b ]['advisory'];
             } elseif ( 'unknown' === $status || 'stale' === $status ) {
                 ++$buckets[ $b ]['unknown'];
-                $has_unk = true;
                 if ( 'review' === $sev || 'critical' === $sev ) {
+                    $has_unk    = true;
                     $blockers[] = "[{$status}] {$title}";
                 }
             } else {

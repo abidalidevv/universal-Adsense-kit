@@ -191,7 +191,7 @@ class UASK_Article_Writer {
                         $score += 3;
                     }
                 }
-                if ( $score > 0 && ! empty( $scan['items'][ $last ]['url'] ) ) {
+                if ( $score > 0 && ! empty( $scan['items'][ $last ]['url'] ) && class_exists( 'UASK_Audit_Probes' ) ) {
                     $key = UASK_Audit_Probes::key( $scan['items'][ $last ]['url'] );
                     if ( ! isset( $scan['links'][ $key ] ) && ! isset( $scan['rendered'][ $key ] ) ) { ++$score; }
                 }
@@ -358,7 +358,8 @@ class UASK_Article_Writer {
         }
 
         // Serialize the lookup and insert across workers, including retries after a lost response.
-        $lease = UASK_AdSense_SEO::claim_lease( 'uask_writer_lease', 120 );
+        $has_lease = class_exists( 'UASK_AdSense_SEO' ) && method_exists( 'UASK_AdSense_SEO', 'claim_lease' );
+        $lease = $has_lease ? UASK_AdSense_SEO::claim_lease( 'uask_writer_lease', 120 ) : true;
         if ( ! $lease ) {
             wp_send_json_error( array( 'message' => 'Another save is in progress. Retry this draft shortly.' ), 409 );
         }
@@ -372,7 +373,9 @@ class UASK_Article_Writer {
                 }
             }
         } finally {
-            UASK_AdSense_SEO::release_lease( 'uask_writer_lease', $lease );
+            if ( $has_lease && false !== $lease ) {
+                UASK_AdSense_SEO::release_lease( 'uask_writer_lease', $lease );
+            }
         }
         if ( is_wp_error( $post_id ) ) {
             wp_send_json_error( array( 'message' => $post_id->get_error_message() ), 409 );

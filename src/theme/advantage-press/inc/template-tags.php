@@ -730,7 +730,7 @@ function ap_public_role( $role ) {
 /** Core may have a different language pack than the public website. */
 function ap_local_title( $parts ) {
     if ( is_search() ) {
-        $parts['title'] = ap_t( 'Search Results', 'search_results' ) . ' — ' . esc_html( get_search_query( false ) );
+        $parts['title'] = ap_t( 'Search Results', 'search_results' ) . ' — ' . get_search_query( false );
     } elseif ( is_404() ) {
         $parts['title'] = ap_t( 'Page Not Found', 'not_found_title' );
     }

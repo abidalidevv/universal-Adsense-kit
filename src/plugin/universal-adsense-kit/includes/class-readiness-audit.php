@@ -228,12 +228,16 @@ class UASK_Readiness_Audit {
         );
 
         // 19. Heavy Image LCP guard.
-        $lcp_ok = ! $missing_bytes && empty( $heavy_imgs );
+        $lcp_ok = ( $pub_count > 0 && empty( $heavy_imgs ) && 0 === $missing_bytes );
         $checks[] = self::item(
             'Core Web Vitals & UX',
             'Featured Images Under 150 KB (LCP Guard)',
             $lcp_ok,
-        $lcp_ok ? 'Measured thumbnails at or below 150 KB.' : $missing_bytes . ' unavailable for measurement. Review size on ' . implode( ', ', array_slice( $heavy_imgs, 0, 5 ) )
+            0 === $pub_count
+                ? 'No published posts yet — publish articles with compressed featured images to measure.'
+                : ( $lcp_ok ? 'Measured thumbnails at or below 150 KB.' : $missing_bytes . ' unavailable for measurement. Review size on ' . implode( ', ', array_slice( $heavy_imgs, 0, 5 ) ) ),
+            '',
+            0 === $pub_count ? 'advisory' : ( $lcp_ok ? 'pass' : 'fix' )
         );
 
         // 20. Comment / Pingback hygiene.
@@ -263,7 +267,7 @@ class UASK_Readiness_Audit {
         $aio_ok    = ( $llms_on && $uncrop_on );
         $aio_stat  = $aio_ok && $gsc_set ? 'pass' : 'advisory';
         $aio_msg   = 'Search Console tag: ' . ( $gsc_set ? 'Set' : 'Advisory — verify via DNS/Cloudflare/Site Kit or paste tag' )
-            . ' | GA4: ' . ( $ga4_set ? esc_html( (string) $seo['ga4_measurement_id'] ) : 'Optional' )
+            . ' | GA4: ' . ( $ga4_set ? (string) $seo['ga4_measurement_id'] : 'Optional' )
             . ' | /llms.txt: ' . ( $llms_on ? 'Active' : 'Disabled' )
             . ' | Uncropped Featured Images: ' . ( $uncrop_on ? 'Protected on any theme' : 'Off' );
         $checks[] = self::item( 'Technical & Crawl', 'Search Console, AIO /llms.txt & Uncropped Images', $aio_ok, $aio_msg, admin_url( 'admin.php?page=uask-settings' ), $aio_stat );
@@ -455,7 +459,8 @@ class UASK_Readiness_Audit {
             return;
         }
         $audit   = self::run_audit();
-        $score   = $audit['score'];
+        $r3      = isset( $audit['readiness_v3'] ) && is_array( $audit['readiness_v3'] ) ? $audit['readiness_v3'] : null;
+        $score   = $r3 ? (int) $r3['score_capped'] : (int) $audit['score'];
         $badge_c = $audit['critical'] || $audit['failed'] ? 'uask-score-low' : ( $audit['pending'] || $audit['advisories'] ? 'uask-score-mid' : 'uask-score-high' );
         $grouped = array();
         foreach ( $audit['checks'] as $chk ) {
@@ -492,6 +497,53 @@ class UASK_Readiness_Audit {
             </div>
           </div>
 
+          <?php if ( $r3 && class_exists( 'UASK_Readiness_Report' ) ) :
+              $rejs = UASK_Readiness_Report::get_rejections();
+              ?>
+            <div class="uask-card" id="uask-readiness-v3-panel" style="margin-bottom:18px;border-left:4px solid <?php echo $r3['ready_internal'] ? '#16a34a' : '#d97706'; ?>;">
+              <div style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:10px;align-items:center;">
+                <h2 style="margin:0;">5-Bucket Internal Readiness Summary (Hard 100% Cap)</h2>
+                <a class="button button-secondary" href="<?php echo esc_url( wp_nonce_url( admin_url( 'admin-post.php?action=uask_export_readiness_v3' ), 'uask_export_readiness_v3' ) ); ?>">Export Sanitized Evidence (.json)</a>
+              </div>
+              <p class="description" style="margin:6px 0 10px;"><?php echo esc_html( $r3['disclaimer'] ); ?> Coverage: <strong><?php echo (int) $r3['coverage_pct']; ?>%</strong> &middot; Raw: <?php echo (int) $r3['raw_score']; ?>% &rarr; Capped: <strong><?php echo (int) $r3['score_capped']; ?>%</strong></p>
+              <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:8px;margin-bottom:10px;">
+                <?php foreach ( $r3['buckets'] as $bkey => $bvals ) : ?>
+                  <div style="border:1px solid #e2e8f0;border-radius:8px;padding:8px 10px;background:#f8fafc;font-size:12.5px;">
+                    <strong><?php echo esc_html( ucwords( str_replace( '_', ' ', $bkey ) ) ); ?></strong><br>
+                    Pass: <?php echo (int) $bvals['pass']; ?> &middot; Fix: <?php echo (int) $bvals['fix']; ?> &middot; Unknown: <?php echo (int) $bvals['unknown']; ?> &middot; Adv: <?php echo (int) $bvals['advisory']; ?>
+                  </div>
+                <?php endforeach; ?>
+              </div>
+              <details style="margin-top:8px;">
+                <summary style="cursor:pointer;font-weight:600;">AdSense Rejection Recovery Log (<?php echo count( $rejs ); ?> recorded)</summary>
+                <form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>" style="margin-top:10px;">
+                  <input type="hidden" name="action" value="uask_record_rejection">
+                  <?php wp_nonce_field( 'uask_record_rejection' ); ?>
+                  <textarea name="rejection_message" rows="2" class="large-text" placeholder="Paste exact rejection message from AdSense console..."></textarea>
+                  <input type="text" name="rejection_notes" class="large-text" style="margin-top:6px;" placeholder="Optional before/after recovery notes">
+                  <button type="submit" class="button" style="margin-top:6px;">Record Rejection Message</button>
+                </form>
+                <?php if ( ! empty( $rejs ) ) : ?>
+                  <ul style="margin:10px 0 0 18px;list-style:disc;">
+                    <?php foreach ( $rejs as $rj ) : ?>
+                      <li style="margin-bottom:6px;">
+                        <strong>[<?php echo esc_html( $rj['status'] ); ?>]</strong> <?php echo esc_html( $rj['message'] ); ?>
+                        <span style="color:#64748b;">(<?php echo esc_html( substr( (string) $rj['recorded_at'], 0, 10 ) ); ?>)</span>
+                        <?php if ( 'open' === $rj['status'] ) : ?>
+                          <form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>" style="display:inline;margin-left:8px;">
+                            <input type="hidden" name="action" value="uask_resolve_rejection">
+                            <input type="hidden" name="rejection_id" value="<?php echo esc_attr( $rj['id'] ); ?>">
+                            <?php wp_nonce_field( 'uask_resolve_rejection' ); ?>
+                            <button type="submit" class="button button-small">Mark Retested</button>
+                          </form>
+                        <?php endif; ?>
+                      </li>
+                    <?php endforeach; ?>
+                  </ul>
+                <?php endif; ?>
+              </details>
+            </div>
+          <?php endif; ?>
           <div class="uask-card">
             <h2>Before you request AdSense review</h2>
                 <form action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>" method="post">

@@ -989,7 +989,7 @@ class UASK_AI_Writer {
             'dist_km'   => '~\p{Nd}\h*km(?!\p{L})~iu',
             'dist_mi'   => '~\p{Nd}\h*(?:mi|miles?)(?!\p{L})~iu',
             'len_cm'    => '~\p{Nd}\h*cm(?!\p{L})~iu',
-            'len_in'    => '~\p{Nd}\h*(?:in|inches?)(?!\p{L})~iu',
+            'len_in'    => '~\p{Nd}\h*(?:inches?|in\.(?!\p{L})|(?<![\p{L}\p{N}])in(?=\h*(?:wide|long|tall|deep|thick|high|diameter|[.,;:!?)]|$)))~iu',
             'dur_days'  => '~\p{Nd}\h*days?(?!\p{L})~iu',
             'dur_weeks' => '~\p{Nd}\h*weeks?(?!\p{L})~iu',
             'dur_months'=> '~\p{Nd}\h*months?(?!\p{L})~iu',
@@ -1077,8 +1077,12 @@ class UASK_AI_Writer {
             if ( false === preg_match_all( $pattern, $plain, $matches ) ) {
                 return false;
             }
-            // A modal verb in ordinary English is not a month.
-            $tokens[ $kind ] = 'Date' === $kind ? array_values( array_diff( $matches[0], array( 'may' ) ) ) : $matches[0];
+            // A modal verb in ordinary English ("may" or sentence-starting "May") is not a month date.
+            $tokens[ $kind ] = 'Date' === $kind
+                ? array_values( array_filter( $matches[0], static function ( $tok ) {
+                    return 'may' !== strtolower( trim( (string) $tok ) );
+                } ) )
+                : $matches[0];
         }
         return $tokens;
     }
@@ -1514,7 +1518,12 @@ class UASK_AI_Writer {
             return new WP_Error( 'uask_review_failed', "Incomplete review. Part {$page}/{$total} returned no complete CHECK_REPORT." );
         }
 
-        $local_contradictions = self::find_numeric_contradictions( $draft_text );
+        $full_plain = html_entity_decode(
+            wp_strip_all_tags( str_replace( array( '</h2>', '</h3>', '</p>', '</li>', '</tr>' ), "\n", $draft ) ),
+            ENT_QUOTES,
+            'UTF-8'
+        );
+        $local_contradictions = self::find_numeric_contradictions( $full_plain );
         $rev_hash             = substr( hash( 'sha256', $draft ), 0, 16 );
         $final_report         = "Part {$page}/{$total} (rev:{$rev_hash})\n" . $report;
         if ( ! empty( $local_contradictions ) ) {

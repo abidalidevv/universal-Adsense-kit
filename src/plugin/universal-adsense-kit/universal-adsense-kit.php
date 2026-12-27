@@ -3,7 +3,7 @@
  * Plugin Name: Universal AdSense & Site Setup Kit
  * Plugin URI: https://github.com/abidalidevv/universal-Adsense-kit
  * Description: All-in-one WordPress setup kit for niche content & AdSense-ready sites. Includes staged post-setup cleanup so setup blueprints and bundled archives can be removed once configuration is finished.
- * Version: 3.2.0
+ * Version: 3.2.1
  * Author: Abid Ali
  * Author URI: https://abidalidev.com
  * Requires at least: 6.0
@@ -18,7 +18,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 }
 
 if ( ! defined( 'UASK_VERSION' ) ) {
-    define( 'UASK_VERSION', '3.2.0' );
+    define( 'UASK_VERSION', '3.2.1' );
 }
 define( 'UASK_FILE', __FILE__ );
 define( 'UASK_PATH', plugin_dir_path( __FILE__ ) );
@@ -193,6 +193,9 @@ if ( class_exists( 'UASK_Contribution' ) && class_exists( 'UASK_Post_Quality_Met
         }
         if ( class_exists( 'UASK_Readiness_Audit' ) ) {
             UASK_Readiness_Audit::init();
+        }
+        if ( class_exists( 'UASK_Readiness_Report' ) ) {
+            UASK_Readiness_Report::init();
         }
         if ( class_exists( 'UASK_Deep_Health' ) ) {
             UASK_Deep_Health::init();

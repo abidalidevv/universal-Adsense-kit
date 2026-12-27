@@ -311,6 +311,9 @@ class UASK_Autopilot {
                     $out['slogan'] = (string) $prof['tagline'];
                 } elseif ( in_array( $lf, array( 'header_style', 'footer_style', 'palette' ), true ) && is_array( $design ) && ! empty( $design[ $lf ] ) ) {
                     $out[ $lf ] = (string) $design[ $lf ];
+                    if ( 'palette' === $lf ) {
+                        $out['accent'] = ! empty( $design['custom_accent'] ) ? (string) $design['custom_accent'] : '';
+                    }
                 } elseif ( isset( $out[ $lf ], $prof[ $lf ] ) && '' !== (string) $prof[ $lf ] ) {
                     $out[ $lf ] = (string) $prof[ $lf ];
                 }

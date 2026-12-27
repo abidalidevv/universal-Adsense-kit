@@ -327,11 +327,14 @@ class UASK_Site_Profile {
 
         $prev_full = self::get( true );
         $prev_fp   = self::evidence_fingerprint( $prev_full );
-        $locked    = array_values( array_unique( array_filter( array_map( 'sanitize_key', (array) ( $input['locked_fields'] ?? ( $existing_pub['locked_fields'] ?? array() ) ) ) ) ) );
+        $existing_locked = array_values( array_unique( array_filter( array_map( 'sanitize_key', (array) ( $existing_pub['locked_fields'] ?? array() ) ) ) ) );
+        $locked = ( ( 'owner' === $source || 0 === $cur_rev ) && isset( $input['locked_fields'] ) )
+            ? array_values( array_unique( array_filter( array_map( 'sanitize_key', (array) $input['locked_fields'] ) ) ) )
+            : $existing_locked;
 
         $merged_in = is_array( $input ) ? $input : array();
-        // Owner-locked fields resist non-owner overwrites (e.g., autopilot/wizard re-run).
-        if ( 'owner' !== $source && 'wizard' !== $source ) {
+        // Owner-locked fields resist ALL non-owner overwrites after initial creation (including autopilot & wizard re-runs).
+        if ( 'owner' !== $source && $cur_rev > 0 ) {
             foreach ( $locked as $lf ) {
                 if ( array_key_exists( $lf, $prev_full ) ) {
                     $merged_in[ $lf ] = $prev_full[ $lf ];
