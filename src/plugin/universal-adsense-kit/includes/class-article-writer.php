@@ -145,10 +145,11 @@ class UASK_Article_Writer {
      *
      * @param string $category_name Primary category name.
      * @param string $topic         Optional target article title/topic for relevance scoring.
-     * @param string $focus_kw      Optional focus keyword phrase for relevance scoring.
+     * @param string $focus_kw        Optional focus keyword phrase for relevance scoring.
+     * @param int    $exclude_post_id Optional current post ID to prevent self-links.
      * @return array
      */
-    public static function get_internal_link_candidates( $category_name = '', $topic = '', $focus_kw = '' ) {
+    public static function get_internal_link_candidates( $category_name = '', $topic = '', $focus_kw = '', $exclude_post_id = 0 ) {
         $links   = array();
         $cat_obj = '' !== trim( (string) $category_name ) ? get_term_by( 'name', $category_name, 'category' ) : null;
         $cat_id  = ( $cat_obj && ! is_wp_error( $cat_obj ) ) ? (int) $cat_obj->term_id : 0;
@@ -177,6 +178,9 @@ class UASK_Article_Writer {
             foreach ( $pool as $p ) {
                 ++$idx;
                 $last = (int) $p->ID;
+                if ( $exclude_post_id > 0 && $last === (int) $exclude_post_id ) {
+                    continue;
+                }
                 $score     = 0;
                 if ( isset( $in_category[ $last ] ) ) {
                     $score += 5;

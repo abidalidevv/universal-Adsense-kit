@@ -5,7 +5,7 @@
 
 $root = dirname( __DIR__ );
 define( 'ABSPATH', $root . '/' );
-define( 'UASK_VERSION', '2.8.0' );
+define( 'UASK_VERSION', '2.9.0' );
 define( 'UASK_PATH', $root . '/src/plugin/universal-adsense-kit/' );
 define( 'UASK_URL', 'https://example.test/wp-content/plugins/universal-adsense-kit/' );
 define( 'OBJECT', 'OBJECT' );
@@ -728,12 +728,12 @@ $cln_src  = file_get_contents( $root . '/src/plugin/universal-adsense-kit/includ
 assert( false !== strpos( $dh_src, 'uask_deep_health_action' ) && false !== strpos( $dh_src, 'uask_bg_deepscan_tick' ) && false !== strpos( $dh_src, 'uask-deep-health' ) && false !== strpos( $cln_src, "'includes/class-deep-health.php'" ), 'DeepScan Health module or Stage 2 cleanup path missing' );
 assert( false !== strpos( $acss_src, '.uask-aw-page' ) && false !== strpos( $acss_src, '.uask-scan-page' ) && false !== strpos( $acss_src, '.uask-seo-page' ) && false !== strpos( $acss_src, '.uask-api-settings-page' ) && false !== strpos( $acss_src, '.uask-audit-tools-card' ) && false !== strpos( $acss_src, '.uask-cleanup-card' ) && false !== strpos( $acss_src, '.uask-health-page' ), 'Scoped CSS fixes for Article Writer, Scanner, API Settings, SEO, Audit/Cleanup cards, or DeepScan Health missing' );
 assert( false !== strpos( file_get_contents( $root . '/documentation.html' ), 'data:image/png;base64,' ) && false !== strpos( file_get_contents( $root . '/dist/SETUP-GUIDE-ROMAN-URDU.html' ), 'data:image/png;base64,' ), 'Documentation screenshots missing' );
-assert( false === strpos( $main_php_src, "strpos( \$uask_req_uri, 'wp-admin' )" ) && false !== strpos( $main_php_src, 'https://abidalidev.com' ) && false !== strpos( $main_php_src, 'https://github.com/abidalidevv/universal-Adsense-kit' ) && false !== strpos( $main_php_src, "define( 'UASK_VERSION', '2.8.0' )" ), 'Frontend wp-admin false-trigger fix or v2.8.0 abidalidev.com/GitHub metadata missing' );
+assert( false === strpos( $main_php_src, "strpos( \$uask_req_uri, 'wp-admin' )" ) && false !== strpos( $main_php_src, 'https://abidalidev.com' ) && false !== strpos( $main_php_src, 'https://github.com/abidalidevv/universal-Adsense-kit' ) && false !== strpos( $main_php_src, "define( 'UASK_VERSION', '2.9.0' )" ), 'Frontend wp-admin false-trigger fix or v2.9.0 abidalidev.com/GitHub metadata missing' );
 assert( false !== strpos( $cln_src, 'uask_bg_deepscan_tick' ) && false !== strpos( $cln_src, 'uask_404_log' ) && false !== strpos( $cln_src, 'uask_api_settings' ), 'Stage 2/3 orphan cron or option cleanup missing' );
 assert( false !== strpos( $seo_src, 'uask_clear_404_log' ) && false !== strpos( $seo_src, 'uask_404_wlock' ) && false !== strpos( $seo_src, 'phpmyadmin' ) && false !== strpos( $seo_src, 'small logos/screenshots skipped' ) && false !== strpos( $seo_src, '$orig_sz <= 102400' ), '404 clear/throttle, scanner probe filter, or small-image WebP skip missing' );
 assert( false !== strpos( $wiz_src, 'LiteSpeed Host Detected' ) && false !== strpos( $audit_src, "\$depth_ok ? 'pass' : 'advisory'" ), 'LiteSpeed auto-detect default or 15-article ADVISORY check missing' );
 assert( false !== strpos( $main_php_src, 'function get_parent_menu_slug()' ) && false !== strpos( $aw_src, 'get_parent_menu_slug' ) && false !== strpos( $scan_php, 'get_parent_menu_slug' ) && false !== strpos( $set_php, 'get_parent_menu_slug' ) && false !== strpos( $cops_src, 'get_parent_menu_slug' ) && false !== strpos( $dh_src, 'get_parent_menu_slug' ), 'Dynamic Stage 1 submenu slug helper missing across admin modules' );
-assert( false !== strpos( $seo_src, 'function settings_page_url(' ) && false !== strpos( $dh_src, 'UASK_Audit_Evidence::advance' ) && false !== strpos( file_get_contents( $root . '/src/theme/advantage-press/functions.php' ), "define( 'AP_THEME_VERSION', '2.8.0' )" ), 'Stage 3 settings_page_url(), DeepScan cached parity, or AP_THEME_VERSION 2.8.0 missing' );
+assert( false !== strpos( $seo_src, 'function settings_page_url(' ) && false !== strpos( $dh_src, 'UASK_Audit_Evidence::advance' ) && false !== strpos( file_get_contents( $root . '/src/theme/advantage-press/functions.php' ), "define( 'AP_THEME_VERSION', '2.9.0' )" ), 'Stage 3 settings_page_url(), DeepScan cached parity, or AP_THEME_VERSION 2.9.0 missing' );
 
 $long_html = '';
 for ( $h = 1; $h <= 100; $h++ ) {
@@ -1077,3 +1077,25 @@ foreach ( $ss_m[1] as $ss_arg ) {
     assert( false === stripos( $ss_arg, 'api_key' ) && false === stripos( $ss_arg, 'apiKey' ), 'API key leaked into sessionStorage' );
 }
 echo "PASS P7 semantic/polarity/negation/unit guards, Urdu drift, contradiction check, neutral quota labels & zero browser-storage keys\n";
+
+/* Phase 8 Media validation, reversible domain watermark, accessible zero-JS charts & evidence records. */
+require_once UASK_PATH . 'includes/class-media-tools.php';
+assert( 0 === UASK_Media_Tools::watermark_defaults()['enabled'] );
+assert( 'garden.example.test' === UASK_Media_Tools::normalize_watermark_domain( 'https://user:pass@www.Garden.Example.Test:8443/path?x=1#y', false ) );
+assert( 'www.garden.example.test' === UASK_Media_Tools::normalize_watermark_domain( 'https://www.garden.example.test/post', true ) );
+assert( is_wp_error( UASK_Media_Tools::sanitize_source_record( array( 'url' => 'http://127.0.0.1/secret' ) ) ) );
+assert( is_wp_error( UASK_Media_Tools::sanitize_source_record( array( 'url' => 'javascript:alert(1)' ) ) ) );
+$src_ok = UASK_Media_Tools::sanitize_source_record( array( 'url' => 'https://extension.example.edu/soil', 'claim' => 'Raised bed depth 30cm' ) );
+assert( is_array( $src_ok ) && 'unverified' === $src_ok['status'] );
+assert( 'none' === UASK_Media_Tools::suggest_section_media( 'Frequently Asked Questions', false )['type'] );
+assert( 'owner-evidence' === UASK_Media_Tools::suggest_section_media( 'Test Results', true )['type'] );
+assert( 180.0 === UASK_Media_Tools::garden_bed_volume_litres( 1.2, 0.5, 0.3 ) );
+assert( is_wp_error( UASK_Media_Tools::build_chart_html( array( 'rows' => array( array( 'label' => 'Only one', 'value' => 10 ) ) ) ) ) );
+$ch_ok = UASK_Media_Tools::build_chart_html( array(
+    'title' => 'Example Raised Bed Soil Mix', 'unit' => 'litres', 'source' => 'Example calculation', 'date' => '2026-12-27',
+    'rows' => array( array( 'label' => 'Compost', 'value' => 60 ), array( 'label' => 'Topsoil', 'value' => 120 ) ),
+) );
+assert( is_array( $ch_ok ) && 180.0 === $ch_ok['total'] && false !== strpos( $ch_ok['html'], '<table>' ) && false === stripos( $ch_ok['html'], '<script' ) && false === stripos( $ch_ok['html'], '<svg' ) );
+assert( in_array( 'includes/class-media-tools.php', UASK_Cleanup::stage2_paths(), true ) && ! in_array( 'includes/class-media-tools.php', UASK_Cleanup::stage1_paths(), true ) );
+assert( false === strpos( $mu_generated, 'class-media-tools.php' ) && false !== strpos( file_get_contents( UASK_PATH . 'includes/class-cleanup.php' ), "'uask_watermark_settings'" ) );
+echo "PASS P8 media validation, reversible watermark normalization, 180L zero-JS chart, source SSRF guard & Stage 2 manifest\n";

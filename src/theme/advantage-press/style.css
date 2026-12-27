@@ -4,7 +4,7 @@ Theme URI: https://github.com/abidalidevv/universal-Adsense-kit
 Author: Abid Ali
 Author URI: https://abidalidev.com
 Description: Ultra-lightweight, Core Web Vitals optimized editorial WordPress theme inspired by clean typography-first publishing themes. Features 200+ layout, header, palette, and font combinations, zero jQuery, smart category navigation, breadcrumbs, table of contents, author E-E-A-T bio cards, and related posts.
-Version: 2.8.0
+Version: 2.9.0
 Requires at least: 6.0
 Tested up to: 6.7
 Requires PHP: 7.4
@@ -2731,4 +2731,79 @@ html.ap-dark-mode body.ap-toc-st-pills .ap-toc li a {
   background: #1e293b;
   border-color: #334155;
   color: #e2e8f0;
+}
+
+/* Phase 8 (v2.9.0): Accessible zero-JS charts (survive Stage 3 cleanup) */
+.uask-chart {
+  margin: 24px 0;
+  padding: 18px 20px;
+  border: 1px solid var(--ap-border);
+  background: var(--ap-surface);
+  border-radius: var(--ap-radius);
+}
+.uask-chart-title {
+  margin-bottom: 14px;
+}
+.uask-chart-takeaway {
+  display: block;
+  margin-top: 4px;
+  font-size: 0.92rem;
+  color: var(--ap-ink-soft);
+}
+.uask-chart-bars {
+  display: grid;
+  gap: 10px;
+}
+.uask-chart-row {
+  display: grid;
+  grid-template-columns: minmax(90px, 160px) minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 10px;
+  font-size: 0.9rem;
+}
+.uask-chart-track {
+  display: block;
+  height: 14px;
+  background: var(--ap-surface-2, #e2e8f0);
+  border-radius: 999px;
+  overflow: hidden;
+}
+.uask-chart-fill {
+  display: block;
+  height: 100%;
+  background: var(--ap-accent);
+  border-radius: 999px;
+}
+.uask-chart-val {
+  font-weight: 600;
+  white-space: nowrap;
+}
+.uask-chart-data {
+  margin-top: 12px;
+  font-size: 0.88rem;
+}
+.uask-chart-data table {
+  width: 100%;
+  border-collapse: collapse;
+  margin-top: 8px;
+}
+.uask-chart-data th,
+.uask-chart-data td {
+  padding: 6px 8px;
+  border-bottom: 1px solid var(--ap-border);
+  text-align: start;
+}
+.uask-chart-meta {
+  margin-top: 10px;
+  font-size: 0.8rem;
+  color: var(--ap-muted);
+}
+@media (max-width: 600px) {
+  .uask-chart-row {
+    grid-template-columns: 1fr auto;
+  }
+  .uask-chart-track {
+    grid-column: 1 / -1;
+    order: 3;
+  }
 }
