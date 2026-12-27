@@ -929,7 +929,7 @@ class UASK_AI_Writer {
         return is_wp_error( $result ) ? $result : self::guard_rewrite( $text, $result );
     }
 
-    /** Compare sanitized output with the original, preserving sequence and multiplicity. */
+    /** Compare sanitized output with the original, preserving values, polarity, negation, and units. */
     public static function guard_rewrite( $original, $candidate ) {
         $before = self::protected_tokens( $original );
         $after  = self::protected_tokens( $candidate );
@@ -948,7 +948,100 @@ class UASK_AI_Writer {
                 }
             }
         }
+        $sem_before = self::semantic_signals( $original );
+        $sem_after  = self::semantic_signals( $candidate );
+        foreach ( $sem_before as $label => $count_b ) {
+            $count_a = $sem_after[ $label ] ?? 0;
+            if ( $count_b !== $count_a ) {
+                $diff[] = sprintf( 'Meaning/%s: %d → %d', $label, $count_b, $count_a );
+                if ( count( $diff ) >= 5 ) {
+                    break;
+                }
+            }
+        }
         return $diff ? new WP_Error( 'uask_protected_change', 'Rewrite blocked. Original retained. First changes (before → after): ' . implode( ' | ', $diff ) ) : $candidate;
+    }
+
+    /**
+     * Extract directional polarity, negation/exclusion, and measurement-unit counts
+     * so rewrites cannot flip meaning while keeping identical numbers.
+     *
+     * @param string $html HTML or plain text.
+     * @return array
+     */
+    public static function semantic_signals( $html ) {
+        $plain = html_entity_decode( wp_strip_all_tags( preg_replace( '~</?(?:p|li|br|div|td|th|h[1-6])\b[^>]*>~i', ' ', (string) $html ) ), ENT_QUOTES | ENT_HTML5, 'UTF-8' );
+        $plain = str_replace( array( 'º', '℃', '℉' ), array( '°', '°C', '°F' ), $plain );
+        $rules = array(
+            'increase'  => '~(?<!\p{L})(?:increased?|rose|risen|grew|grown|expanded?|raised?|higher|climbed?|more\s+than|at\s+most|maximum|زیادہ|بڑھ|أكثر|ارتفع)(?!\p{L})~iu',
+            'decrease'  => '~(?<!\p{L})(?:decreased?|dropped?|fell|fallen|reduced?|lowered?|lower|shrunk|less\s+than|at\s+least|minimum|کم|گھٹ|أقل|انخفض)(?!\p{L})~iu',
+            'negation'  => '~(?<!\p{L})(?:not\s+recommended|do\s+not|don\'t|never|avoid|cannot|can\'t|without|نہیں|ممنوع|لا\s+ينصح|تجنب)(?!\p{L})~iu',
+            'excluded'  => '~(?<!\p{L})(?:excluded?|excluding|not\s+included|شامل\s+نہیں|غير\s+مشمول)(?!\p{L})~iu',
+            'included'  => '~(?<!\p{L})(?:included?|including|شامل\s+ہے|مشمول)(?!\p{L})~iu',
+            'temp_c'    => '~\p{Nd}\h*°\h*C(?!\p{L})~iu',
+            'temp_f'    => '~\p{Nd}\h*°\h*F(?!\p{L})~iu',
+            'power_kw'  => '~\p{Nd}\h*kW(?!\p{L})~iu',
+            'power_w'   => '~\p{Nd}\h*W(?!\p{L})~iu',
+            'energy_kwh'=> '~\p{Nd}\h*kWh(?!\p{L})~iu',
+            'energy_wh' => '~\p{Nd}\h*Wh(?!\p{L})~iu',
+            'mass_kg'   => '~\p{Nd}\h*kg(?!\p{L})~iu',
+            'mass_lb'   => '~\p{Nd}\h*lbs?(?!\p{L})~iu',
+            'dist_km'   => '~\p{Nd}\h*km(?!\p{L})~iu',
+            'dist_mi'   => '~\p{Nd}\h*(?:mi|miles?)(?!\p{L})~iu',
+            'len_cm'    => '~\p{Nd}\h*cm(?!\p{L})~iu',
+            'len_in'    => '~\p{Nd}\h*(?:in|inches?)(?!\p{L})~iu',
+            'dur_days'  => '~\p{Nd}\h*days?(?!\p{L})~iu',
+            'dur_weeks' => '~\p{Nd}\h*weeks?(?!\p{L})~iu',
+            'dur_months'=> '~\p{Nd}\h*months?(?!\p{L})~iu',
+            'dur_years' => '~\p{Nd}\h*years?(?!\p{L})~iu',
+        );
+        $out = array();
+        foreach ( $rules as $key => $regex ) {
+            $m = array();
+            $out[ $key ] = preg_match_all( $regex, $plain, $m ) ? count( $m[0] ) : 0;
+        }
+        return $out;
+    }
+
+    /**
+     * Detect potential cross-section numeric contradictions for repeated unit/keyword claims
+     * (e.g., "warranty ... 5 years" vs "warranty ... 2 years"). Local advisory check only.
+     *
+     * @param string $plain Plain article text.
+     * @return array
+     */
+    public static function find_numeric_contradictions( $plain ) {
+        $sentences = preg_split( '/(?:[.!?\n]+|۔)+/u', (string) $plain, -1, PREG_SPLIT_NO_EMPTY );
+        $buckets   = array();
+        $anchors   = array( 'warranty', 'lifespan', 'delivery', 'trial', 'refund', 'battery', 'service', 'interval' );
+        foreach ( (array) $sentences as $sent ) {
+            $s = trim( (string) $sent );
+            if ( strlen( $s ) < 10 ) {
+                continue;
+            }
+            if ( ! preg_match_all( '/\b(\d+(?:\.\d+)?)\s*(years?|months?|weeks?|days?|hours?|mins?|minutes?|kWh|kW|W|kg|lb|%)\b/i', $s, $matches, PREG_SET_ORDER ) ) {
+                continue;
+            }
+            $sl = strtolower( $s );
+            foreach ( $anchors as $anc ) {
+                if ( false === strpos( $sl, $anc ) ) {
+                    continue;
+                }
+                foreach ( $matches as $m ) {
+                    $unit = strtolower( rtrim( $m[2], 's' ) );
+                    $val  = $m[1] . ' ' . $unit;
+                    $buckets[ $anc . '|' . $unit ][ $val ] = true;
+                }
+            }
+        }
+        $warnings = array();
+        foreach ( $buckets as $key => $vals ) {
+            if ( count( $vals ) > 1 ) {
+                list( $anc, $unit ) = explode( '|', $key );
+                $warnings[] = sprintf( 'Conflicting %s %s figures: %s', $anc, $unit, implode( ' vs ', array_keys( $vals ) ) );
+            }
+        }
+        return $warnings;
     }
 
     private static function protected_tokens( $html ) {
@@ -1421,15 +1514,24 @@ class UASK_AI_Writer {
             return new WP_Error( 'uask_review_failed', "Incomplete review. Part {$page}/{$total} returned no complete CHECK_REPORT." );
         }
 
+        $local_contradictions = self::find_numeric_contradictions( $draft_text );
+        $rev_hash             = substr( hash( 'sha256', $draft ), 0, 16 );
+        $final_report         = "Part {$page}/{$total} (rev:{$rev_hash})\n" . $report;
+        if ( ! empty( $local_contradictions ) ) {
+            $final_report .= "\nLocal Contradiction Check:\n- " . implode( "\n- ", $local_contradictions );
+        }
+
         return array(
-            'review_page'        => $page,
-            'review_total'       => $total,
-            'next_page'          => $page < $total ? $page + 1 : null,
-            'report'             => "Part {$page}/{$total}\n" . $report,
-            'verify_count'       => $ph['verify_count'],
-            'add_your_own_count' => $ph['add_your_own_count'],
-            'placeholder_count'  => $ph['total'],
-            'placeholders'       => $ph['matches'],
+            'review_page'          => $page,
+            'review_total'         => $total,
+            'next_page'            => $page < $total ? $page + 1 : null,
+            'revision_hash'        => $rev_hash,
+            'local_contradictions' => $local_contradictions,
+            'report'               => $final_report,
+            'verify_count'         => $ph['verify_count'],
+            'add_your_own_count'   => $ph['add_your_own_count'],
+            'placeholder_count'    => $ph['total'],
+            'placeholders'         => $ph['matches'],
         );
     }
 }

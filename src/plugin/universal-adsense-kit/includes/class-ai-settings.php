@@ -190,13 +190,13 @@ class UASK_AI_Settings {
                   <input type="checkbox" id="uask-toggle-keys-vis"> Show / Edit Keys Visibly
                 </label>
               </div>
-              <p class="description" style="margin-top:0;">Note: If Google Gemini shows <em>"free tier not available for this project"</em> in your region, simply choose <strong>Cerebras Free</strong>, <strong>OpenRouter Free</strong>, or <strong>Groq Free</strong> as Default Active Provider below ($0, zero credit card).</p>
+              <p class="description" style="margin-top:0;">Note: If Google Gemini shows <em>"free tier not available for this project"</em> in your region, simply choose <strong>Cerebras</strong>, <strong>OpenRouter</strong>, or <strong>Groq</strong> as Default Active Provider below. API keys stay strictly in WordPress database options &mdash; never written to browser storage or public frontend HTML.</p>
               <table class="form-table">
                 <tr>
                   <th><label for="default_provider">Default Active Provider</label></th>
                   <td>
                     <select id="default_provider" name="default_provider" class="regular-text">
-                      <option value="cerebras" <?php selected( $s['default_provider'], 'cerebras' ); ?>>Cerebras Free (Recommended — qwen-3.8-27b / llama-3.3-70b, 1M/day)</option>
+                      <option value="cerebras" <?php selected( $s['default_provider'], 'cerebras' ); ?>>Cerebras (Recommended — qwen-3.8-27b / llama-3.3-70b)</option>
                       <option value="openrouter" <?php selected( $s['default_provider'], 'openrouter' ); ?>>OpenRouter Free (gemma-3-27b / deepseek-v3)</option>
                       <option value="groq" <?php selected( $s['default_provider'], 'groq' ); ?>>Groq Free (Chunked Safe Mode)</option>
                       <option value="gemini" <?php selected( $s['default_provider'], 'gemini' ); ?>>Google Gemini Free (gemini-2.5-flash / latest)</option>
@@ -211,8 +211,8 @@ class UASK_AI_Settings {
                 <?php
                 $key_rows = array(
                     'gemini_key'     => array( 'Google Gemini API Key', 'AIzaSy... / AQ.Ab8...', 'Get free key ($0): <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">aistudio.google.com/apikey</a>' ),
-                    'openrouter_key' => array( 'OpenRouter API Key', 'sk-or-v1-...', 'Get free key ($0, 50 req/day on <code>:free</code> models): <a href="https://openrouter.ai/keys" target="_blank" rel="noopener">openrouter.ai/keys</a>' ),
-                    'cerebras_key'   => array( 'Cerebras API Key', 'csk-...', 'Get free key ($0, 1M tokens/day): <a href="https://cloud.cerebras.ai/" target="_blank" rel="noopener">cloud.cerebras.ai</a>' ),
+                    'openrouter_key' => array( 'OpenRouter API Key', 'sk-or-v1-...', 'Get free key (check current free-tier quota): <a href="https://openrouter.ai/keys" target="_blank" rel="noopener">openrouter.ai/keys</a>' ),
+                    'cerebras_key'   => array( 'Cerebras API Key', 'csk-...', 'Get API key (check current provider quota): <a href="https://cloud.cerebras.ai/" target="_blank" rel="noopener">cloud.cerebras.ai</a>' ),
                     'groq_key'       => array( 'Groq API Key', 'gsk_...', 'Get free key ($0): <a href="https://console.groq.com/keys" target="_blank" rel="noopener">console.groq.com/keys</a>' ),
                     'openai_key'     => array( 'OpenAI API Key (Optional)', 'sk-...', 'Optional paid backup key.' ),
                 );

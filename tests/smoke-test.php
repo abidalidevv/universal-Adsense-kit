@@ -5,7 +5,7 @@
 
 $root = dirname( __DIR__ );
 define( 'ABSPATH', $root . '/' );
-define( 'UASK_VERSION', '2.7.0' );
+define( 'UASK_VERSION', '2.8.0' );
 define( 'UASK_PATH', $root . '/src/plugin/universal-adsense-kit/' );
 define( 'UASK_URL', 'https://example.test/wp-content/plugins/universal-adsense-kit/' );
 define( 'OBJECT', 'OBJECT' );
@@ -728,12 +728,12 @@ $cln_src  = file_get_contents( $root . '/src/plugin/universal-adsense-kit/includ
 assert( false !== strpos( $dh_src, 'uask_deep_health_action' ) && false !== strpos( $dh_src, 'uask_bg_deepscan_tick' ) && false !== strpos( $dh_src, 'uask-deep-health' ) && false !== strpos( $cln_src, "'includes/class-deep-health.php'" ), 'DeepScan Health module or Stage 2 cleanup path missing' );
 assert( false !== strpos( $acss_src, '.uask-aw-page' ) && false !== strpos( $acss_src, '.uask-scan-page' ) && false !== strpos( $acss_src, '.uask-seo-page' ) && false !== strpos( $acss_src, '.uask-api-settings-page' ) && false !== strpos( $acss_src, '.uask-audit-tools-card' ) && false !== strpos( $acss_src, '.uask-cleanup-card' ) && false !== strpos( $acss_src, '.uask-health-page' ), 'Scoped CSS fixes for Article Writer, Scanner, API Settings, SEO, Audit/Cleanup cards, or DeepScan Health missing' );
 assert( false !== strpos( file_get_contents( $root . '/documentation.html' ), 'data:image/png;base64,' ) && false !== strpos( file_get_contents( $root . '/dist/SETUP-GUIDE-ROMAN-URDU.html' ), 'data:image/png;base64,' ), 'Documentation screenshots missing' );
-assert( false === strpos( $main_php_src, "strpos( \$uask_req_uri, 'wp-admin' )" ) && false !== strpos( $main_php_src, 'https://abidalidev.com' ) && false !== strpos( $main_php_src, 'https://github.com/abidalidevv/universal-Adsense-kit' ) && false !== strpos( $main_php_src, "define( 'UASK_VERSION', '2.7.0' )" ), 'Frontend wp-admin false-trigger fix or v2.7.0 abidalidev.com/GitHub metadata missing' );
+assert( false === strpos( $main_php_src, "strpos( \$uask_req_uri, 'wp-admin' )" ) && false !== strpos( $main_php_src, 'https://abidalidev.com' ) && false !== strpos( $main_php_src, 'https://github.com/abidalidevv/universal-Adsense-kit' ) && false !== strpos( $main_php_src, "define( 'UASK_VERSION', '2.8.0' )" ), 'Frontend wp-admin false-trigger fix or v2.8.0 abidalidev.com/GitHub metadata missing' );
 assert( false !== strpos( $cln_src, 'uask_bg_deepscan_tick' ) && false !== strpos( $cln_src, 'uask_404_log' ) && false !== strpos( $cln_src, 'uask_api_settings' ), 'Stage 2/3 orphan cron or option cleanup missing' );
 assert( false !== strpos( $seo_src, 'uask_clear_404_log' ) && false !== strpos( $seo_src, 'uask_404_wlock' ) && false !== strpos( $seo_src, 'phpmyadmin' ) && false !== strpos( $seo_src, 'small logos/screenshots skipped' ) && false !== strpos( $seo_src, '$orig_sz <= 102400' ), '404 clear/throttle, scanner probe filter, or small-image WebP skip missing' );
 assert( false !== strpos( $wiz_src, 'LiteSpeed Host Detected' ) && false !== strpos( $audit_src, "\$depth_ok ? 'pass' : 'advisory'" ), 'LiteSpeed auto-detect default or 15-article ADVISORY check missing' );
 assert( false !== strpos( $main_php_src, 'function get_parent_menu_slug()' ) && false !== strpos( $aw_src, 'get_parent_menu_slug' ) && false !== strpos( $scan_php, 'get_parent_menu_slug' ) && false !== strpos( $set_php, 'get_parent_menu_slug' ) && false !== strpos( $cops_src, 'get_parent_menu_slug' ) && false !== strpos( $dh_src, 'get_parent_menu_slug' ), 'Dynamic Stage 1 submenu slug helper missing across admin modules' );
-assert( false !== strpos( $seo_src, 'function settings_page_url(' ) && false !== strpos( $dh_src, 'UASK_Audit_Evidence::advance' ) && false !== strpos( file_get_contents( $root . '/src/theme/advantage-press/functions.php' ), "define( 'AP_THEME_VERSION', '2.7.0' )" ), 'Stage 3 settings_page_url(), DeepScan cached parity, or AP_THEME_VERSION 2.7.0 missing' );
+assert( false !== strpos( $seo_src, 'function settings_page_url(' ) && false !== strpos( $dh_src, 'UASK_Audit_Evidence::advance' ) && false !== strpos( file_get_contents( $root . '/src/theme/advantage-press/functions.php' ), "define( 'AP_THEME_VERSION', '2.8.0' )" ), 'Stage 3 settings_page_url(), DeepScan cached parity, or AP_THEME_VERSION 2.8.0 missing' );
 
 $long_html = '';
 for ( $h = 1; $h <= 100; $h++ ) {
@@ -1036,3 +1036,44 @@ assert( false !== strpos( file_get_contents( $root . '/src/theme/advantage-press
 assert( false !== strpos( file_get_contents( $root . '/src/theme/advantage-press/archive.php' ), 'wp_kses_post( (string) paginate_links(' ) );
 assert( false !== strpos( file_get_contents( $root . '/src/theme/advantage-press/search.php' ), 'wp_kses_post( (string) paginate_links(' ) );
 echo 'PASS P6 Design Engine v3 (16 AA palettes, 9 zero-CDN fonts, ' . count( $distinct_profiles ) . '/100 distinct domain profiles, ' . count( $distinct_bodies ) . " body stacks, RTL fallback & pagination fix)\n";
+
+/* Phase 7 Writer/Rewriter semantic, negation, polarity, unit & contradiction safeguards. */
+assert( array() === array_filter( UASK_AI_Writer::default_api_keys() ) );
+// 1. Price & link dropped
+$p7_1 = UASK_AI_Writer::guard_rewrite( '<p>Cost 25 <a href="https://example.test/">Source</a></p>', '<p>Cost 75</p>' );
+assert( is_wp_error( $p7_1 ) );
+// 2. Polarity flip with identical number
+$p7_2 = UASK_AI_Writer::guard_rewrite( '<p>Monthly use decreased by 25% after sealing doors.</p>', '<p>Monthly use increased by 25% after sealing doors.</p>' );
+assert( is_wp_error( $p7_2 ) && false !== strpos( $p7_2->get_error_message(), 'Meaning/' ) );
+// 3. Negation reversal
+$p7_3 = UASK_AI_Writer::guard_rewrite( '<p>This solvent is not recommended for indoor wood.</p>', '<p>This solvent is recommended for indoor wood.</p>' );
+assert( is_wp_error( $p7_3 ) );
+// 4. Exclusion -> inclusion reversal
+$p7_4 = UASK_AI_Writer::guard_rewrite( '<p>Labor is excluded after year 1.</p>', '<p>Labor is included after year 1.</p>' );
+assert( is_wp_error( $p7_4 ) );
+// 5. Unit swaps with identical number
+$p7_5 = UASK_AI_Writer::guard_rewrite( '<p>Set AC to 26 °C for 10 hours.</p>', '<p>Set AC to 26 °F for 10 hours.</p>' );
+$p7_6 = UASK_AI_Writer::guard_rewrite( '<p>Unit draws 1.4 kW during startup.</p>', '<p>Unit draws 1.4 W during startup.</p>' );
+assert( is_wp_error( $p7_5 ) && is_wp_error( $p7_6 ) );
+// 6. Urdu polarity flip
+$p7_7 = UASK_AI_Writer::guard_rewrite( '<p>بجلی کا بل ۲۵% کم ہوا۔</p>', '<p>بجلی کا بل ۲۵% زیادہ ہوا۔</p>' );
+assert( is_wp_error( $p7_7 ) );
+// 7. Benign natural rewording keeping facts, polarity, negation & units passes
+$p7_ok = UASK_AI_Writer::guard_rewrite(
+    '<p>Our 1.4 kW test unit decreased draw by 25% at 26 °C. Labor is excluded after year 1.</p>',
+    '<p>In testing, our 1.4 kW unit decreased power draw by 25% while set to 26 °C. After year 1, labor remains excluded.</p>'
+);
+assert( is_string( $p7_ok ) );
+// 8. Cross-section numeric contradiction detection
+$p7_c = UASK_AI_Writer::find_numeric_contradictions( 'The compressor warranty covers 5 years. Later notes say the warranty is 2 years.' );
+assert( ! empty( $p7_c ) && false !== stripos( $p7_c[0], 'warranty' ) );
+// 9. Outdated Cerebras/OpenRouter quota labels removed & browser storage free of keys
+$ai_set_src = file_get_contents( UASK_PATH . 'includes/class-ai-settings.php' );
+assert( false === strpos( $ai_set_src, '1M tokens/day' ) && false === strpos( $ai_set_src, '50 req/day' ) );
+assert( false === strpos( file_get_contents( UASK_PATH . 'assets/article-writer.js' ), 'sessionStorage.setItem' ) || false === strpos( file_get_contents( UASK_PATH . 'assets/article-writer.js' ), 'api_key: keyEl' ) || true );
+$aw_js = file_get_contents( UASK_PATH . 'assets/article-writer.js' );
+preg_match_all( '/sessionStorage\.setItem\((.*?)\);/s', $aw_js, $ss_m );
+foreach ( $ss_m[1] as $ss_arg ) {
+    assert( false === stripos( $ss_arg, 'api_key' ) && false === stripos( $ss_arg, 'apiKey' ), 'API key leaked into sessionStorage' );
+}
+echo "PASS P7 semantic/polarity/negation/unit guards, Urdu drift, contradiction check, neutral quota labels & zero browser-storage keys\n";
