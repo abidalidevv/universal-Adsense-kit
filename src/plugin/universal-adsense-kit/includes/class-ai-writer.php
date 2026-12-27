@@ -1112,7 +1112,8 @@ class UASK_AI_Writer {
         $saved = function_exists( 'get_option' ) ? get_option( 'uask_api_settings', array() ) : array();
         $allow_fb = empty( $direct_key ) && ( ! isset( $saved['auto_fallback'] ) || ! empty( $saved['auto_fallback'] ) );
         if ( $allow_fb ) {
-            foreach ( array( 'cerebras', 'openrouter', 'groq', 'gemini' ) as $fb_prov ) {
+            // Verified free-tier benchmark order: Cerebras (fastest) -> Groq (best full 2,400w/9-FAQ fallback) -> OpenRouter -> Gemini.
+            foreach ( array( 'cerebras', 'groq', 'openrouter', 'gemini' ) as $fb_prov ) {
                 if ( $fb_prov === $primary_provider ) {
                     continue;
                 }
@@ -1564,7 +1565,16 @@ class UASK_AI_Writer {
             if ( is_wp_error( $raw ) ) {
                 return $raw;
             }
-            $clean       = self::strip_thinking_and_fences( $raw );
+            $clean = self::strip_thinking_and_fences( $raw );
+            $intro = self::checked_html( self::extract_tag( $clean, 'INTRO_HTML' ) );
+            if ( is_wp_error( $intro ) && 'uask_incomplete' === $intro->get_error_code() ) {
+                // One bounded retry strictly for malformed/missing HTML tags (never retries 429/401).
+                $raw2 = self::dispatch_with_fallback( $provider, $raw_key, $model, $system, $prompt, 20, $max_tok );
+                if ( ! is_wp_error( $raw2 ) ) {
+                    $clean = self::strip_thinking_and_fences( $raw2 );
+                    $intro = self::checked_html( self::extract_tag( $clean, 'INTRO_HTML' ) );
+                }
+            }
             $allowed_int = array( 'how-to', 'comparison', 'troubleshooting', 'cost/price', 'checklist', 'explainer' );
             $raw_intent  = strtolower( trim( self::extract_tag( $clean, 'INTENT' ) ) );
             $intent      = 'explainer';
@@ -1577,8 +1587,6 @@ class UASK_AI_Writer {
             $seo_title = self::extract_tag( $clean, 'SEO_TITLE' );
             $excerpt   = self::extract_tag( $clean, 'EXCERPT' ) ?: self::extract_tag( $clean, 'META_DESCRIPTION' );
             $img_alt   = self::extract_tag( $clean, 'IMAGE_ALT' );
-            $intro     = self::extract_tag( $clean, 'INTRO_HTML' );
-            $intro = self::checked_html( $intro );
             if ( is_wp_error( $intro ) ) {
                 return $intro;
             }
@@ -1690,6 +1698,17 @@ class UASK_AI_Writer {
                 $html = trim( (string) preg_replace( '/\[\[SECTION_SUMMARY\]\].*?\[\[\/SECTION_SUMMARY\]\]/is', '', $clean ) );
             }
             $clean_html = self::checked_html( preg_replace( '#</?h1[^>]*>#i', '', $html ) );
+            if ( is_wp_error( $clean_html ) && 'uask_incomplete' === $clean_html->get_error_code() ) {
+                $raw2 = self::dispatch_with_fallback( $provider, $raw_key, $model, $system, $prompt, 20, $max_tok );
+                if ( ! is_wp_error( $raw2 ) ) {
+                    $clean = self::strip_thinking_and_fences( $raw2 );
+                    $html  = self::extract_tag( $clean, 'SECTION_HTML' );
+                    if ( '' === $html ) {
+                        $html = trim( (string) preg_replace( '/\[\[SECTION_SUMMARY\]\].*?\[\[\/SECTION_SUMMARY\]\]/is', '', $clean ) );
+                    }
+                    $clean_html = self::checked_html( preg_replace( '#</?h1[^>]*>#i', '', $html ) );
+                }
+            }
             if ( is_wp_error( $clean_html ) ) {
                 return $clean_html;
             }
@@ -1716,7 +1735,7 @@ class UASK_AI_Writer {
                     ? "Answer ALL owner-supplied real reader questions below FIRST, then add {$extra_needed} additional non-repetitive, genuinely useful FAQs based on real search intent for this exact topic so there are strictly {$faq_target} FAQs total (between 8 and 10).\nOwner Questions:\n" . implode( "\n", $q_lines ) . "\n"
                     : "Generate strictly {$faq_target} distinct, genuinely helpful FAQs (between 8 and 10) based on real reader concerns, search intent, troubleshooting, cost, time, and edge cases NOT already repeated verbatim from the outline.{$sec_note}\n";
                 $conclusion_instr = "After the FAQs, add ONE concise <h2>Next Steps</h2> (or localized equivalent) with a single 45-65 word <p> giving a practical immediate next step (no fluff, no \"In conclusion\").";
-                $max_tok          = ( 'groq' === $provider ) ? 1350 : 1650;
+                $max_tok          = ( 'groq' === $provider ) ? 1500 : 1900;
             } else {
                 $q_instr          = "Answer ONLY the owner-supplied real questions listed below (do NOT add extra questions, and do NOT write a conclusion or \"Final Takeaway\" section).\nOwner Questions:\n" . implode( "\n", $q_lines ) . "\n";
                 $conclusion_instr = '';
@@ -1742,6 +1761,14 @@ class UASK_AI_Writer {
                 $html = $clean;
             }
             $html = self::checked_html( $html );
+            if ( is_wp_error( $html ) && 'uask_incomplete' === $html->get_error_code() ) {
+                $raw2 = self::dispatch_with_fallback( $provider, $raw_key, $model, $system, $prompt, 20, $max_tok );
+                if ( ! is_wp_error( $raw2 ) ) {
+                    $clean = self::strip_thinking_and_fences( $raw2 );
+                    $html2 = self::extract_tag( $clean, 'FAQ_HTML' );
+                    $html  = self::checked_html( '' !== $html2 ? $html2 : $clean );
+                }
+            }
             if ( is_wp_error( $html ) ) {
                 return $html;
             }

@@ -1,6 +1,6 @@
 <?php
 /**
- * Build script for Universal AdSense Kit v3.2.4.
+ * Build script for Universal AdSense Kit v3.2.5.
  * Generates theme screenshot, bundles theme into 1-ZIP plugin, and packages clean UNIX-slash ZIPs.
  */
 
@@ -131,7 +131,7 @@ build_zip_from_dir( $plugin_dir, $primary_zip, 'universal-adsense-kit' );
 
 // 3. Write concise installation guide inside dist/.
 $guide = <<<TXT
-UNIVERSAL ADSENSE & SITE SETUP KIT (v3.2.4) - SINGLE FULL ZIP
+UNIVERSAL ADSENSE & SITE SETUP KIT (v3.2.5) - SINGLE FULL ZIP
 =============================================================
 
 1. Log in to WordPress Admin > Plugins > Add New > Upload Plugin.

@@ -18,7 +18,7 @@ if ( ! defined( 'DB_NAME' ) || 'uaskp8' !== DB_NAME || 'lab_' !== $table_prefix 
     exit( 2 );
 }
 wp_set_current_user( 1 );
-assert( '3.2.4' === UASK_VERSION && class_exists( 'UASK_Media_Tools' ) );
+assert( '3.2.5' === UASK_VERSION && class_exists( 'UASK_Media_Tools' ) );
 
 // 1. Internal link candidate finder reaches older post outside latest 40 AND skips self-link.
 $cat_id = wp_insert_term( 'Solar Pumps', 'category' );
@@ -97,7 +97,7 @@ assert( is_array( $wm_regen ) && $wm_regen['derivative'] !== $wm_live['derivativ
 @unlink( $wm_regen['derivative'] );
 wp_delete_attachment( $att_id, true );
 @unlink( $att_file );
-// v3.2.4 regression: atomic metadata validation rejects bad source URL BEFORE any write + rejects non-image ID + reference protection + chart precision.
+// v3.2.5 regression: atomic metadata validation rejects bad source URL BEFORE any write + rejects non-image ID + reference protection + chart precision.
 $meta_img = $up['basedir'] . '/p8-atomic-test.png';
 $im3 = imagecreatetruecolor( 360, 220 ); imagefilledrectangle( $im3, 0, 0, 360, 220, imagecolorallocate( $im3, 80, 90, 120 ) ); imagepng( $im3, $meta_img ); imagedestroy( $im3 );
 $mid = wp_insert_attachment( array( 'post_title' => 'Atomic Test', 'post_mime_type' => 'image/png', 'post_status' => 'inherit', 'post_excerpt' => 'Original Caption' ), $meta_img );

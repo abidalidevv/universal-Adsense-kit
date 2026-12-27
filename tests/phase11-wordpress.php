@@ -18,7 +18,7 @@ if ( ! defined( 'DB_NAME' ) || 'uaskp11' !== DB_NAME || 'lab_' !== $table_prefix
     exit( 2 );
 }
 wp_set_current_user( 1 );
-assert( '3.2.4' === UASK_VERSION && class_exists( 'UASK_Independence_Tools' ) );
+assert( '3.2.5' === UASK_VERSION && class_exists( 'UASK_Independence_Tools' ) );
 
 // 1. Live dependency inspection classifies independent-theme (external fixture) & full-tools (AdVantage Press) cleanly.
 $dep = UASK_Independence_Tools::measure_dependencies();

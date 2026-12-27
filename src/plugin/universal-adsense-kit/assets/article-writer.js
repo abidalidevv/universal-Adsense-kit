@@ -18,6 +18,7 @@
     var secKwCntEl = document.getElementById('uask-aw-sec-kw-count');
     var autoFaqsEl = document.getElementById('uask-aw-auto-faqs');
     var incTocEl = document.getElementById('uask-aw-include-toc');
+    var cleanEmBtn = document.getElementById('uask-aw-clean-em-btn');
     var tocBtn = document.getElementById('uask-aw-toc-btn');
     var extUrlEl = document.getElementById('uask-aw-ext-urls');
     var slugEl = document.getElementById('uask-aw-slug');
@@ -234,7 +235,10 @@
         var linkMatches = raw.match(/<a\b[^>]+href=["']([^"']+)["']/gi) || [];
         var intLinks = 0, extLinks = 0;
         linkMatches.forEach(function (a) {
-          if (a.indexOf(host) !== -1 || /href=["']\//.test(a)) intLinks++;
+          var hm = a.match(/href=["']([^"']+)["']/i);
+          var href = hm ? hm[1].trim() : '';
+          if (!href || href.charAt(0) === '#' || /^(?:mailto|tel|javascript):/i.test(href)) return;
+          if ((host && href.indexOf(host) !== -1) || href.charAt(0) === '/') intLinks++;
           else extLinks++;
         });
         var noToc = raw.replace(/<nav\b[^>]*class=["'][^"']*uask-toc[^"']*["'][^>]*>[\s\S]*?<\/nav>/gi, '');
@@ -268,6 +272,18 @@
     if (secKwEl) {
       secKwEl.addEventListener('input', updateSecKwCounter);
       updateSecKwCounter();
+    }
+    if (cleanEmBtn) {
+      cleanEmBtn.addEventListener('click', function () {
+        if (!outEl || !outEl.value.trim()) return;
+        // Replace em-dashes strictly in prose text nodes, never inside HTML tags/attributes/URLs.
+        outEl.value = outEl.value.split(/(<[^>]+>)/g).map(function (seg) {
+          if (!seg || seg.charAt(0) === '<') return seg;
+          return seg.replace(/\s*\u2014\s*/g, ', ').replace(/,\s*,+/g, ',').replace(/([.!?])\s*,\s*/g, '$1 ');
+        }).join('');
+        updateStats();
+        checkpoint();
+      });
     }
     if (tocBtn) {
       tocBtn.addEventListener('click', function () {

@@ -693,6 +693,7 @@ class UASK_Article_Writer {
                 <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:6px;">
                   <strong style="color:#92400e;">Human Editor Brief &amp; Pre-Publish Checklist</strong>
                   <div style="display:flex;gap:6px;flex-wrap:wrap;">
+                    <button type="button" class="button button-small" id="uask-aw-clean-em-btn">&#9998; Clean Em-Dashes</button>
                     <button type="button" class="button button-small" id="uask-aw-toc-btn">&#128209; Rebuild TOC</button>
                     <button type="button" class="button button-small" id="uask-aw-check-btn">&#128269; Re-run Pre-Publish Check</button>
                   </div>
