@@ -5,7 +5,7 @@
 
 $root = dirname( __DIR__ );
 define( 'ABSPATH', $root . '/' );
-define( 'UASK_VERSION', '3.2.2' );
+define( 'UASK_VERSION', '3.2.3' );
 define( 'UASK_PATH', $root . '/src/plugin/universal-adsense-kit/' );
 define( 'UASK_URL', 'https://example.test/wp-content/plugins/universal-adsense-kit/' );
 define( 'OBJECT', 'OBJECT' );
@@ -728,12 +728,12 @@ $cln_src  = file_get_contents( $root . '/src/plugin/universal-adsense-kit/includ
 assert( false !== strpos( $dh_src, 'uask_deep_health_action' ) && false !== strpos( $dh_src, 'uask_bg_deepscan_tick' ) && false !== strpos( $dh_src, 'uask-deep-health' ) && false !== strpos( $cln_src, "'includes/class-deep-health.php'" ), 'DeepScan Health module or Stage 2 cleanup path missing' );
 assert( false !== strpos( $acss_src, '.uask-aw-page' ) && false !== strpos( $acss_src, '.uask-scan-page' ) && false !== strpos( $acss_src, '.uask-seo-page' ) && false !== strpos( $acss_src, '.uask-api-settings-page' ) && false !== strpos( $acss_src, '.uask-audit-tools-card' ) && false !== strpos( $acss_src, '.uask-cleanup-card' ) && false !== strpos( $acss_src, '.uask-health-page' ), 'Scoped CSS fixes for Article Writer, Scanner, API Settings, SEO, Audit/Cleanup cards, or DeepScan Health missing' );
 assert( false !== strpos( file_get_contents( $root . '/documentation.html' ), 'data:image/png;base64,' ) && false !== strpos( file_get_contents( $root . '/dist/SETUP-GUIDE-ROMAN-URDU.html' ), 'data:image/png;base64,' ), 'Documentation screenshots missing' );
-assert( false === strpos( $main_php_src, "strpos( \$uask_req_uri, 'wp-admin' )" ) && false !== strpos( $main_php_src, 'https://abidalidev.com' ) && false !== strpos( $main_php_src, 'https://github.com/abidalidevv/universal-Adsense-kit' ) && false !== strpos( $main_php_src, "define( 'UASK_VERSION', '3.2.2' )" ), 'Frontend wp-admin false-trigger fix or v3.2.2 abidalidev.com/GitHub metadata missing' );
+assert( false === strpos( $main_php_src, "strpos( \$uask_req_uri, 'wp-admin' )" ) && false !== strpos( $main_php_src, 'https://abidalidev.com' ) && false !== strpos( $main_php_src, 'https://github.com/abidalidevv/universal-Adsense-kit' ) && false !== strpos( $main_php_src, "define( 'UASK_VERSION', '3.2.3' )" ), 'Frontend wp-admin false-trigger fix or v3.2.3 abidalidev.com/GitHub metadata missing' );
 assert( false !== strpos( $cln_src, 'uask_bg_deepscan_tick' ) && false !== strpos( $cln_src, 'uask_404_log' ) && false !== strpos( $cln_src, 'uask_api_settings' ), 'Stage 2/3 orphan cron or option cleanup missing' );
 assert( false !== strpos( $seo_src, 'uask_clear_404_log' ) && false !== strpos( $seo_src, 'uask_404_wlock' ) && false !== strpos( $seo_src, 'phpmyadmin' ) && false !== strpos( $seo_src, 'small logos/screenshots skipped' ) && false !== strpos( $seo_src, '$orig_sz <= 102400' ), '404 clear/throttle, scanner probe filter, or small-image WebP skip missing' );
 assert( false !== strpos( $wiz_src, 'LiteSpeed Host Detected' ) && false !== strpos( $audit_src, "\$depth_ok ? 'pass' : 'advisory'" ), 'LiteSpeed auto-detect default or 15-article ADVISORY check missing' );
 assert( false !== strpos( $main_php_src, 'function get_parent_menu_slug()' ) && false !== strpos( $aw_src, 'get_parent_menu_slug' ) && false !== strpos( $scan_php, 'get_parent_menu_slug' ) && false !== strpos( $set_php, 'get_parent_menu_slug' ) && false !== strpos( $cops_src, 'get_parent_menu_slug' ) && false !== strpos( $dh_src, 'get_parent_menu_slug' ), 'Dynamic Stage 1 submenu slug helper missing across admin modules' );
-assert( false !== strpos( $seo_src, 'function settings_page_url(' ) && false !== strpos( $dh_src, 'UASK_Audit_Evidence::advance' ) && false !== strpos( file_get_contents( $root . '/src/theme/advantage-press/functions.php' ), "define( 'AP_THEME_VERSION', '3.2.2' )" ), 'Stage 3 settings_page_url(), DeepScan cached parity, or AP_THEME_VERSION 3.2.2 missing' );
+assert( false !== strpos( $seo_src, 'function settings_page_url(' ) && false !== strpos( $dh_src, 'UASK_Audit_Evidence::advance' ) && false !== strpos( file_get_contents( $root . '/src/theme/advantage-press/functions.php' ), "define( 'AP_THEME_VERSION', '3.2.3' )" ), 'Stage 3 settings_page_url(), DeepScan cached parity, or AP_THEME_VERSION 3.2.3 missing' );
 
 $long_html = '';
 for ( $h = 1; $h <= 100; $h++ ) {
@@ -1133,6 +1133,9 @@ assert( false === $cap_unk['ready_internal'] && $cap_unk['score_capped'] < 100 )
 $cap_ok = UASK_Readiness_Report::build_summary( array(
     'score' => 100,
     'coverage' => array( 'total' => 10, 'processed' => 10, 'stale' => false ),
+    'owner_target' => 30,
+    'published' => 30,
+    'contribution_summary' => array( 'total' => 30, 'reviewed' => 30, 'unchecked' => 0, 'stale' => 0, 'critical' => 0, 'weak' => 0, 'pending' => 0, 'is_complete' => true ),
     'checks' => array( array( 'group' => 'Content Quality', 'title' => 'Sample', 'status' => 'pass', 'severity' => 'review' ) ),
 ) );
 assert( true === $cap_ok['ready_internal'] && 100 === $cap_ok['score_capped'] );
@@ -1187,7 +1190,7 @@ assert( in_array( 'includes/class-independence-tools.php', UASK_Cleanup::stage2_
 assert( false === strpos( $mu_generated, 'class-independence-tools.php' ) );
 echo "PASS P11 independence modes, sanitized local comparator (design/topic/stock clones) & Stage 2 manifest\n";
 
-/* v3.2.2 audit-fix regressions */
+/* v3.2.3 audit-fix regressions */
 // 1. "3 in 4 users" & sentence-starting "May" no longer false-block rewrites.
 $ok_in = UASK_AI_Writer::guard_rewrite( '<p>3 in 4 users prefer solar heat.</p>', '<p>Three out of 4 users prefer solar heat.</p>' );
 // Note: numeric word vs digit still guarded separately; test identical number + removed "in" phrase.
@@ -1210,15 +1213,48 @@ assert( false === strpos( $css_v321, '.ap-related-posts' ) && false !== strpos( 
 // 6. Responsive table wrapper skips figure.wp-block-table even with whitespace/newline before <table>.
 $fn_v321 = file_get_contents( $root . '/src/theme/advantage-press/functions.php' );
 assert( false !== strpos( $fn_v321, '[^>]*>\s*)?(<table' ) );
-echo "PASS v3.2.2 regression checks (len_in, modal May, UI panels P9/P10/P11, Contact Inbox CSS, .ap-related, table-wrap \\s* & duplicate include fix)\n";
+echo "PASS v3.2.3 regression checks (len_in, modal May, UI panels P9/P10/P11, Contact Inbox CSS, .ap-related, table-wrap \\s* & duplicate include fix)\n";
 
-/* v3.2.2 regression checks: P9 Owner Strategy/N/A/Bucket/P3, P8 UI wiring & P11 signature UI */
+/* v3.2.3 regression checks: P9 Owner Strategy/N/A/Bucket/P3, P8 UI wiring & P11 signature UI */
 assert( method_exists( 'UASK_Media_Tools', 'init' ) && method_exists( 'UASK_Media_Tools', 'ajax_watermark' ) && method_exists( 'UASK_Media_Tools', 'ajax_build_chart' ) );
 assert( method_exists( 'UASK_Independence_Tools', 'init' ) && method_exists( 'UASK_Independence_Tools', 'render_signature_panel' ) );
-$s29 = UASK_Readiness_Report::build_summary( array( 'score' => 100, 'coverage' => array( 'total' => 29, 'processed' => 29 ), 'owner_target' => 29, 'published' => 29, 'checks' => array( array( 'check_id' => 'policy_seller', 'report_bucket' => 'policy_access', 'status' => 'na', 'detail' => 'No Pub ID set.' ) ) ) );
+$s29 = UASK_Readiness_Report::build_summary( array( 'score' => 100, 'coverage' => array( 'total' => 29, 'processed' => 29 ), 'owner_target' => 29, 'published' => 29, 'contribution_summary' => array( 'total' => 29, 'reviewed' => 29, 'unchecked' => 0, 'stale' => 0, 'critical' => 0, 'weak' => 0, 'pending' => 0, 'is_complete' => true ), 'checks' => array( array( 'check_id' => 'policy_seller', 'report_bucket' => 'policy_access', 'status' => 'na', 'detail' => 'No Pub ID set.' ) ) ) );
 assert( ! $s29['ready_internal'] && $s29['score_capped'] <= 99 && 1 === $s29['excluded_na'] );
-$s30 = UASK_Readiness_Report::build_summary( array( 'score' => 100, 'coverage' => array( 'total' => 30, 'processed' => 30 ), 'owner_target' => 30, 'published' => 30, 'checks' => array( array( 'check_id' => 'policy_seller', 'report_bucket' => 'policy_access', 'status' => 'na', 'detail' => 'No Pub ID set.' ) ) ) );
+$s30 = UASK_Readiness_Report::build_summary( array( 'score' => 100, 'coverage' => array( 'total' => 30, 'processed' => 30 ), 'owner_target' => 30, 'published' => 30, 'contribution_summary' => array( 'total' => 30, 'reviewed' => 30, 'unchecked' => 0, 'stale' => 0, 'critical' => 0, 'weak' => 0, 'pending' => 0, 'is_complete' => true ), 'checks' => array( array( 'check_id' => 'policy_seller', 'report_bucket' => 'policy_access', 'status' => 'na', 'detail' => 'No Pub ID set.' ) ) ) );
 assert( $s30['ready_internal'] && 100 === $s30['score_capped'] && 1 === $s30['excluded_na'] );
-$sm = UASK_Readiness_Report::build_summary( array( 'score' => 100, 'coverage' => array( 'total' => 30, 'processed' => 30 ), 'owner_target' => 30, 'published' => 30, 'checks' => array( array( 'group' => 'Content Quality (Manual Articles)', 'title' => 'Zero Default Junk / Placeholder Text', 'status' => 'pass', 'severity' => 'critical' ) ) ) );
-assert( 0 === $sm['buckets']['human_review']['pass'] && 1 === $sm['buckets']['content_contribution']['pass'] );
-echo "PASS v3.2.2 regression checks (P9 strategy/N/A/bucket/P3, P8 UI wiring & P11 signature UI)\n";
+$sm = UASK_Readiness_Report::build_summary( array( 'score' => 100, 'coverage' => array( 'total' => 30, 'processed' => 30 ), 'owner_target' => 30, 'published' => 30, 'contribution_summary' => array( 'total' => 30, 'reviewed' => 30, 'unchecked' => 0, 'stale' => 0, 'critical' => 0, 'weak' => 0, 'pending' => 0, 'is_complete' => true ), 'checks' => array( array( 'group' => 'Content Quality (Manual Articles)', 'title' => 'Zero Default Junk / Placeholder Text', 'status' => 'pass', 'severity' => 'critical' ) ) ) );
+assert( 0 === $sm['buckets']['human_review']['pass'] && 2 === $sm['buckets']['content_contribution']['pass'] );
+echo "PASS v3.2.3 regression checks (P9 strategy/N/A/bucket/P3, P8 UI wiring & P11 signature UI)\n";
+
+/* v3.2.3 Integrity & Edge-Case Hardening regressions */
+// 1. Chart preserves 0.004, 2, 1,400 + Arabic digits + rejects malformed rows + enforces source when requested.
+$parsed_ch = UASK_Media_Tools::parse_chart_rows_text( "Tiny, 0.004\nSmall, 2\nBig, 1,400" );
+assert( is_array( $parsed_ch ) && 3 === count( $parsed_ch ) && '1,400' === $parsed_ch[2]['value'] );
+$ch_v323 = UASK_Media_Tools::build_chart_html( array( 'title' => 'Precision Test', 'source' => 'Lab scale', 'require_source' => true, 'rows' => $parsed_ch ) );
+assert( is_array( $ch_v323 ) && 3 === $ch_v323['row_count'] && false !== strpos( $ch_v323['html'], '0.004' ) && false !== strpos( $ch_v323['html'], '1,400' ) );
+assert( 1400.5 === UASK_Media_Tools::parse_chart_number( '1.400,50' ) && 1400.0 === UASK_Media_Tools::parse_chart_number( '١٬٤٠٠' ) );
+assert( is_wp_error( UASK_Media_Tools::parse_chart_rows_text( "Good, 10\nBrokenRowWithoutValue" ) ) );
+assert( is_wp_error( UASK_Media_Tools::build_chart_html( array( 'title' => 'No Source', 'require_source' => true, 'rows' => $parsed_ch ) ) ) );
+// 2. Missing owner strategy or P3 evidence MUST block 100% readiness.
+$smiss_ev = UASK_Readiness_Report::build_summary( array( 'score' => 100, 'coverage' => array( 'total' => 30, 'processed' => 30 ), 'checks' => array( array( 'check_id' => 'tech_https', 'report_bucket' => 'technical_coverage', 'status' => 'pass', 'severity' => 'critical' ) ) ) );
+assert( ! $smiss_ev['ready_internal'] && $smiss_ev['score_capped'] <= 99 );
+// 3. Portfolio comparator scales cleanly across 51, 100, and 150 unique sites with cross-batch pairing & dedup.
+foreach ( array( 51, 100, 150 ) as $scnt ) {
+    $batch_sigs = array();
+    for ( $k = 1; $k <= $scnt; $k++ ) {
+        $batch_sigs[] = UASK_Independence_Tools::build_site_signature( array(
+            'domain' => "site-{$k}.example.test",
+            'design' => array( 'design_skin' => 'skin-' . $k, 'palette' => 'pal-' . $k, 'header_style' => 'h-' . $k ),
+            'titles' => array( "unique topic {$k} alpha", "unique topic {$k} beta" ),
+            'media_hashes' => array( str_pad( dechex( $k ), 16, 'a' ) ),
+        ) );
+    }
+    // Duplicate of site-1 should be skipped without self-comparison!
+    $batch_sigs[] = $batch_sigs[0];
+    $res_cmp = UASK_Independence_Tools::compare_local_signatures( $batch_sigs, 25 );
+    $expected_pairs = (int) ( $scnt * ( $scnt - 1 ) / 2 );
+    assert( $scnt === $res_cmp['sites_compared'] && 1 === $res_cmp['duplicates_skipped'] && $expected_pairs === $res_cmp['pairs_checked'] && 'complete' === $res_cmp['coverage_mode'] );
+}
+// 4. Watermark reference finder & atomic save helper exist.
+assert( method_exists( 'UASK_Media_Tools', 'find_derivative_references' ) && method_exists( 'UASK_Media_Tools', 'save_attachment_metadata_atomic' ) && method_exists( 'UASK_Media_Tools', 'ajax_get_meta' ) );
+echo "PASS v3.2.3 regression checks (chart precision/errors/source, missing evidence block, 51/100/150 batch compare & dedup, P8 atomic/ref helpers)\n";

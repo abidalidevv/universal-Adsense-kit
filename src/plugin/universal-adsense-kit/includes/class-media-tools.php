@@ -11,8 +11,9 @@ if ( ! defined( 'ABSPATH' ) ) {
  */
 class UASK_Media_Tools {
 
-    const WM_OPT           = 'uask_watermark_settings';
-    const ALLOWED_PROVIDERS = array( 'owner', 'public-domain', 'cc-by', 'pexels-free', 'unsplash', 'editorial-licensed', 'restricted' );
+    const WM_OPT               = 'uask_watermark_settings';
+    const ALLOWED_PROVIDERS    = array( 'owner', 'public-domain', 'cc-by', 'pexels-free', 'unsplash', 'editorial-licensed', 'restricted' );
+    const RESTRICTED_PROVIDERS = array( 'unsplash', 'restricted', 'editorial-licensed' );
 
     /**
      * Register P8 Media Library submenu, Post Editor metabox & AJAX handlers.
@@ -22,6 +23,8 @@ class UASK_Media_Tools {
         add_action( 'admin_menu', array( __CLASS__, 'register_submenu' ), 30 );
         add_action( 'add_meta_boxes', array( __CLASS__, 'register_metabox' ) );
         add_action( 'admin_enqueue_scripts', array( __CLASS__, 'enqueue_media_assets' ) );
+        add_action( 'delete_attachment', array( __CLASS__, 'cleanup_unreferenced_on_delete' ) );
+        add_action( 'wp_ajax_uask_media_get_meta', array( __CLASS__, 'ajax_get_meta' ) );
         add_action( 'wp_ajax_uask_media_watermark', array( __CLASS__, 'ajax_watermark' ) );
         add_action( 'wp_ajax_uask_media_save_meta', array( __CLASS__, 'ajax_save_meta' ) );
         add_action( 'wp_ajax_uask_media_build_chart', array( __CLASS__, 'ajax_build_chart' ) );
@@ -58,13 +61,28 @@ class UASK_Media_Tools {
         }
     }
 
-    /** Convert an uploads-directory path cleanly to its public URL. */
+    /** Compare two filesystem paths reliably across Windows slashes, casing & symlinks. */
+    private static function same_path( $a, $b ) {
+        $a = (string) $a;
+        $b = (string) $b;
+        if ( '' === $a || '' === $b ) {
+            return false;
+        }
+        $na = wp_normalize_path( (string) ( realpath( $a ) ?: $a ) );
+        $nb = wp_normalize_path( (string) ( realpath( $b ) ?: $b ) );
+        return ( '\\' === DIRECTORY_SEPARATOR ) ? ( 0 === strcasecmp( $na, $nb ) ) : ( $na === $nb );
+    }
+
+    /** Convert an uploads-directory path cleanly to its public URL (handles Windows slashes/casing & realpath). */
     private static function path_to_upload_url( $abs_path ) {
-        $up  = wp_get_upload_dir();
-        $dir = wp_normalize_path( (string) ( $up['basedir'] ?? '' ) );
-        $url = rtrim( (string) ( $up['baseurl'] ?? '' ), '/' );
-        $p   = wp_normalize_path( (string) $abs_path );
-        if ( '' !== $dir && 0 === strpos( $p, $dir ) ) {
+        $up       = wp_get_upload_dir();
+        $base_raw = (string) ( $up['basedir'] ?? '' );
+        $dir      = untrailingslashit( wp_normalize_path( (string) ( realpath( $base_raw ) ?: $base_raw ) ) );
+        $url      = rtrim( (string) ( $up['baseurl'] ?? '' ), '/' );
+        $p_raw    = (string) $abs_path;
+        $p        = wp_normalize_path( (string) ( realpath( $p_raw ) ?: $p_raw ) );
+        $match    = ( '\\' === DIRECTORY_SEPARATOR ) ? ( 0 === stripos( $p, $dir . '/' ) ) : ( 0 === strpos( $p, $dir . '/' ) );
+        if ( '' !== $dir && $match ) {
             return $url . substr( $p, strlen( $dir ) );
         }
         return '';
@@ -72,16 +90,117 @@ class UASK_Media_Tools {
 
     /** Verify a derivative path sits inside wp_upload_dir and carries the -wm-<hex8> suffix. */
     private static function is_safe_derivative_path( $path ) {
-        $up  = wp_get_upload_dir();
-        $dir = wp_normalize_path( (string) ( realpath( (string) ( $up['basedir'] ?? '' ) ) ?: ( $up['basedir'] ?? '' ) ) );
-        $p   = wp_normalize_path( (string) $path );
-        if ( '' === $dir || 0 !== strpos( $p, $dir . '/' ) ) {
+        $up       = wp_get_upload_dir();
+        $base_raw = (string) ( $up['basedir'] ?? '' );
+        $dir      = untrailingslashit( wp_normalize_path( (string) ( realpath( $base_raw ) ?: $base_raw ) ) );
+        $p_raw    = (string) $path;
+        $p        = wp_normalize_path( (string) ( realpath( $p_raw ) ?: $p_raw ) );
+        $match    = ( '\\' === DIRECTORY_SEPARATOR ) ? ( 0 === stripos( $p, $dir . '/' ) ) : ( 0 === strpos( $p, $dir . '/' ) );
+        if ( '' === $dir || ! $match ) {
             return false;
         }
         return (bool) preg_match( '/-wm-[a-f0-9]{8}\.(?:jpe?g|png|webp)$/i', $p );
     }
 
-    /** AJAX: Reversible watermark preview / apply / regenerate / undo (pristine original NEVER modified). */
+    /**
+     * Find any published post, draft, pending, scheduled, private page, or reusable block referencing a derivative filename.
+     *
+     * @param string $abs_path Absolute derivative path.
+     * @return array List of ['id' => int, 'title' => string, 'status' => string, 'type' => string].
+     */
+    public static function find_derivative_references( $abs_path ) {
+        global $wpdb;
+        $base = basename( (string) $abs_path );
+        if ( '' === $base || ! preg_match( '/-wm-[a-f0-9]{8}\.(?:jpe?g|png|webp)$/i', $base ) || ! isset( $wpdb ) ) {
+            return array();
+        }
+        $like = '%' . $wpdb->esc_like( $base ) . '%';
+        $rows = $wpdb->get_results(
+            $wpdb->prepare(
+                "SELECT ID, post_title, post_status, post_type FROM {$wpdb->posts}
+                 WHERE post_status IN ('publish','draft','pending','future','private')
+                 AND post_type IN ('post','page','wp_block','wp_template','wp_template_part')
+                 AND (post_content LIKE %s OR post_excerpt LIKE %s)
+                 ORDER BY ID ASC LIMIT 50",
+                $like,
+                $like
+            )
+        );
+        $refs = array();
+        foreach ( (array) $rows as $r ) {
+            $refs[] = array(
+                'id'     => (int) $r->ID,
+                'title'  => '' !== trim( (string) $r->post_title ) ? (string) $r->post_title : ( '#' . (int) $r->ID ),
+                'status' => (string) $r->post_status,
+                'type'   => (string) $r->post_type,
+            );
+        }
+        return $refs;
+    }
+
+    /** Safely remove an attachment's unreferenced watermark derivative/preview files on attachment delete. */
+    public static function cleanup_unreferenced_on_delete( $att_id ) {
+        $att_id = (int) $att_id;
+        foreach ( array( '_uask_wm_derivative', '_uask_wm_preview' ) as $mk ) {
+            $p = (string) get_post_meta( $att_id, $mk, true );
+            if ( '' !== $p && self::is_safe_derivative_path( $p ) && is_file( $p ) && empty( self::find_derivative_references( $p ) ) ) {
+                @unlink( $p );
+            }
+        }
+    }
+
+    /** Verify attachment ID points to an actual image attachment editable by the current operator. */
+    private static function require_editable_image( $att_id ) {
+        if ( $att_id <= 0 || 'attachment' !== get_post_type( $att_id ) || ! wp_attachment_is_image( $att_id ) ) {
+            return new WP_Error( 'uask_not_image', 'Select a valid image attachment ID (non-image and non-attachment IDs are rejected).' );
+        }
+        if ( ! current_user_can( 'edit_post', $att_id ) ) {
+            return new WP_Error( 'uask_forbidden', 'You do not have permission to edit this image attachment.' );
+        }
+        return true;
+    }
+
+    /** AJAX: Load saved metadata cleanly whenever the operator switches attachments. */
+    public static function ajax_get_meta() {
+        check_ajax_referer( 'uask_media_tools', 'nonce' );
+        if ( ! current_user_can( 'upload_files' ) ) {
+            wp_send_json_error( array( 'message' => 'Unauthorized.' ), 403 );
+        }
+        $att_id = absint( $_POST['attachment_id'] ?? 0 );
+        $req_id = sanitize_text_field( (string) wp_unslash( $_POST['request_id'] ?? '' ) );
+        $ok     = self::require_editable_image( $att_id );
+        if ( is_wp_error( $ok ) ) {
+            wp_send_json_error( array( 'message' => $ok->get_error_message(), 'request_id' => $req_id ), 400 );
+        }
+        $saved_prov = (string) get_post_meta( $att_id, '_uask_media_provider', true );
+        if ( ! in_array( $saved_prov, self::ALLOWED_PROVIDERS, true ) ) {
+            $saved_prov = 'owner';
+        }
+        $src_rec = get_post_meta( $att_id, '_uask_source_record', true );
+        if ( ! is_array( $src_rec ) ) {
+            $src_rec = array();
+        }
+        $deriv = (string) get_post_meta( $att_id, '_uask_wm_derivative', true );
+        $deriv_url = ( '' !== $deriv && is_file( $deriv ) ) ? self::path_to_upload_url( $deriv ) : '';
+        $refs = ( '' !== $deriv && is_file( $deriv ) ) ? self::find_derivative_references( $deriv ) : array();
+        $post = get_post( $att_id );
+        wp_send_json_success( array(
+            'request_id'     => $req_id,
+            'attachment_id'  => $att_id,
+            'filename'       => basename( (string) get_attached_file( $att_id ) ),
+            'alt_text'       => (string) get_post_meta( $att_id, '_wp_attachment_image_alt', true ),
+            'caption'        => $post ? (string) $post->post_excerpt : '',
+            'provider'       => $saved_prov,
+            'provider_locked'=> in_array( $saved_prov, self::RESTRICTED_PROVIDERS, true ),
+            'source_record'  => $src_rec,
+            'original_url'   => (string) wp_get_attachment_url( $att_id ),
+            'derivative_url' => $deriv_url,
+            'has_applied_wm' => '' !== $deriv_url,
+            'references'     => $refs,
+        ) );
+    }
+
+    /** AJAX: Reversible watermark preview / apply / regenerate / undo (pristine original NEVER modified; live URLs protected). */
     public static function ajax_watermark() {
         check_ajax_referer( 'uask_media_tools', 'nonce' );
         if ( ! current_user_can( 'upload_files' ) ) {
@@ -89,97 +208,253 @@ class UASK_Media_Tools {
         }
         $att_id = absint( $_POST['attachment_id'] ?? 0 );
         $op     = sanitize_key( (string) wp_unslash( $_POST['op'] ?? 'preview' ) );
-        if ( $att_id <= 0 || ! current_user_can( 'edit_post', $att_id ) ) {
-            wp_send_json_error( array( 'message' => 'Select a valid image you can edit.' ), 400 );
+        $req_id = sanitize_text_field( (string) wp_unslash( $_POST['request_id'] ?? '' ) );
+        $chk    = self::require_editable_image( $att_id );
+        if ( is_wp_error( $chk ) ) {
+            wp_send_json_error( array( 'message' => $chk->get_error_message(), 'request_id' => $req_id ), 400 );
         }
         $src = get_attached_file( $att_id );
         if ( ! $src || ! is_file( $src ) ) {
-            wp_send_json_error( array( 'message' => 'Attachment source file not found on disk.' ), 404 );
+            wp_send_json_error( array( 'message' => 'Attachment source file not found on disk.', 'request_id' => $req_id ), 404 );
         }
-        $old_deriv = (string) get_post_meta( $att_id, '_uask_wm_derivative', true );
-        $old_prev  = (string) get_post_meta( $att_id, '_uask_wm_preview', true );
+        $has_lease = class_exists( 'UASK_AdSense_SEO' ) && method_exists( 'UASK_AdSense_SEO', 'claim_lease' );
+        $lease_key = 'uask_wm_lease_' . $att_id;
+        $lease     = $has_lease ? UASK_AdSense_SEO::claim_lease( $lease_key, 30 ) : true;
+        if ( ! $lease ) {
+            wp_send_json_error( array( 'message' => 'Another watermark action is already running on this image. Please wait and retry.', 'request_id' => $req_id ), 409 );
+        }
+        // wp_send_json_* calls exit()/wp_die(), which skips finally{}; shutdown hook guarantees lease release!
+        if ( $has_lease && false !== $lease ) {
+            register_shutdown_function( array( 'UASK_AdSense_SEO', 'release_lease' ), $lease_key, $lease );
+        }
+        try {
+            $old_deriv = (string) get_post_meta( $att_id, '_uask_wm_derivative', true );
+            $old_prev  = (string) get_post_meta( $att_id, '_uask_wm_preview', true );
 
-        if ( 'undo' === $op ) {
-            foreach ( array( $old_deriv, $old_prev ) as $rm ) {
-                if ( '' !== $rm && self::is_safe_derivative_path( $rm ) && is_file( $rm ) ) {
-                    @unlink( $rm );
+            if ( 'undo' === $op ) {
+                if ( '' !== $old_deriv && is_file( $old_deriv ) ) {
+                    $refs = self::find_derivative_references( $old_deriv );
+                    if ( ! empty( $refs ) ) {
+                        $names = array_map( static function ( $r ) { return '#' . $r['id'] . ' ' . $r['title'] . ' (' . $r['status'] . ')'; }, array_slice( $refs, 0, 5 ) );
+                        wp_send_json_error( array(
+                            'message'    => 'Cannot delete watermark derivative because it is still referenced in: ' . implode( ', ', $names ) . '. Replace it with the original URL first.',
+                            'code'       => 'uask_wm_in_use',
+                            'references' => $refs,
+                            'request_id' => $req_id,
+                        ), 409 );
+                    }
+                    if ( self::is_safe_derivative_path( $old_deriv ) ) {
+                        @unlink( $old_deriv );
+                    }
+                }
+                if ( '' !== $old_prev && ! self::same_path( $old_prev, $old_deriv ) && self::is_safe_derivative_path( $old_prev ) && is_file( $old_prev ) && empty( self::find_derivative_references( $old_prev ) ) ) {
+                    @unlink( $old_prev );
+                }
+                delete_post_meta( $att_id, '_uask_wm_derivative' );
+                delete_post_meta( $att_id, '_uask_wm_preview' );
+                delete_post_meta( $att_id, '_uask_wm_params' );
+                wp_send_json_success( array(
+                    'op'             => 'undo',
+                    'request_id'     => $req_id,
+                    'is_preview'     => false,
+                    'insertable'     => true,
+                    'has_applied_wm' => false,
+                    'original_url'   => (string) wp_get_attachment_url( $att_id ),
+                    'derivative_url' => '',
+                    'message'        => 'Watermark derivative removed. Pristine original image is untouched.',
+                ) );
+            }
+
+            if ( ! in_array( $op, array( 'preview', 'apply', 'regenerate' ), true ) ) {
+                wp_send_json_error( array( 'message' => 'Invalid watermark action.', 'request_id' => $req_id ), 400 );
+            }
+
+            // Enforce saved provider restriction server-side — submitted value CANNOT downgrade/override restriction!
+            $saved_provider = (string) get_post_meta( $att_id, '_uask_media_provider', true );
+            $sub_provider   = sanitize_key( (string) wp_unslash( $_POST['source_provider'] ?? '' ) );
+            if ( in_array( $saved_provider, self::RESTRICTED_PROVIDERS, true ) ) {
+                $provider = $saved_provider;
+            } elseif ( '' !== $sub_provider ) {
+                if ( ! in_array( $sub_provider, self::ALLOWED_PROVIDERS, true ) ) {
+                    wp_send_json_error( array( 'message' => 'Unsupported provider/license value.', 'request_id' => $req_id ), 400 );
+                }
+                $provider = $sub_provider;
+            } else {
+                $provider = in_array( $saved_provider, self::ALLOWED_PROVIDERS, true ) ? $saved_provider : 'owner';
+            }
+
+            $eligible = ! empty( $_POST['eligible'] ) ? 1 : 0;
+            $corner   = sanitize_key( (string) wp_unslash( $_POST['corner'] ?? 'bottom-right' ) );
+            $opacity  = max( 15, min( 90, (int) ( $_POST['opacity'] ?? 62 ) ) );
+            $pad      = max( 6, min( 60, (int) ( $_POST['padding_px'] ?? 14 ) ) );
+            $inc_www  = ! empty( $_POST['include_www'] ) ? 1 : 0;
+            $dom_raw  = sanitize_text_field( (string) wp_unslash( $_POST['domain'] ?? home_url( '/' ) ) );
+
+            $orig_hash = (string) @hash_file( 'sha256', $src );
+            $res       = self::apply_domain_watermark( $src, $dom_raw, array(
+                'corner'          => $corner,
+                'opacity'         => $opacity,
+                'padding_px'      => $pad,
+                'include_www'     => $inc_www,
+                'eligible'        => $eligible,
+                'source_provider' => $provider,
+            ) );
+            if ( is_wp_error( $res ) ) {
+                wp_send_json_error( array( 'message' => $res->get_error_message(), 'code' => $res->get_error_code(), 'request_id' => $req_id ), 400 );
+            }
+            $deriv_norm = wp_normalize_path( (string) ( realpath( $res['derivative'] ) ?: $res['derivative'] ) );
+            $deriv_url  = self::path_to_upload_url( $deriv_norm );
+
+            if ( 'preview' === $op ) {
+                if ( '' !== $old_prev && ! self::same_path( $old_prev, $old_deriv ) && ! self::same_path( $old_prev, $deriv_norm ) && self::is_safe_derivative_path( $old_prev ) && is_file( $old_prev ) && empty( self::find_derivative_references( $old_prev ) ) ) {
+                    @unlink( $old_prev );
+                }
+                if ( ! self::same_path( $deriv_norm, $old_deriv ) ) {
+                    update_post_meta( $att_id, '_uask_wm_preview', wp_slash( $deriv_norm ) );
+                }
+                wp_send_json_success( array(
+                    'op'             => 'preview',
+                    'request_id'     => $req_id,
+                    'is_preview'     => true,
+                    'insertable'     => false,
+                    'has_applied_wm' => '' !== $old_deriv && is_file( $old_deriv ),
+                    'original_url'   => (string) wp_get_attachment_url( $att_id ),
+                    'derivative_url' => $deriv_url,
+                    'domain'         => $res['domain'],
+                    'params'         => $res['params'],
+                    'original_hash'  => $orig_hash,
+                    'message'        => 'Preview only — cannot insert temporary preview into articles. Click Apply Watermark to save.',
+                ) );
+            }
+
+            $retained_refs = array();
+            if ( 'regenerate' === $op && '' !== $old_deriv && ! self::same_path( $old_deriv, $deriv_norm ) && self::is_safe_derivative_path( $old_deriv ) && is_file( $old_deriv ) ) {
+                $retained_refs = self::find_derivative_references( $old_deriv );
+                if ( empty( $retained_refs ) ) {
+                    @unlink( $old_deriv );
                 }
             }
-            delete_post_meta( $att_id, '_uask_wm_derivative' );
-            delete_post_meta( $att_id, '_uask_wm_preview' );
-            delete_post_meta( $att_id, '_uask_wm_params' );
-            wp_send_json_success( array(
-                'op'           => 'undo',
-                'original_url' => (string) wp_get_attachment_url( $att_id ),
-                'derivative_url' => '',
-                'message'      => 'Watermark derivative removed. Pristine original image is untouched.',
-            ) );
-        }
-
-        if ( ! in_array( $op, array( 'preview', 'apply', 'regenerate' ), true ) ) {
-            wp_send_json_error( array( 'message' => 'Invalid watermark action.' ), 400 );
-        }
-
-        $provider = sanitize_key( (string) wp_unslash( $_POST['source_provider'] ?? get_post_meta( $att_id, '_uask_media_provider', true ) ?: 'owner' ) );
-        if ( ! in_array( $provider, self::ALLOWED_PROVIDERS, true ) ) {
-            $provider = 'restricted';
-        }
-        $eligible = ! empty( $_POST['eligible'] ) ? 1 : 0;
-        $corner   = sanitize_key( (string) wp_unslash( $_POST['corner'] ?? 'bottom-right' ) );
-        $opacity  = max( 15, min( 90, (int) ( $_POST['opacity'] ?? 62 ) ) );
-        $pad      = max( 6, min( 60, (int) ( $_POST['padding_px'] ?? 14 ) ) );
-        $inc_www  = ! empty( $_POST['include_www'] ) ? 1 : 0;
-        $dom_raw  = sanitize_text_field( (string) wp_unslash( $_POST['domain'] ?? home_url( '/' ) ) );
-
-        $orig_hash = (string) @hash_file( 'sha256', $src );
-        $res       = self::apply_domain_watermark( $src, $dom_raw, array(
-            'corner'          => $corner,
-            'opacity'         => $opacity,
-            'padding_px'      => $pad,
-            'include_www'     => $inc_www,
-            'eligible'        => $eligible,
-            'source_provider' => $provider,
-        ) );
-        if ( is_wp_error( $res ) ) {
-            wp_send_json_error( array( 'message' => $res->get_error_message(), 'code' => $res->get_error_code() ), 400 );
-        }
-        $deriv_url = self::path_to_upload_url( $res['derivative'] );
-
-        if ( 'preview' === $op ) {
-            if ( '' !== $old_prev && $old_prev !== $old_deriv && $old_prev !== $res['derivative'] && self::is_safe_derivative_path( $old_prev ) && is_file( $old_prev ) ) {
+            if ( '' !== $old_prev && ! self::same_path( $old_prev, $old_deriv ) && ! self::same_path( $old_prev, $deriv_norm ) && self::is_safe_derivative_path( $old_prev ) && is_file( $old_prev ) && empty( self::find_derivative_references( $old_prev ) ) ) {
                 @unlink( $old_prev );
             }
-            if ( $res['derivative'] !== $old_deriv ) {
-                update_post_meta( $att_id, '_uask_wm_preview', $res['derivative'] );
+            delete_post_meta( $att_id, '_uask_wm_preview' );
+            update_post_meta( $att_id, '_uask_wm_derivative', wp_slash( $deriv_norm ) );
+            update_post_meta( $att_id, '_uask_wm_params', $res['params'] + array( 'domain' => $res['domain'], 'source_provider' => $provider ) );
+            update_post_meta( $att_id, '_uask_wm_original_hash', $orig_hash );
+            update_post_meta( $att_id, '_uask_media_provider', $provider );
+
+            $msg = 'Watermark derivative saved. Pristine original remains byte-identical.';
+            if ( ! empty( $retained_refs ) ) {
+                $msg .= ' Previous derivative kept on disk because ' . count( $retained_refs ) . ' post/page(s) still link to it.';
             }
             wp_send_json_success( array(
-                'op'             => 'preview',
+                'op'             => $op,
+                'request_id'     => $req_id,
+                'is_preview'     => false,
+                'insertable'     => true,
+                'has_applied_wm' => true,
                 'original_url'   => (string) wp_get_attachment_url( $att_id ),
                 'derivative_url' => $deriv_url,
                 'domain'         => $res['domain'],
                 'params'         => $res['params'],
                 'original_hash'  => $orig_hash,
-                'message'        => 'Preview generated from pristine original. Click Apply Watermark to save.',
+                'retained_refs'  => $retained_refs,
+                'message'        => $msg,
             ) );
+        } finally {
+            if ( $has_lease && false !== $lease ) {
+                UASK_AdSense_SEO::release_lease( $lease_key, $lease );
+            }
+        }
+    }
+
+    /**
+     * Validate and atomically save attachment ALT, caption, provider license & source attribution.
+     * Performs ALL validation BEFORE ANY write; rolls back previous state on partial write error.
+     *
+     * @param int   $att_id Attachment ID.
+     * @param array $in     Input fields: alt_text, caption, source_provider, source_url, source_publisher, source_author, source_claim, clear_source.
+     * @return array|WP_Error
+     */
+    public static function save_attachment_metadata_atomic( $att_id, $in ) {
+        $att_id = (int) $att_id;
+        $chk    = self::require_editable_image( $att_id );
+        if ( is_wp_error( $chk ) ) {
+            return $chk;
+        }
+        $in       = is_array( $in ) ? $in : array();
+        $alt      = sanitize_text_field( (string) ( $in['alt_text'] ?? '' ) );
+        $caption  = sanitize_textarea_field( (string) ( $in['caption'] ?? '' ) );
+        $sub_prov = sanitize_key( (string) ( $in['source_provider'] ?? '' ) );
+        if ( '' === $sub_prov || ! in_array( $sub_prov, self::ALLOWED_PROVIDERS, true ) ) {
+            return new WP_Error( 'uask_invalid_provider', 'Unsupported provider/license value.' );
+        }
+        // Server-side restriction guard: once marked restricted/unsplash/editorial-licensed, keep restricted unless explicitly overridden by manage_options.
+        $saved_prov = (string) get_post_meta( $att_id, '_uask_media_provider', true );
+        if ( in_array( $saved_prov, self::RESTRICTED_PROVIDERS, true ) && ! in_array( $sub_prov, self::RESTRICTED_PROVIDERS, true ) && ! current_user_can( 'manage_options' ) ) {
+            return new WP_Error( 'uask_provider_locked', 'Restricted provider license cannot be changed to a watermarkable license by non-administrators.' );
         }
 
-        if ( 'regenerate' === $op && '' !== $old_deriv && $old_deriv !== $res['derivative'] && self::is_safe_derivative_path( $old_deriv ) && is_file( $old_deriv ) ) {
-            @unlink( $old_deriv );
+        // Validate source URL / attribution BEFORE ANY write!
+        $src_url      = trim( (string) ( $in['source_url'] ?? '' ) );
+        $clear_source = ! empty( $in['clear_source'] );
+        $existing_src = get_post_meta( $att_id, '_uask_source_record', true );
+        $source_rec   = is_array( $existing_src ) ? $existing_src : null;
+        if ( '' !== $src_url ) {
+            $source_rec = self::sanitize_source_record( array(
+                'url'       => $src_url,
+                'publisher' => $in['source_publisher'] ?? '',
+                'author'    => $in['source_author'] ?? '',
+                'claim'     => $in['source_claim'] ?? '',
+            ) );
+            if ( is_wp_error( $source_rec ) ) {
+                return $source_rec;
+            }
+        } elseif ( $clear_source ) {
+            $source_rec = null;
         }
-        update_post_meta( $att_id, '_uask_wm_derivative', $res['derivative'] );
-        update_post_meta( $att_id, '_uask_wm_params', $res['params'] + array( 'domain' => $res['domain'], 'source_provider' => $provider ) );
-        update_post_meta( $att_id, '_uask_wm_original_hash', $orig_hash );
-        update_post_meta( $att_id, '_uask_media_provider', $provider );
 
-        wp_send_json_success( array(
-            'op'             => $op,
+        // Snapshot prior values so partial write failures roll back cleanly.
+        $post_obj = get_post( $att_id );
+        $prev     = array(
+            'alt'     => get_post_meta( $att_id, '_wp_attachment_image_alt', true ),
+            'prov'    => get_post_meta( $att_id, '_uask_media_provider', true ),
+            'src'     => $existing_src,
+            'caption' => $post_obj ? (string) $post_obj->post_excerpt : '',
+        );
+
+        $up_res = wp_update_post( array( 'ID' => $att_id, 'post_excerpt' => $caption ), true );
+        if ( is_wp_error( $up_res ) || ! $up_res ) {
+            return is_wp_error( $up_res ) ? $up_res : new WP_Error( 'uask_caption_write', 'Could not update attachment caption.' );
+        }
+        $alt_ok  = update_post_meta( $att_id, '_wp_attachment_image_alt', $alt );
+        $prov_ok = update_post_meta( $att_id, '_uask_media_provider', $sub_prov );
+        if ( ( false === $alt_ok && get_post_meta( $att_id, '_wp_attachment_image_alt', true ) !== $alt ) ||
+             ( false === $prov_ok && get_post_meta( $att_id, '_uask_media_provider', true ) !== $sub_prov ) ) {
+            wp_update_post( array( 'ID' => $att_id, 'post_excerpt' => $prev['caption'] ) );
+            update_post_meta( $att_id, '_wp_attachment_image_alt', $prev['alt'] );
+            update_post_meta( $att_id, '_uask_media_provider', $prev['prov'] );
+            return new WP_Error( 'uask_meta_write', 'Metadata save failed and previous values were restored.' );
+        }
+        if ( null !== $source_rec ) {
+            update_post_meta( $att_id, '_uask_source_record', $source_rec );
+        } elseif ( $clear_source ) {
+            delete_post_meta( $att_id, '_uask_source_record' );
+        }
+
+        $deriv = (string) get_post_meta( $att_id, '_uask_wm_derivative', true );
+        return array(
+            'attachment_id'  => $att_id,
+            'alt_text'       => $alt,
+            'caption'        => $caption,
+            'provider'       => $sub_prov,
+            'source_record'  => $source_rec,
             'original_url'   => (string) wp_get_attachment_url( $att_id ),
-            'derivative_url' => $deriv_url,
-            'domain'         => $res['domain'],
-            'params'         => $res['params'],
-            'original_hash'  => $orig_hash,
-            'message'        => 'Watermark derivative saved. Pristine original remains byte-identical.',
-        ) );
+            'derivative_url' => ( '' !== $deriv && is_file( $deriv ) ) ? self::path_to_upload_url( $deriv ) : '',
+            'has_applied_wm' => '' !== $deriv && is_file( $deriv ),
+            'insertable'     => true,
+            'message'        => 'ALT, caption, provider rights, and attribution saved.',
+        );
     }
 
     /** AJAX: Save localized ALT text, caption, provider licensing tag & validated source attribution. */
@@ -189,46 +464,64 @@ class UASK_Media_Tools {
             wp_send_json_error( array( 'message' => 'Unauthorized.' ), 403 );
         }
         $att_id = absint( $_POST['attachment_id'] ?? 0 );
-        if ( $att_id <= 0 || ! current_user_can( 'edit_post', $att_id ) ) {
-            wp_send_json_error( array( 'message' => 'Select a valid image you can edit.' ), 400 );
-        }
-        $alt      = sanitize_text_field( (string) wp_unslash( $_POST['alt_text'] ?? '' ) );
-        $caption  = sanitize_textarea_field( (string) wp_unslash( $_POST['caption'] ?? '' ) );
-        $provider = sanitize_key( (string) wp_unslash( $_POST['source_provider'] ?? 'owner' ) );
-        if ( ! in_array( $provider, self::ALLOWED_PROVIDERS, true ) ) {
-            $provider = 'restricted';
-        }
-        update_post_meta( $att_id, '_wp_attachment_image_alt', $alt );
-        update_post_meta( $att_id, '_uask_media_provider', $provider );
-        wp_update_post( array( 'ID' => $att_id, 'post_excerpt' => $caption ) );
-
-        $src_url = trim( (string) wp_unslash( $_POST['source_url'] ?? '' ) );
-        $source_rec = null;
-        if ( '' !== $src_url ) {
-            $source_rec = self::sanitize_source_record( array(
-                'url'       => $src_url,
-                'publisher' => wp_unslash( $_POST['source_publisher'] ?? '' ),
-                'author'    => wp_unslash( $_POST['source_author'] ?? '' ),
-                'claim'     => wp_unslash( $_POST['source_claim'] ?? '' ),
-            ) );
-            if ( is_wp_error( $source_rec ) ) {
-                wp_send_json_error( array( 'message' => $source_rec->get_error_message() ), 400 );
-            }
-            update_post_meta( $att_id, '_uask_source_record', $source_rec );
-        } else {
-            delete_post_meta( $att_id, '_uask_source_record' );
-        }
-        $deriv = (string) get_post_meta( $att_id, '_uask_wm_derivative', true );
-        wp_send_json_success( array(
-            'attachment_id'  => $att_id,
-            'alt_text'       => $alt,
-            'caption'        => $caption,
-            'provider'       => $provider,
-            'source_record'  => $source_rec,
-            'original_url'   => (string) wp_get_attachment_url( $att_id ),
-            'derivative_url' => ( '' !== $deriv && is_file( $deriv ) ) ? self::path_to_upload_url( $deriv ) : '',
-            'message'        => 'ALT, caption, provider rights, and attribution saved.',
+        $req_id = sanitize_text_field( (string) wp_unslash( $_POST['request_id'] ?? '' ) );
+        $res    = self::save_attachment_metadata_atomic( $att_id, array(
+            'alt_text'         => wp_unslash( $_POST['alt_text'] ?? '' ),
+            'caption'          => wp_unslash( $_POST['caption'] ?? '' ),
+            'source_provider'  => wp_unslash( $_POST['source_provider'] ?? '' ),
+            'source_url'       => wp_unslash( $_POST['source_url'] ?? '' ),
+            'source_publisher' => wp_unslash( $_POST['source_publisher'] ?? '' ),
+            'source_author'    => wp_unslash( $_POST['source_author'] ?? '' ),
+            'source_claim'     => wp_unslash( $_POST['source_claim'] ?? '' ),
+            'clear_source'     => ! empty( $_POST['clear_source'] ),
         ) );
+        if ( is_wp_error( $res ) ) {
+            wp_send_json_error( array( 'message' => $res->get_error_message(), 'code' => $res->get_error_code(), 'request_id' => $req_id ), 400 );
+        }
+        $res['request_id'] = $req_id;
+        wp_send_json_success( $res );
+    }
+
+    /**
+     * Parse chart input lines safely, preserving thousands separators (e.g. "Big, 1,400"),
+     * localized digits (Arabic/Persian), tab/pipe/colon/comma separators, and flagging malformed lines.
+     *
+     * @param string $rows_raw Raw textarea lines.
+     * @return array|WP_Error List of ['label' => string, 'value' => string]
+     */
+    public static function parse_chart_rows_text( $rows_raw ) {
+        $rows = array();
+        $line_no = 0;
+        foreach ( preg_split( '/\r?\n/', (string) $rows_raw ) as $line ) {
+            ++$line_no;
+            $t = trim( (string) $line );
+            if ( '' === $t ) {
+                continue;
+            }
+            if ( false !== strpos( $t, "\t" ) ) {
+                $parts = explode( "\t", $t, 2 );
+                $label = trim( $parts[0] );
+                $val   = trim( $parts[1] );
+            } elseif ( false !== strpos( $t, '|' ) ) {
+                $parts = explode( '|', $t, 2 );
+                $label = trim( $parts[0] );
+                $val   = trim( $parts[1] );
+            } elseif ( preg_match( '/^(.+?)\s*,\s*([−+\-]?[\d٠-٩۰-۹][,\.\s٬٫\d٠-٩۰-۹]*)$/u', $t, $m ) ) {
+                $label = trim( $m[1], " \t\"'" );
+                $val   = trim( $m[2] );
+            } elseif ( false !== strpos( $t, ',' ) ) {
+                $parts = explode( ',', $t, 2 );
+                $label = trim( $parts[0], " \t\"'" );
+                $val   = trim( $parts[1] );
+            } else {
+                return new WP_Error( 'uask_chart_row_format', "Row {$line_no} (\"{$t}\") must use 'Label, value' format." );
+            }
+            if ( '' === $label ) {
+                return new WP_Error( 'uask_chart_row_label', "Row {$line_no} is missing a label." );
+            }
+            $rows[] = array( 'label' => $label, 'value' => $val );
+        }
+        return $rows;
     }
 
     /** AJAX: Build accessible zero-JS HTML/CSS chart with fallback data table. */
@@ -237,27 +530,23 @@ class UASK_Media_Tools {
         if ( ! current_user_can( 'edit_posts' ) ) {
             wp_send_json_error( array( 'message' => 'Unauthorized.' ), 403 );
         }
-        $rows_raw = (string) wp_unslash( $_POST['rows_text'] ?? '' );
-        $rows     = array();
-        foreach ( preg_split( '/\r?\n/', $rows_raw ) as $line ) {
-            $line = trim( (string) $line );
-            if ( '' === $line || false === strpos( $line, ',' ) ) {
-                continue;
-            }
-            $parts = explode( ',', $line, 2 );
-            $rows[] = array( 'label' => trim( $parts[0] ), 'value' => trim( $parts[1] ) );
+        $parsed = self::parse_chart_rows_text( (string) wp_unslash( $_POST['rows_text'] ?? '' ) );
+        if ( is_wp_error( $parsed ) ) {
+            wp_send_json_error( array( 'message' => $parsed->get_error_message(), 'code' => $parsed->get_error_code() ), 400 );
         }
         $chart = self::build_chart_html( array(
-            'title'    => wp_unslash( $_POST['title'] ?? '' ),
-            'unit'     => wp_unslash( $_POST['unit'] ?? '' ),
-            'source'   => wp_unslash( $_POST['source'] ?? '' ),
-            'date'     => wp_unslash( $_POST['date'] ?? '' ),
-            'region'   => wp_unslash( $_POST['region'] ?? '' ),
-            'takeaway' => wp_unslash( $_POST['takeaway'] ?? '' ),
-            'rows'     => $rows,
+            'title'             => wp_unslash( $_POST['title'] ?? '' ),
+            'unit'              => wp_unslash( $_POST['unit'] ?? '' ),
+            'source'            => wp_unslash( $_POST['source'] ?? '' ),
+            'owner_calculation' => ! empty( $_POST['owner_calculation'] ),
+            'date'              => wp_unslash( $_POST['date'] ?? '' ),
+            'region'            => wp_unslash( $_POST['region'] ?? '' ),
+            'takeaway'          => wp_unslash( $_POST['takeaway'] ?? '' ),
+            'rows'              => $parsed,
+            'require_source'    => true,
         ) );
         if ( is_wp_error( $chart ) ) {
-            wp_send_json_error( array( 'message' => $chart->get_error_message() ), 400 );
+            wp_send_json_error( array( 'message' => $chart->get_error_message(), 'code' => $chart->get_error_code() ), 400 );
         }
         wp_send_json_success( $chart );
     }
@@ -360,9 +649,10 @@ class UASK_Media_Tools {
               <label>Region<br><input type="text" class="widefat uask-ch-region" placeholder="Optional region"></label>
               <label>Takeaway<br><input type="text" class="widefat uask-ch-takeaway" placeholder="One-line finding"></label>
             </div>
-            <label>Rows (one <code>Label, value</code> per line — min 2 positive numbers)<br>
-              <textarea class="large-text uask-ch-rows" rows="3" placeholder="Compost, 60&#10;Loam Soil, 120"></textarea>
+            <label>Rows (one <code>Label, value</code> per line — preserves decimals like <code>0.004</code>, thousands like <code>1,400</code>, and localized digits)<br>
+              <textarea class="large-text uask-ch-rows" rows="3" placeholder="Compost, 60&#10;Loam Soil, 1,400"></textarea>
             </label>
+            <p style="margin:6px 0 0;"><label><input type="checkbox" class="uask-ch-owner-calc"> Explicitly label as Owner calculation (if no external Source URL/citation)</label></p>
             <p style="margin:8px 0 0;display:flex;gap:6px;flex-wrap:wrap;">
               <button type="button" class="button button-primary uask-ch-preview">Build &amp; Preview Chart</button>
               <?php if ( $is_ed ) : ?>
@@ -380,17 +670,44 @@ class UASK_Media_Tools {
             if (root.dataset.bound) return; root.dataset.bound = '1';
             var nonce = root.dataset.nonce;
             var ajaxUrl = window.ajaxurl || '<?php echo esc_js( admin_url( 'admin-ajax.php' ) ); ?>';
-            var lastImgUrl = '', lastAlt = '', lastCap = '', lastChartHtml = '';
+            var lastImgUrl = '', lastIsPreview = false, lastChartHtml = '', reqSeq = 0, activeAttId = '';
             var pickBtn = root.querySelector('.uask-mt-pick');
             var idEl = root.querySelector('.uask-mt-att-id');
             var lblEl = root.querySelector('.uask-mt-chosen-label');
             var altEl = root.querySelector('.uask-mt-alt');
             var capEl = root.querySelector('.uask-mt-cap');
             var provEl = root.querySelector('.uask-mt-provider');
+            var srcUrlEl = root.querySelector('.uask-mt-src-url');
+            var srcPubEl = root.querySelector('.uask-mt-src-pub');
+            var srcAuthEl = root.querySelector('.uask-mt-src-author');
             var wmStatus = root.querySelector('.uask-mt-wm-status');
             var previewEl = root.querySelector('.uask-mt-preview');
             var insImgBtn = root.querySelector('.uask-mt-insert-img');
 
+            function nextReq(){ reqSeq += 1; return String(reqSeq); }
+            function isSafePublicUrl(u){
+              if (!u) return true;
+              try {
+                var parsed = new URL(u);
+                if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') return false;
+                var h = parsed.hostname.toLowerCase();
+                if (h === 'localhost' || h === '::1' || h === '0.0.0.0' || /^(127\.|10\.|169\.254\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.)/.test(h)) return false;
+                return true;
+              } catch(e){ return false; }
+            }
+            function resetMetaForm(){
+              altEl.value = '';
+              capEl.value = '';
+              provEl.value = 'owner';
+              srcUrlEl.value = '';
+              srcPubEl.value = '';
+              srcAuthEl.value = '';
+              lblEl.textContent = '';
+              previewEl.innerHTML = '';
+              lastImgUrl = '';
+              lastIsPreview = false;
+              if (insImgBtn) insImgBtn.disabled = true;
+            }
             function postForm(data){
               var fd = new FormData();
               fd.append('nonce', nonce);
@@ -424,17 +741,46 @@ class UASK_Media_Tools {
               if (ta) { ta.value += '\n\n' + html; return true; }
               return false;
             }
-            function showPreview(origUrl, derivUrl){
+            function showPreview(origUrl, derivUrl, isPreview){
               var h = '';
               if (origUrl) h += '<figure style="margin:0;"><figcaption style="font-size:11px;font-weight:600;">Original</figcaption><img src="'+escHtml(origUrl)+'" alt="" style="max-width:220px;max-height:160px;border:1px solid #cbd5e1;border-radius:4px;"></figure>';
-              if (derivUrl) h += '<figure style="margin:0;"><figcaption style="font-size:11px;font-weight:600;color:#1d4ed8;">Watermarked Derivative</figcaption><img src="'+escHtml(derivUrl)+'?t='+Date.now()+'" alt="" style="max-width:220px;max-height:160px;border:2px solid #2563eb;border-radius:4px;"></figure>';
+              if (derivUrl) h += '<figure style="margin:0;"><figcaption style="font-size:11px;font-weight:600;color:'+(isPreview?'#b45309':'#1d4ed8')+';">'+(isPreview?'Temporary Preview (Not Insertable)':'Saved Watermark Derivative')+'</figcaption><img src="'+escHtml(derivUrl)+'?t='+Date.now()+'" alt="" style="max-width:220px;max-height:160px;border:2px solid '+(isPreview?'#d97706':'#2563eb')+';border-radius:4px;"></figure>';
               previewEl.innerHTML = h;
-              lastImgUrl = derivUrl || origUrl || '';
-              lastAlt = altEl.value;
-              lastCap = capEl.value;
-              if (insImgBtn) insImgBtn.disabled = !lastImgUrl;
+              lastIsPreview = !!isPreview;
+              lastImgUrl = isPreview ? '' : (derivUrl || origUrl || '');
+              if (insImgBtn) insImgBtn.disabled = (!lastImgUrl || lastIsPreview);
+            }
+            function loadAttachment(attId){
+              resetMetaForm();
+              activeAttId = String(attId || '');
+              if (!activeAttId) return;
+              var rid = nextReq();
+              wmStatus.textContent = 'Loading attachment #' + activeAttId + '...';
+              postForm({ action:'uask_media_get_meta', attachment_id:activeAttId, request_id:rid }).then(function(j){
+                if (j && j.data && j.data.request_id && j.data.request_id !== String(reqSeq)) return;
+                if (activeAttId !== String(attId)) return;
+                if (!j || !j.success || !j.data) {
+                  wmStatus.textContent = (j && j.data && j.data.message) || 'Could not load image metadata.';
+                  return;
+                }
+                var d = j.data;
+                lblEl.textContent = d.filename || ('ID #' + d.attachment_id);
+                altEl.value = d.alt_text || '';
+                capEl.value = d.caption || '';
+                provEl.value = d.provider || 'owner';
+                if (d.source_record) {
+                  srcUrlEl.value = d.source_record.url || '';
+                  srcPubEl.value = d.source_record.publisher || '';
+                  srcAuthEl.value = d.source_record.author || '';
+                }
+                showPreview(d.original_url, d.derivative_url, false);
+                wmStatus.textContent = d.references && d.references.length
+                  ? 'Loaded #' + d.attachment_id + ' (derivative referenced in ' + d.references.length + ' post/page(s)).'
+                  : 'Loaded #' + d.attachment_id + '.';
+              }).catch(function(){ wmStatus.textContent = 'Failed to load attachment metadata.'; });
             }
 
+            idEl.addEventListener('change', function(){ loadAttachment(idEl.value.trim()); });
             if (pickBtn) {
               pickBtn.addEventListener('click', function(){
                 if (!window.wp || !wp.media) { wmStatus.textContent = 'Media Library frame unavailable. Enter Attachment ID manually.'; return; }
@@ -442,40 +788,45 @@ class UASK_Media_Tools {
                 frame.on('select', function(){
                   var att = frame.state().get('selection').first().toJSON();
                   idEl.value = att.id;
-                  lblEl.textContent = att.filename || ('ID #' + att.id);
-                  if (att.alt) altEl.value = att.alt;
-                  if (att.caption) capEl.value = att.caption;
-                  showPreview(att.url, '');
+                  loadAttachment(att.id);
                 });
                 frame.open();
               });
             }
 
             root.querySelector('.uask-mt-save-meta').addEventListener('click', function(){
+              var rid = nextReq();
+              var curId = idEl.value.trim();
               wmStatus.textContent = 'Saving metadata...';
               postForm({
                 action:'uask_media_save_meta',
-                attachment_id:idEl.value,
+                request_id:rid,
+                attachment_id:curId,
                 alt_text:altEl.value,
                 caption:capEl.value,
                 source_provider:provEl.value,
-                source_url:root.querySelector('.uask-mt-src-url').value,
-                source_publisher:root.querySelector('.uask-mt-src-pub').value,
-                source_author:root.querySelector('.uask-mt-src-author').value
+                source_url:srcUrlEl.value,
+                source_publisher:srcPubEl.value,
+                source_author:srcAuthEl.value
               }).then(function(j){
+                if (j && j.data && j.data.request_id && j.data.request_id !== String(reqSeq)) return;
+                if (idEl.value.trim() !== curId) return;
                 wmStatus.textContent = (j && j.data && j.data.message) || 'Error saving metadata.';
-                if (j && j.success && j.data) showPreview(j.data.original_url, j.data.derivative_url);
+                if (j && j.success && j.data) showPreview(j.data.original_url, j.data.derivative_url, false);
               }).catch(function(){ wmStatus.textContent = 'Network error.'; });
             });
 
             root.querySelectorAll('.uask-mt-wm').forEach(function(btn){
               btn.addEventListener('click', function(){
                 var op = btn.dataset.op;
+                var rid = nextReq();
+                var curId = idEl.value.trim();
                 wmStatus.textContent = 'Running ' + op + '...';
                 postForm({
                   action:'uask_media_watermark',
+                  request_id:rid,
                   op:op,
-                  attachment_id:idEl.value,
+                  attachment_id:curId,
                   source_provider:provEl.value,
                   domain:root.querySelector('.uask-mt-domain').value,
                   corner:root.querySelector('.uask-mt-corner').value,
@@ -484,21 +835,27 @@ class UASK_Media_Tools {
                   include_www:root.querySelector('.uask-mt-www').checked ? 1 : 0,
                   eligible:root.querySelector('.uask-mt-eligible').checked ? 1 : 0
                 }).then(function(j){
+                  if (j && j.data && j.data.request_id && j.data.request_id !== String(reqSeq)) return;
+                  if (idEl.value.trim() !== curId) return;
                   wmStatus.textContent = (j && j.data && j.data.message) || 'Watermark failed.';
-                  if (j && j.success && j.data) showPreview(j.data.original_url, j.data.derivative_url);
+                  if (j && j.success && j.data) showPreview(j.data.original_url, j.data.derivative_url, !!j.data.is_preview);
                 }).catch(function(){ wmStatus.textContent = 'Network error.'; });
               });
             });
 
             if (insImgBtn) {
               insImgBtn.addEventListener('click', function(){
-                if (!lastImgUrl) return;
+                if (!lastImgUrl || lastIsPreview) { wmStatus.textContent = 'Preview images cannot be inserted. Click Apply Watermark first.'; return; }
                 var cap = capEl.value.trim();
-                var pub = root.querySelector('.uask-mt-src-pub').value.trim();
-                var srcUrl = root.querySelector('.uask-mt-src-url').value.trim();
+                var pub = srcPubEl.value.trim();
+                var srcUrl = srcUrlEl.value.trim();
+                if (srcUrl && !isSafePublicUrl(srcUrl)) {
+                  wmStatus.textContent = 'Source URL blocked: only public http:// or https:// URLs are allowed.';
+                  return;
+                }
                 var credit = srcUrl ? (' Source: <a href="'+escHtml(srcUrl)+'" rel="noopener noreferrer">'+escHtml(pub || srcUrl)+'</a>') : (pub ? ' Source: ' + escHtml(pub) : '');
                 var fig = '<figure><img src="'+escHtml(lastImgUrl)+'" alt="'+escHtml(altEl.value)+'" loading="lazy">' + ((cap || credit) ? '<figcaption>'+escHtml(cap)+credit+'</figcaption>' : '') + '</figure>';
-                wmStatus.textContent = insertHtml(fig) ? 'Inserted image figure into editor.' : 'Copy HTML manually.';
+                wmStatus.textContent = insertHtml(fig) ? 'Inserted approved image figure into editor.' : 'Copy HTML manually.';
               });
             }
 
@@ -541,6 +898,7 @@ class UASK_Media_Tools {
                 date:root.querySelector('.uask-ch-date').value,
                 region:root.querySelector('.uask-ch-region').value,
                 takeaway:root.querySelector('.uask-ch-takeaway').value,
+                owner_calculation:root.querySelector('.uask-ch-owner-calc').checked ? 1 : 0,
                 rows_text:root.querySelector('.uask-ch-rows').value
               }).then(function(j){
                 if (!j || !j.success || !j.data) {
@@ -846,33 +1204,130 @@ class UASK_Media_Tools {
     }
 
     /**
-     * Build an accessible, zero-JS, zero-raw-SVG HTML/CSS horizontal bar chart with data table.
-     * Survives Stage 3 plugin cleanup intact. Rejects missing or non-numeric series.
+     * Parse numeric chart input preserving exact decimals (0.004), thousands separators (1,400),
+     * European format (1.400,50 / 0,004), and Arabic-Indic / Persian digits. Rejects malformed input.
      *
-     * @param array $spec Keys: title, unit, source, date, region, takeaway, rows ([['label'=>'','value'=>12],...]).
+     * @param mixed $raw Numeric input.
+     * @return float|WP_Error
+     */
+    public static function parse_chart_number( $raw ) {
+        if ( is_int( $raw ) || is_float( $raw ) ) {
+            if ( ! is_finite( (float) $raw ) || (float) $raw < 0 ) {
+                return new WP_Error( 'uask_chart_num', 'Chart values must be finite non-negative numbers.' );
+            }
+            return (float) $raw;
+        }
+        $s = trim( (string) $raw );
+        if ( '' === $s ) {
+            return new WP_Error( 'uask_chart_num', 'Value is empty.' );
+        }
+        $s = strtr( $s, array(
+            '٠' => '0', '١' => '1', '٢' => '2', '٣' => '3', '٤' => '4', '٥' => '5', '٦' => '6', '٧' => '7', '٨' => '8', '٩' => '9',
+            '۰' => '0', '۱' => '1', '۲' => '2', '۳' => '3', '۴' => '4', '۵' => '5', '۶' => '6', '۷' => '7', '۸' => '8', '۹' => '9',
+            '٫' => '.', '٬' => ',', '−' => '-', ' ' => '', "\xC2\xA0" => '', '_' => '',
+        ) );
+        if ( preg_match( '/^-/', $s ) ) {
+            return new WP_Error( 'uask_chart_num', "Negative value \"{$raw}\" is not supported for bar charts." );
+        }
+        $has_comma = ( false !== strpos( $s, ',' ) );
+        $has_dot   = ( false !== strpos( $s, '.' ) );
+        if ( $has_comma && $has_dot ) {
+            $lc = strrpos( $s, ',' );
+            $ld = strrpos( $s, '.' );
+            if ( $lc > $ld ) {
+                // European: 1.400,50
+                $s = str_replace( '.', '', $s );
+                $s = str_replace( ',', '.', $s );
+            } else {
+                // US/UK: 1,400.50
+                $s = str_replace( ',', '', $s );
+            }
+        } elseif ( $has_comma ) {
+            if ( preg_match( '/^\d{1,3}(?:,\d{3})+$/', $s ) ) {
+                $s = str_replace( ',', '', $s );
+            } elseif ( preg_match( '/^\d+,\d+$/', $s ) && ! preg_match( '/^\d{1,3},\d{3}$/', $s ) ) {
+                $s = str_replace( ',', '.', $s );
+            } else {
+                return new WP_Error( 'uask_chart_num', "Ambiguous or malformed number \"{$raw}\"." );
+            }
+        }
+        if ( ! preg_match( '/^\d+(?:\.\d+)?$/', $s ) ) {
+            return new WP_Error( 'uask_chart_num', "Invalid numeric value \"{$raw}\"." );
+        }
+        $val = (float) $s;
+        if ( ! is_finite( $val ) || $val < 0 ) {
+            return new WP_Error( 'uask_chart_num', "Non-finite or negative value \"{$raw}\"." );
+        }
+        return $val;
+    }
+
+    /** Format chart value preserving exact decimal precision (never rounds 0.004 to 0). */
+    public static function format_chart_number( $value, $unit = '' ) {
+        $f = (float) $value;
+        if ( 0.0 === $f ) {
+            $num = '0';
+        } elseif ( floor( $f ) === $f ) {
+            $num = number_format( $f, 0, '.', ',' );
+        } else {
+            // Preserve up to 8 decimal places, trimming only trailing zeros.
+            $dec = sprintf( '%.8f', $f );
+            $dec = rtrim( rtrim( $dec, '0' ), '.' );
+            $parts = explode( '.', $dec, 2 );
+            $num = number_format( (float) $parts[0], 0, '.', ',' ) . ( isset( $parts[1] ) && '' !== $parts[1] ? '.' . $parts[1] : '' );
+        }
+        return $num . ( '' !== $unit ? ' ' . $unit : '' );
+    }
+
+    /**
+     * Build an accessible, zero-JS, zero-raw-SVG HTML/CSS horizontal bar chart with data table.
+     * Survives Stage 3 plugin cleanup intact. Never silently drops malformed rows or rounds 0.004 -> 0.
+     *
+     * @param array $spec Keys: title, unit, source, owner_calculation, require_source, date, region, takeaway, rows.
      * @return array|WP_Error Keys: html, total, max, row_count.
      */
     public static function build_chart_html( $spec ) {
-        $spec     = is_array( $spec ) ? $spec : array();
-        $title    = sanitize_text_field( (string) ( $spec['title'] ?? '' ) );
-        $unit     = sanitize_text_field( (string) ( $spec['unit'] ?? '' ) );
-        $source   = sanitize_text_field( (string) ( $spec['source'] ?? '' ) );
-        $date     = sanitize_text_field( (string) ( $spec['date'] ?? '' ) );
-        $region   = sanitize_text_field( (string) ( $spec['region'] ?? '' ) );
-        $takeaway = sanitize_text_field( (string) ( $spec['takeaway'] ?? '' ) );
-        $raw_rows = (array) ( $spec['rows'] ?? array() );
+        $spec       = is_array( $spec ) ? $spec : array();
+        $title      = sanitize_text_field( (string) ( $spec['title'] ?? '' ) );
+        $unit       = sanitize_text_field( (string) ( $spec['unit'] ?? '' ) );
+        $source     = sanitize_text_field( (string) ( $spec['source'] ?? '' ) );
+        $owner_calc = ! empty( $spec['owner_calculation'] );
+        $req_src    = ! empty( $spec['require_source'] );
+        $date       = sanitize_text_field( (string) ( $spec['date'] ?? '' ) );
+        $region     = sanitize_text_field( (string) ( $spec['region'] ?? '' ) );
+        $takeaway   = sanitize_text_field( (string) ( $spec['takeaway'] ?? '' ) );
+        $raw_rows   = (array) ( $spec['rows'] ?? array() );
 
-        $rows  = array();
-        $max   = 0.0;
-        $total = 0.0;
+        if ( '' === $source && $owner_calc ) {
+            $source = 'Owner calculation';
+        }
+        if ( $req_src && '' === $source ) {
+            return new WP_Error( 'uask_chart_source', 'Provide a traceable data source or check "Owner calculation".' );
+        }
+
+        $rows    = array();
+        $max     = 0.0;
+        $total   = 0.0;
+        $max_dec = 0;
+        $idx     = 0;
         foreach ( $raw_rows as $r ) {
-            if ( ! is_array( $r ) || ! isset( $r['label'], $r['value'] ) || ! is_numeric( $r['value'] ) ) {
-                continue;
+            ++$idx;
+            if ( ! is_array( $r ) ) {
+                return new WP_Error( 'uask_chart_row', "Row {$idx} is invalid." );
             }
-            $lbl = trim( sanitize_text_field( (string) $r['label'] ) );
-            $val = (float) $r['value'];
-            if ( '' === $lbl || ! is_finite( $val ) || $val < 0 ) {
-                continue;
+            $lbl = trim( sanitize_text_field( (string) ( $r['label'] ?? '' ) ) );
+            if ( '' === $lbl ) {
+                return new WP_Error( 'uask_chart_row', "Row {$idx} is missing a label." );
+            }
+            if ( ! array_key_exists( 'value', $r ) ) {
+                return new WP_Error( 'uask_chart_row', "Row {$idx} (\"{$lbl}\") is missing a value." );
+            }
+            $val = self::parse_chart_number( $r['value'] );
+            if ( is_wp_error( $val ) ) {
+                return new WP_Error( 'uask_chart_row', "Row {$idx} (\"{$lbl}\"): " . $val->get_error_message() );
+            }
+            $fmt_check = self::format_chart_number( $val, '' );
+            if ( false !== strpos( $fmt_check, '.' ) ) {
+                $max_dec = max( $max_dec, strlen( substr( $fmt_check, strpos( $fmt_check, '.' ) + 1 ) ) );
             }
             $rows[] = array( 'label' => $lbl, 'value' => $val );
             $total += $val;
@@ -881,7 +1336,7 @@ class UASK_Media_Tools {
             }
         }
         if ( count( $rows ) < 2 || $max <= 0 ) {
-            return new WP_Error( 'uask_chart_data', 'Not enough positive numeric data for a chart — use a structured table or text steps instead.' );
+            return new WP_Error( 'uask_chart_data', 'Provide at least 2 valid rows with at least one positive value — or use a structured table/text steps instead.' );
         }
         if ( '' === $title ) {
             $title = 'Data Comparison';
@@ -893,11 +1348,11 @@ class UASK_Media_Tools {
             '' !== $source ? 'Source: ' . $source : '',
         ) );
 
-        $bars = '';
+        $bars  = '';
         $trows = '';
         foreach ( $rows as $row ) {
-            $pct = round( ( $row['value'] / $max ) * 100, 1 );
-            $fmt = rtrim( rtrim( number_format( $row['value'], 2, '.', ',' ), '0' ), '.' ) . ( '' !== $unit ? ' ' . $unit : '' );
+            $pct = round( ( $row['value'] / $max ) * 100, 2 );
+            $fmt = self::format_chart_number( $row['value'], $unit );
             $bars .= '<div class="uask-chart-row" style="display:grid;grid-template-columns:minmax(90px,1fr) 2fr auto;gap:8px;align-items:center;margin:6px 0;">'
                 . '<span class="uask-chart-label">' . esc_html( $row['label'] ) . '</span>'
                 . '<span class="uask-chart-track" aria-hidden="true" style="display:block;height:14px;background:#e2e8f0;border-radius:7px;overflow:hidden;"><span class="uask-chart-fill" style="display:block;height:100%;background:#2563eb;width:' . esc_attr( (string) $pct ) . '%;"></span></span>'
@@ -917,10 +1372,11 @@ class UASK_Media_Tools {
             . ( ! empty( $meta_parts ) ? '<div class="uask-chart-meta" style="margin-top:6px;font-size:0.85em;color:#64748b;">' . esc_html( implode( ' · ', $meta_parts ) ) . '</div>' : '' )
             . '</figure>';
 
+        $prec = max( 2, min( 8, $max_dec ) );
         return array(
             'html'      => $html,
-            'total'     => round( $total, 2 ),
-            'max'       => round( $max, 2 ),
+            'total'     => round( $total, $prec ),
+            'max'       => round( $max, $prec ),
             'row_count' => count( $rows ),
         );
     }

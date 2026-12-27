@@ -18,7 +18,7 @@ if ( ! defined( 'DB_NAME' ) || 'uaskp8' !== DB_NAME || 'lab_' !== $table_prefix 
     exit( 2 );
 }
 wp_set_current_user( 1 );
-assert( '3.2.2' === UASK_VERSION && class_exists( 'UASK_Media_Tools' ) );
+assert( '3.2.3' === UASK_VERSION && class_exists( 'UASK_Media_Tools' ) );
 
 // 1. Internal link candidate finder reaches older post outside latest 40 AND skips self-link.
 $cat_id = wp_insert_term( 'Solar Pumps', 'category' );
@@ -88,7 +88,8 @@ $att_id = wp_insert_attachment( array( 'post_title' => 'P8 Test Img', 'post_mime
 assert( is_int( $att_id ) && $att_id > 0 );
 $wm_live = UASK_Media_Tools::apply_domain_watermark( $att_file, 'https://live.example.test', array( 'corner' => 'bottom-right', 'opacity' => 60, 'eligible' => 1, 'source_provider' => 'owner' ) );
 assert( is_array( $wm_live ) && is_file( $wm_live['derivative'] ) && hash_file( 'sha256', $att_file ) === $att_orig_hash );
-update_post_meta( $att_id, '_uask_wm_derivative', $wm_live['derivative'] );
+update_post_meta( $att_id, '_uask_wm_derivative', wp_slash( wp_normalize_path( $wm_live['derivative'] ) ) );
+assert( is_file( (string) get_post_meta( $att_id, '_uask_wm_derivative', true ) ), 'Saved _uask_wm_derivative path must survive wp_unslash and exist on disk!' );
 // Regenerate with different corner, confirm original remains untouched.
 $wm_regen = UASK_Media_Tools::apply_domain_watermark( $att_file, 'https://live.example.test', array( 'corner' => 'top-left', 'opacity' => 70, 'eligible' => 1, 'source_provider' => 'owner' ) );
 assert( is_array( $wm_regen ) && $wm_regen['derivative'] !== $wm_live['derivative'] && hash_file( 'sha256', $att_file ) === $att_orig_hash );
@@ -96,7 +97,34 @@ assert( is_array( $wm_regen ) && $wm_regen['derivative'] !== $wm_live['derivativ
 @unlink( $wm_regen['derivative'] );
 wp_delete_attachment( $att_id, true );
 @unlink( $att_file );
-echo "PASS P8-02b live attachment watermark regenerate/undo preserves pristine original & AJAX hooks wired\n";
+// v3.2.3 regression: atomic metadata validation rejects bad source URL BEFORE any write + rejects non-image ID + reference protection + chart precision.
+$meta_img = $up['basedir'] . '/p8-atomic-test.png';
+$im3 = imagecreatetruecolor( 360, 220 ); imagefilledrectangle( $im3, 0, 0, 360, 220, imagecolorallocate( $im3, 80, 90, 120 ) ); imagepng( $im3, $meta_img ); imagedestroy( $im3 );
+$mid = wp_insert_attachment( array( 'post_title' => 'Atomic Test', 'post_mime_type' => 'image/png', 'post_status' => 'inherit', 'post_excerpt' => 'Original Caption' ), $meta_img );
+update_post_meta( $mid, '_wp_attachment_image_alt', 'Original ALT' );
+update_post_meta( $mid, '_uask_media_provider', 'owner' );
+$bad_meta = UASK_Media_Tools::save_attachment_metadata_atomic( $mid, array( 'alt_text' => 'New Bad ALT', 'caption' => 'New Bad Cap', 'source_provider' => 'cc-by', 'source_url' => 'http://127.0.0.1/private' ) );
+assert( is_wp_error( $bad_meta ) );
+assert( 'Original ALT' === get_post_meta( $mid, '_wp_attachment_image_alt', true ) );
+assert( 'owner' === get_post_meta( $mid, '_uask_media_provider', true ) );
+assert( 'Original Caption' === get_post( $mid )->post_excerpt );
+$non_img = wp_insert_post( array( 'post_type' => 'post', 'post_status' => 'draft', 'post_title' => 'Not An Image', 'post_content' => 'Body' ) );
+assert( is_wp_error( UASK_Media_Tools::save_attachment_metadata_atomic( $non_img, array( 'source_provider' => 'owner' ) ) ) );
+// Reference check protects published post URL from deletion.
+$wm_ref = UASK_Media_Tools::apply_domain_watermark( $meta_img, 'ref.example.test', array( 'corner' => 'bottom-left', 'eligible' => 1, 'source_provider' => 'owner' ) );
+$ref_post = wp_insert_post( array( 'post_type' => 'post', 'post_status' => 'publish', 'post_title' => 'Uses Watermark', 'post_content' => '<img src="https://example.test/' . basename( $wm_ref['derivative'] ) . '">' ) );
+$refs_found = UASK_Media_Tools::find_derivative_references( $wm_ref['derivative'] );
+assert( 1 === count( $refs_found ) && $ref_post === $refs_found[0]['id'] );
+wp_delete_post( $ref_post, true );
+wp_delete_post( $non_img, true );
+@unlink( $wm_ref['derivative'] );
+wp_delete_attachment( $mid, true );
+@unlink( $meta_img );
+// Chart precision test.
+$pr = UASK_Media_Tools::parse_chart_rows_text( "Tiny, 0.004\nSmall, 2\nBig, 1,400" );
+$pc = UASK_Media_Tools::build_chart_html( array( 'title' => 'Precision', 'source' => 'Measured', 'require_source' => true, 'rows' => $pr ) );
+assert( is_array( $pc ) && 3 === $pc['row_count'] && false !== strpos( $pc['html'], '0.004' ) && false !== strpos( $pc['html'], '1,400' ) );
+echo "PASS P8-02b live attachment watermark, atomic meta rollback, non-image reject, reference protection & chart precision\n";
 assert( in_array( 'includes/class-media-tools.php', UASK_Cleanup::stage2_paths(), true ) );
 assert( '6c07ca1298090f95fa546cb03cfc41bf39f026da536491d8effa97cce21c56d2' === hash_file( 'sha256', UASK_PATH . 'assets/admin.css' ) );
 $mu = UASK_Cleanup::build_mu_runtime_code();

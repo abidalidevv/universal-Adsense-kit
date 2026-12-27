@@ -204,11 +204,15 @@ class UASK_Deep_Health {
         $issues = array_values( $state['major_issues'] ?? array() );
         $order = array( 'CRITICAL' => 0, 'HIGH' => 1, 'MEDIUM' => 2 );
         usort( $issues, static function ( $a, $b ) use ( $order ) { return $order[ $a['severity'] ] <=> $order[ $b['severity'] ]; } );
-        $report = array(
-            'completed_at' => current_time( 'mysql' ), 'overall_score' => $audit['score'], 'grade' => $audit['decision'],
+        $r3      = isset( $audit['readiness_v3'] ) && is_array( $audit['readiness_v3'] ) ? $audit['readiness_v3'] : null;
+        $eff_sc  = $r3 ? (int) $r3['score_capped'] : (int) $audit['score'];
+        $eff_dec = $r3 && ! empty( $r3['decision'] ) ? (string) $r3['decision'] : (string) $audit['decision'];
+        $blocked = $r3 ? ! $r3['ready_internal'] : (bool) ( $audit['critical'] || $audit['failed'] );
+        $report  = array(
+            'completed_at' => current_time( 'mysql' ), 'overall_score' => $eff_sc, 'raw_score' => (int) $audit['score'], 'grade' => $eff_dec,
             'pillars' => $pillars, 'major_issues' => $issues, 'logs' => $state['logs'], 'coverage' => $audit['coverage'],
-            'blocked' => (bool) ( $audit['critical'] || $audit['failed'] ), 'decision' => $audit['decision'],
-            'complete' => $audit['coverage']['complete'] && ! $audit['pending'] && ! $audit['failed'], 'job' => $state['job'],
+            'blocked' => $blocked, 'decision' => $eff_dec,
+            'complete' => $audit['coverage']['complete'] && ! $audit['pending'] && ! $audit['failed'] && ( ! $r3 || ! empty( $r3['ready_internal'] ) ), 'job' => $state['job'],
         );
         if ( ! $save ) {
             return $report;

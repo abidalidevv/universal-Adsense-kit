@@ -354,9 +354,15 @@ class UASK_Readiness_Report {
             } elseif ( ! $saw_strategy_id ) {
                 ++$buckets['owner_strategy']['pass'];
             }
+        } else {
+            if ( ! $saw_strategy_id ) {
+                ++$buckets['owner_strategy']['unknown'];
+            }
+            $has_unk    = true;
+            $blockers[] = '[unknown] Missing owner strategy inventory evidence.';
         }
 
-        // Enforce P3 Original Contribution Checker completeness when supplied.
+        // Enforce P3 Original Contribution Checker completeness (mandatory — missing evidence blocks 100%).
         $p3 = isset( $audit['contribution_summary'] ) && is_array( $audit['contribution_summary'] ) ? $audit['contribution_summary'] : null;
         if ( is_array( $p3 ) ) {
             $p3_crit = (int) ( $p3['critical'] ?? 0 );
@@ -390,6 +396,18 @@ class UASK_Readiness_Report {
             } elseif ( ! $saw_p3_id ) {
                 ++$buckets['content_contribution']['pass'];
             }
+        } else {
+            if ( ! $saw_p3_id ) {
+                ++$buckets['content_contribution']['unknown'];
+            }
+            $has_unk    = true;
+            $blockers[] = '[unknown] Missing P3 Original Contribution Checker evidence.';
+        }
+
+        // Flag incomplete/truncated inventory scans explicitly.
+        if ( ! empty( $audit['inventory_truncated'] ) ) {
+            $has_unk    = true;
+            $blockers[] = '[unknown] Post inventory scan reached pagination ceiling; coverage is incomplete.';
         }
 
         $total_items = max( 0, (int) ( $coverage['total'] ?? 0 ) );
@@ -405,10 +423,18 @@ class UASK_Readiness_Report {
         if ( $has_crit ) {
             $capped_score = min( $capped_score, 69 );
         }
+        $decision = $has_crit
+            ? 'WAIT · critical issue'
+            : ( $has_fix
+                ? 'WAIT · fixes required'
+                : ( $has_unk || $blocked
+                    ? 'INCOMPLETE · review evidence'
+                    : 'Kit & owner readiness checks passed' ) );
 
         return array(
             'score_capped'         => $capped_score,
             'raw_score'            => $raw_score,
+            'decision'             => $decision,
             'coverage_pct'         => $cov_pct,
             'ready_internal'       => ! $blocked,
             'excluded_na'          => $excluded_na,

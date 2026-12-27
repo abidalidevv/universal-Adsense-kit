@@ -21,7 +21,8 @@ class UASK_Independence_Tools {
     }
 
     /**
-     * Collect a sanitized signature from the live WordPress database (zero credentials/emails/drafts).
+     * Collect a sanitized signature from the live WordPress database via bounded pagination
+     * (zero credentials/emails/drafts; explicitly reports complete vs sampled coverage).
      *
      * @return array
      */
@@ -31,44 +32,79 @@ class UASK_Independence_Tools {
         $design  = function_exists( 'ap_get_design_settings' ) ? (array) ap_get_design_settings() : (array) get_option( 'uask_design_settings', array() );
         $lang    = class_exists( 'UASK_Languages' ) ? (string) UASK_Languages::current_lang() : (string) get_option( 'uask_site_language', 'en' );
 
-        $titles = array();
+        $titles        = array();
+        $titles_total  = 0;
+        $titles_cap    = 1000;
+        $titles_sample = false;
         if ( function_exists( 'get_posts' ) ) {
-            $posts = get_posts( array(
-                'post_type'      => 'post',
-                'post_status'    => 'publish',
-                'has_password'   => false,
-                'posts_per_page' => 80,
-                'fields'         => 'ids',
-            ) );
-            foreach ( (array) $posts as $pid ) {
-                $t = (string) get_the_title( (int) $pid );
-                if ( '' !== trim( $t ) ) {
-                    $titles[] = $t;
-                }
+            if ( function_exists( 'wp_count_posts' ) ) {
+                $titles_total = (int) ( wp_count_posts( 'post' )->publish ?? 0 );
             }
+            $paged = 1;
+            do {
+                $batch = get_posts( array(
+                    'post_type'      => 'post',
+                    'post_status'    => 'publish',
+                    'has_password'   => false,
+                    'posts_per_page' => 100,
+                    'paged'          => $paged,
+                    'orderby'        => 'ID',
+                    'order'          => 'ASC',
+                    'fields'         => 'ids',
+                ) );
+                foreach ( (array) $batch as $pid ) {
+                    $t = (string) get_the_title( (int) $pid );
+                    if ( '' !== trim( $t ) ) {
+                        $titles[] = $t;
+                    }
+                    if ( count( $titles ) >= $titles_cap ) {
+                        $titles_sample = ( $titles_total > $titles_cap ) || count( $batch ) === 100;
+                        break 2;
+                    }
+                }
+                ++$paged;
+            } while ( count( (array) $batch ) === 100 );
         }
 
         $media_hashes = array();
+        $media_total  = 0;
+        $media_cap    = 500;
+        $media_sample = false;
         if ( function_exists( 'get_posts' ) && function_exists( 'get_attached_file' ) ) {
-            $atts = get_posts( array(
-                'post_type'      => 'attachment',
-                'post_mime_type' => 'image',
-                'post_status'    => 'inherit',
-                'posts_per_page' => 80,
-                'fields'         => 'ids',
-            ) );
-            foreach ( (array) $atts as $aid ) {
-                $f = get_attached_file( (int) $aid );
-                if ( $f && is_file( $f ) && (int) @filesize( $f ) <= 8 * 1024 * 1024 ) {
-                    $h = @hash_file( 'sha256', $f );
-                    if ( is_string( $h ) && '' !== $h ) {
-                        $media_hashes[] = substr( $h, 0, 24 );
+            $paged = 1;
+            do {
+                $atts = get_posts( array(
+                    'post_type'      => 'attachment',
+                    'post_mime_type' => 'image',
+                    'post_status'    => 'inherit',
+                    'posts_per_page' => 100,
+                    'paged'          => $paged,
+                    'orderby'        => 'ID',
+                    'order'          => 'ASC',
+                    'fields'         => 'ids',
+                ) );
+                foreach ( (array) $atts as $aid ) {
+                    ++$media_total;
+                    if ( count( $media_hashes ) >= $media_cap ) {
+                        $media_sample = true;
+                        continue;
+                    }
+                    $f = get_attached_file( (int) $aid );
+                    if ( $f && is_file( $f ) && (int) @filesize( $f ) <= 8 * 1024 * 1024 ) {
+                        $h = @hash_file( 'sha256', $f );
+                        if ( is_string( $h ) && '' !== $h ) {
+                            $media_hashes[] = substr( $h, 0, 24 );
+                        }
                     }
                 }
+                ++$paged;
+            } while ( count( (array) $atts ) === 100 && $paged <= 20 );
+            if ( $paged > 20 ) {
+                $media_sample = true;
             }
         }
 
-        return self::build_site_signature( array(
+        $sig = self::build_site_signature( array(
             'domain'       => $host,
             'niche'        => (string) ( $profile['niche'] ?? 'general' ),
             'language'     => $lang,
@@ -76,6 +112,12 @@ class UASK_Independence_Tools {
             'titles'       => $titles,
             'media_hashes' => $media_hashes,
         ) );
+        $sig['titles_total']    = max( $titles_total, count( $titles ) );
+        $sig['titles_included'] = count( $titles );
+        $sig['media_total']     = max( $media_total, count( $media_hashes ) );
+        $sig['media_included']  = count( $media_hashes );
+        $sig['coverage_mode']   = ( $titles_sample || $media_sample || ! empty( $sig['sampled'] ) ) ? 'sampled' : 'complete';
+        return $sig;
     }
 
     /**
@@ -107,22 +149,25 @@ class UASK_Independence_Tools {
             'reading_width'  => sanitize_key( (string) ( $design['reading_width'] ?? 'standard' ) ),
         );
         $tokens = array();
-        foreach ( array_slice( (array) ( $raw['topic_tokens'] ?? array() ), 0, 80 ) as $tok ) {
+        $raw_tokens = (array) ( $raw['topic_tokens'] ?? array() );
+        foreach ( array_slice( $raw_tokens, 0, 500 ) as $tok ) {
             $t = strtolower( trim( sanitize_text_field( (string) $tok ) ) );
             if ( '' !== $t && false === strpos( $t, '@' ) ) {
                 $tokens[] = substr( $t, 0, 48 );
             }
         }
         $media = array();
-        foreach ( array_slice( (array) ( $raw['media_hashes'] ?? array() ), 0, 80 ) as $mh ) {
+        $raw_media = (array) ( $raw['media_hashes'] ?? array() );
+        foreach ( array_slice( $raw_media, 0, 500 ) as $mh ) {
             $clean = strtolower( trim( (string) $mh ) );
             if ( preg_match( '/^[a-f0-9]{12,64}$/', $clean ) ) {
                 $media[] = $clean;
             }
         }
         $domain = strtolower( trim( sanitize_text_field( (string) $raw['domain_label'] ) ) );
+        $cov_mode = ( 'sampled' === ( $raw['coverage_mode'] ?? '' ) || count( $raw_tokens ) > 500 || count( $raw_media ) > 500 ) ? 'sampled' : 'complete';
         return array(
-            'schema_version'   => 1,
+            'schema_version'   => 2,
             'site_id'          => substr( hash( 'sha256', $domain ), 0, 12 ),
             'domain_label'     => substr( $domain, 0, 120 ),
             'niche'            => sanitize_key( (string) ( $raw['niche'] ?? 'general' ) ),
@@ -131,6 +176,7 @@ class UASK_Independence_Tools {
             'design_signature' => substr( hash( 'sha256', wp_json_encode( $ds_keys ) ), 0, 16 ),
             'topic_tokens'     => array_values( array_unique( $tokens ) ),
             'media_hashes'     => array_values( array_unique( $media ) ),
+            'coverage_mode'    => $cov_mode,
         );
     }
 
@@ -157,8 +203,8 @@ class UASK_Independence_Tools {
         $raw = trim( (string) wp_unslash( $_POST['signatures_json'] ?? '' ) );
         $uid = get_current_user_id();
         $ret = wp_get_referer() ?: admin_url( 'admin.php?page=uask-audit#uask-independence-panel' );
-        if ( strlen( $raw ) > 262144 ) {
-            set_transient( 'uask_sig_cmp_' . $uid, array( 'error' => 'Payload exceeds 256 KB offline comparison limit.' ), 600 );
+        if ( strlen( $raw ) > 1048576 ) {
+            set_transient( 'uask_sig_cmp_' . $uid, array( 'error' => 'Payload exceeds 1 MB offline comparison limit.' ), 600 );
             wp_safe_redirect( $ret );
             exit;
         }
@@ -173,7 +219,12 @@ class UASK_Independence_Tools {
                 wp_safe_redirect( $ret );
                 exit;
             }
-            $items = isset( $decoded['domain_label'] ) ? array( $decoded ) : array_slice( array_values( $decoded ), 0, 50 );
+            $items = isset( $decoded['domain_label'] ) ? array( $decoded ) : array_values( $decoded );
+            if ( count( $items ) > 250 ) {
+                set_transient( 'uask_sig_cmp_' . $uid, array( 'error' => 'Too many signatures in one upload (max 250 per offline comparison run; split larger portfolios).' ), 600 );
+                wp_safe_redirect( $ret );
+                exit;
+            }
             foreach ( $items as $item ) {
                 $clean = self::sanitize_imported_signature( $item );
                 if ( is_wp_error( $clean ) ) {
@@ -185,7 +236,7 @@ class UASK_Independence_Tools {
             }
         }
         if ( count( $list ) < 2 ) {
-            set_transient( 'uask_sig_cmp_' . $uid, array( 'error' => 'Provide at least 2 site signatures to compare (or include current site + 1 exported JSON).' ), 600 );
+            set_transient( 'uask_sig_cmp_' . $uid, array( 'error' => 'Provide at least 2 unique site signatures to compare (or include current site + 1 exported JSON).' ), 600 );
             wp_safe_redirect( $ret );
             exit;
         }
@@ -230,7 +281,8 @@ class UASK_Independence_Tools {
               $r = $last['result']; ?>
             <div class="notice notice-info inline" style="margin-top:8px;padding:8px 12px;">
               <p style="margin:0;">
-                <strong>Compared <?php echo (int) $r['sites_compared']; ?> site(s) locally:</strong>
+                <strong>Compared <?php echo (int) $r['sites_compared']; ?> unique site(s) locally</strong>
+                (<?php echo (int) ( $r['pairs_checked'] ?? 0 ); ?> pairs &middot; <?php echo (int) ( $r['batches'] ?? 1 ); ?> batch(es) &middot; coverage: <code><?php echo esc_html( (string) ( $r['coverage_mode'] ?? 'complete' ) ); ?></code><?php if ( ! empty( $r['duplicates_skipped'] ) ) : ?> &middot; <?php echo (int) $r['duplicates_skipped']; ?> duplicate(s) skipped<?php endif; ?>):
                 Design clones: <strong><?php echo count( $r['design_clones'] ); ?></strong> &middot;
                 Topic overlaps (&ge;50%): <strong><?php echo count( $r['topic_overlaps'] ); ?></strong> &middot;
                 Shared media hashes: <strong><?php echo count( $r['stock_reuse'] ); ?></strong>
@@ -366,64 +418,120 @@ class UASK_Independence_Tools {
         ksort( $topic_tokens );
         ksort( $media );
 
+        $tok_keys   = array_keys( $topic_tokens );
+        $media_keys = array_keys( $media );
+        $tok_cap    = 500;
+        $media_cap  = 500;
+        $sampled    = ( count( $tok_keys ) > $tok_cap || count( $media_keys ) > $media_cap );
+
         return array(
-            'schema_version'   => 1,
+            'schema_version'   => 2,
             'site_id'          => substr( hash( 'sha256', $domain ), 0, 12 ),
             'domain_label'     => '' !== $domain ? $domain : 'unknown-site',
             'niche'            => $niche,
             'language'         => $lang,
             'design'           => $ds_keys,
             'design_signature' => substr( hash( 'sha256', wp_json_encode( $ds_keys ) ), 0, 16 ),
-            'topic_tokens'     => array_slice( array_keys( $topic_tokens ), 0, 80 ),
-            'media_hashes'     => array_slice( array_keys( $media ), 0, 80 ),
+            'topic_tokens'     => array_slice( $tok_keys, 0, $tok_cap ),
+            'media_hashes'     => array_slice( $media_keys, 0, $media_cap ),
+            'sampled'          => $sampled,
+            'coverage_mode'    => $sampled ? 'sampled' : 'complete',
         );
     }
 
     /**
-     * Compare sanitized local site signatures offline to catch accidental cloning across domains.
+     * Compare sanitized local site signatures offline using bounded cross-batch pairing.
+     * Supports 100–150+ sites without truncating at 50; deduplicates duplicate site_ids
+     * to prevent self-comparison; explicitly discloses complete vs sampled coverage.
      *
      * @param array $signatures List of outputs from build_site_signature().
+     * @param int   $batch_size Bounded batch size for cross-batch comparison.
      * @return array
      */
-    public static function compare_local_signatures( $signatures ) {
-        $list             = array_values( array_filter( (array) $signatures, 'is_array' ) );
-        $design_clones    = array();
-        $topic_overlaps   = array();
-        $stock_reuse      = array();
-        $count            = count( $list );
+    public static function compare_local_signatures( $signatures, $batch_size = 25 ) {
+        $seen               = array();
+        $list               = array();
+        $duplicates_skipped = 0;
+        $any_sampled        = false;
+        foreach ( (array) $signatures as $sig ) {
+            if ( ! is_array( $sig ) ) {
+                continue;
+            }
+            $dom = strtolower( trim( (string) ( $sig['domain_label'] ?? '' ) ) );
+            $sid = (string) ( $sig['site_id'] ?? ( '' !== $dom ? substr( hash( 'sha256', $dom ), 0, 12 ) : '' ) );
+            if ( '' !== $sid && isset( $seen[ $sid ] ) ) {
+                ++$duplicates_skipped;
+                continue;
+            }
+            if ( '' !== $sid ) {
+                $seen[ $sid ] = true;
+            }
+            if ( ! empty( $sig['sampled'] ) || 'sampled' === ( $sig['coverage_mode'] ?? '' ) ) {
+                $any_sampled = true;
+            }
+            $list[] = $sig;
+        }
 
-        for ( $i = 0; $i < $count; $i++ ) {
-            for ( $j = $i + 1; $j < $count; $j++ ) {
-                $a = $list[ $i ];
-                $b = $list[ $j ];
-                $pair = ( $a['domain_label'] ?? $i ) . ' <-> ' . ( $b['domain_label'] ?? $j );
+        $bs            = max( 5, min( 100, (int) $batch_size ) );
+        $chunks        = array_chunk( $list, $bs );
+        $chunk_count   = count( $chunks );
+        $design_clones = array();
+        $topic_overlaps = array();
+        $stock_reuse   = array();
+        $pairs_checked = 0;
 
-                if ( ! empty( $a['design_signature'] ) && $a['design_signature'] === ( $b['design_signature'] ?? '' ) ) {
-                    $design_clones[] = array( 'pair' => $pair, 'design_signature' => $a['design_signature'] );
+        $compare_pair = static function ( $a, $b, $ia, $ib ) use ( &$design_clones, &$topic_overlaps, &$stock_reuse, &$pairs_checked ) {
+            ++$pairs_checked;
+            $pair = ( $a['domain_label'] ?? $ia ) . ' <-> ' . ( $b['domain_label'] ?? $ib );
+            if ( ! empty( $a['design_signature'] ) && $a['design_signature'] === ( $b['design_signature'] ?? '' ) ) {
+                $design_clones[] = array( 'pair' => $pair, 'design_signature' => $a['design_signature'] );
+            }
+            $ta = (array) ( $a['topic_tokens'] ?? array() );
+            $tb = (array) ( $b['topic_tokens'] ?? array() );
+            if ( ! empty( $ta ) && ! empty( $tb ) ) {
+                $inter = count( array_intersect( $ta, $tb ) );
+                $union = count( array_unique( array_merge( $ta, $tb ) ) );
+                $sim   = $union > 0 ? ( $inter / $union ) : 0.0;
+                if ( $sim >= 0.5 ) {
+                    $topic_overlaps[] = array( 'pair' => $pair, 'similarity' => round( $sim, 2 ) );
                 }
+            }
+            $ma = (array) ( $a['media_hashes'] ?? array() );
+            $mb = (array) ( $b['media_hashes'] ?? array() );
+            $shared_media = array_values( array_intersect( $ma, $mb ) );
+            if ( ! empty( $shared_media ) ) {
+                $stock_reuse[] = array( 'pair' => $pair, 'shared_count' => count( $shared_media ) );
+            }
+        };
 
-                $ta = (array) ( $a['topic_tokens'] ?? array() );
-                $tb = (array) ( $b['topic_tokens'] ?? array() );
-                if ( ! empty( $ta ) && ! empty( $tb ) ) {
-                    $inter = count( array_intersect( $ta, $tb ) );
-                    $union = count( array_unique( array_merge( $ta, $tb ) ) );
-                    $sim   = $union > 0 ? ( $inter / $union ) : 0.0;
-                    if ( $sim >= 0.5 ) {
-                        $topic_overlaps[] = array( 'pair' => $pair, 'similarity' => round( $sim, 2 ) );
+        for ( $bi = 0; $bi < $chunk_count; $bi++ ) {
+            $ca = $chunks[ $bi ];
+            $na = count( $ca );
+            // Intra-batch unique pairs.
+            for ( $i = 0; $i < $na; $i++ ) {
+                for ( $j = $i + 1; $j < $na; $j++ ) {
+                    $compare_pair( $ca[ $i ], $ca[ $j ], $bi * $bs + $i, $bi * $bs + $j );
+                }
+            }
+            // Cross-batch unique pairs.
+            for ( $bj = $bi + 1; $bj < $chunk_count; $bj++ ) {
+                $cb = $chunks[ $bj ];
+                $nb = count( $cb );
+                for ( $i = 0; $i < $na; $i++ ) {
+                    for ( $j = 0; $j < $nb; $j++ ) {
+                        $compare_pair( $ca[ $i ], $cb[ $j ], $bi * $bs + $i, $bj * $bs + $j );
                     }
-                }
-
-                $ma = (array) ( $a['media_hashes'] ?? array() );
-                $mb = (array) ( $b['media_hashes'] ?? array() );
-                $shared_media = array_values( array_intersect( $ma, $mb ) );
-                if ( ! empty( $shared_media ) ) {
-                    $stock_reuse[] = array( 'pair' => $pair, 'shared_count' => count( $shared_media ) );
                 }
             }
         }
 
         return array(
-            'sites_compared'      => $count,
+            'sites_compared'      => count( $list ),
+            'duplicates_skipped'  => $duplicates_skipped,
+            'pairs_checked'       => $pairs_checked,
+            'batches'             => $chunk_count,
+            'batch_size'          => $bs,
+            'coverage_mode'       => $any_sampled ? 'sampled' : 'complete',
             'design_clones'       => $design_clones,
             'topic_overlaps'      => $topic_overlaps,
             'stock_reuse'         => $stock_reuse,

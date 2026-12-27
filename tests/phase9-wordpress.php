@@ -18,7 +18,7 @@ if ( ! defined( 'DB_NAME' ) || 'uaskp9' !== DB_NAME || 'lab_' !== $table_prefix 
     exit( 2 );
 }
 wp_set_current_user( 1 );
-assert( '3.2.2' === UASK_VERSION && class_exists( 'UASK_Readiness_Report' ) );
+assert( '3.2.3' === UASK_VERSION && class_exists( 'UASK_Readiness_Report' ) );
 
 // 1. Live Readiness Audit includes separated readiness_v3 5-bucket summary & hard 100% cap.
 $audit = UASK_Readiness_Audit::run_audit();
@@ -31,7 +31,7 @@ echo "PASS P9-01 live audit returns 5-bucket readiness_v3 & blocks false 100%\n"
 // 2. Sanitized evidence export (schema v2) contains owner_strategy, contribution_summary & zero secrets.
 $exp = UASK_Readiness_Report::export_evidence( $audit );
 $json = wp_json_encode( $exp );
-assert( 2 === $exp['schema_version'] && '3.2.2' === $exp['uask_version'] && isset( $exp['owner_strategy'], $exp['contribution_summary'], $exp['checks'] ) );
+assert( 2 === $exp['schema_version'] && '3.2.3' === $exp['uask_version'] && isset( $exp['owner_strategy'], $exp['contribution_summary'], $exp['checks'] ) );
 assert( false === stripos( $json, 'api_key' ) && false === stripos( $json, 'sk-or-' ) );
 echo "PASS P9-02 sanitized evidence export schema v2 verified\n";
 
@@ -51,11 +51,12 @@ assert( ! $a29['readiness_v3']['ready_internal'] && $a29['readiness_v3']['score_
 assert( $a29['contribution_summary']['unchecked'] >= 29 && ! empty( $a29['contribution_summary']['flagged'] ) );
 // Valid N/A check excluded cleanly (never counted as fix/blocker!).
 $syn_na = UASK_Readiness_Report::build_summary( array(
-    'score'        => 100,
-    'coverage'     => array( 'total' => 30, 'processed' => 30, 'stale' => false ),
-    'owner_target' => 30,
-    'published'    => 30,
-    'checks'       => array( array( 'check_id' => 'policy_seller', 'report_bucket' => 'policy_access', 'title' => 'Public root ads.txt seller match', 'status' => 'na', 'detail' => 'No Pub ID set yet.', 'severity' => 'review' ) ),
+    'score'                => 100,
+    'coverage'             => array( 'total' => 30, 'processed' => 30, 'stale' => false ),
+    'owner_target'         => 30,
+    'published'            => 30,
+    'contribution_summary' => array( 'total' => 30, 'reviewed' => 30, 'unchecked' => 0, 'stale' => 0, 'critical' => 0, 'weak' => 0, 'pending' => 0, 'is_complete' => true ),
+    'checks'               => array( array( 'check_id' => 'policy_seller', 'report_bucket' => 'policy_access', 'title' => 'Public root ads.txt seller match', 'status' => 'na', 'detail' => 'No Pub ID set yet.', 'severity' => 'review' ) ),
 ) );
 assert( $syn_na['ready_internal'] && 100 === $syn_na['score_capped'] && 1 === $syn_na['excluded_na'] );
 // Add 30th long + 1 short post, verify short triggers needs_short_review until documented exception added!
@@ -74,6 +75,44 @@ assert( $a31_p3['contribution_summary']['critical'] >= 1 && $a31_p3['readiness_v
 delete_option( UASK_Readiness_Report::STRATEGY_EXC_OPT );
 foreach ( $created as $cid ) { wp_delete_post( $cid, true ); }
 echo "PASS P9-02b live WP 29/30/30+1/exception, valid N/A & P3 contribution integration verified\n";
+
+// 2c. Paginated live post inventory test: 501 and 1,001 published posts (no silent 500-post cutoff!).
+global $wpdb;
+$now_dt = current_time( 'mysql' );
+$now_gmt = current_time( 'mysql', 1 );
+$inserted_bulk = array();
+// Clean baseline posts temporarily to measure exact counts cleanly (restore none needed in disposable DB).
+$existing_ids = $wpdb->get_col( "SELECT ID FROM {$wpdb->posts} WHERE post_type='post' AND post_status='publish'" );
+foreach ( array( 501, 1001 ) as $target_n ) {
+    $cur_n = (int) $wpdb->get_var( "SELECT COUNT(*) FROM {$wpdb->posts} WHERE post_type='post' AND post_status='publish'" );
+    $need = max( 0, $target_n - $cur_n );
+    for ( $b = 0; $b < $need; $b++ ) {
+        $wpdb->insert( $wpdb->posts, array(
+            'post_author' => 1, 'post_date' => $now_dt, 'post_date_gmt' => $now_gmt,
+            'post_content' => '<p>Synthetic bulk article for pagination verification.</p>',
+            'post_title' => 'Bulk Post ' . ( $cur_n + $b + 1 ),
+            'post_status' => 'publish', 'post_type' => 'post',
+            'post_name' => 'bulk-post-' . ( $cur_n + $b + 1 ),
+            'post_modified' => $now_dt, 'post_modified_gmt' => $now_gmt,
+        ) );
+        $inserted_bulk[] = (int) $wpdb->insert_id;
+    }
+    wp_cache_flush();
+    $ab = UASK_Readiness_Audit::run_audit();
+    assert( $target_n === (int) $ab['inventory_total'] && ! $ab['inventory_truncated'], "Expected {$target_n} got {$ab['inventory_total']}" );
+    assert( $target_n === (int) $ab['contribution_summary']['total'], "P3 missed posts at {$target_n}: {$ab['contribution_summary']['total']}" );
+}
+// Verify missing evidence explicitly blocks 100%.
+$miss = UASK_Readiness_Report::build_summary( array( 'score' => 100, 'coverage' => array( 'total' => 30, 'processed' => 30 ), 'checks' => array( array( 'check_id' => 'tech_https', 'report_bucket' => 'technical_coverage', 'status' => 'pass', 'severity' => 'critical' ) ) ) );
+assert( ! $miss['ready_internal'] && $miss['score_capped'] <= 99 );
+// Clean bulk rows.
+if ( $inserted_bulk ) {
+    foreach ( array_chunk( $inserted_bulk, 200 ) as $chk_ids ) {
+        $wpdb->query( "DELETE FROM {$wpdb->posts} WHERE ID IN (" . implode( ',', array_map( 'intval', $chk_ids ) ) . ')' );
+    }
+    wp_cache_flush();
+}
+echo "PASS P9-02c paginated inventory verified at 501 & 1,001 published posts + missing-evidence block\n";
 
 // 3. Rejection recovery log records exact message and resolves after manual retest.
 delete_option( UASK_Readiness_Report::REJECTION_OPT );

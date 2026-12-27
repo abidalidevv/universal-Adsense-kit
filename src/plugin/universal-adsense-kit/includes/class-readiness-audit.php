@@ -488,50 +488,77 @@ class UASK_Readiness_Audit {
             'owner_target'         => $plan,
             'owner_strategy'       => $owner_strategy,
             'contribution_summary' => $p3_summary,
+            'inventory_truncated'  => ! empty( $inv_data['truncated'] ),
+            'inventory_total'      => (int) ( $inv_data['total_found'] ?? count( $inv_data['items'] ) ),
             'published'            => (int) wp_count_posts( 'post' )->publish,
             'job'                  => $scan['job'] ?? '',
         );
         if ( class_exists( 'UASK_Readiness_Report' ) ) {
             $res['readiness_v3'] = UASK_Readiness_Report::build_summary( $res );
+            $res['score_capped'] = $res['readiness_v3']['score_capped'];
+            $res['decision']     = $res['readiness_v3']['decision'];
         }
         return $res;
     }
 
     /**
-     * Collect live published posts for Owner Strategy & P3 Contribution checks.
+     * Collect live published posts via bounded pagination (replaces the old 500-post cutoff).
+     * Processes 100 posts/page up to 5,000 published posts, explicitly reporting truncation if exceeded.
      *
-     * @return array{posts:array,items:array}
+     * @return array{posts:array,items:array,total_found:int,truncated:bool}
      */
     private static function collect_live_post_inventory() {
-        $posts = get_posts( array(
-            'post_type'      => 'post',
-            'post_status'    => 'publish',
-            'posts_per_page' => 500,
-            'orderby'        => 'ID',
-            'order'          => 'ASC',
-        ) );
-        $items    = array();
-        $eligible = array();
-        foreach ( (array) $posts as $p ) {
-            if ( ! $p || 'post' !== $p->post_type || 'publish' !== $p->post_status ) {
-                continue;
+        $items       = array();
+        $eligible    = array();
+        $paged       = 1;
+        $per_page    = 100;
+        $max_pages   = 50; // 5,000 posts bounded safety ceiling
+        $total_found = (int) ( wp_count_posts( 'post' )->publish ?? 0 );
+        $truncated   = false;
+        do {
+            $posts = get_posts( array(
+                'post_type'      => 'post',
+                'post_status'    => 'publish',
+                'posts_per_page' => $per_page,
+                'paged'          => $paged,
+                'orderby'        => 'ID',
+                'order'          => 'ASC',
+            ) );
+            foreach ( (array) $posts as $p ) {
+                if ( ! $p || 'post' !== $p->post_type || 'publish' !== $p->post_status ) {
+                    continue;
+                }
+                $prot  = '' !== (string) $p->post_password;
+                $plain = html_entity_decode( wp_strip_all_tags( strip_shortcodes( (string) $p->post_content ) ), ENT_QUOTES, 'UTF-8' );
+                $words = (int) preg_match_all( '/[\p{L}\p{N}\p{M}]+/u', $plain );
+                $items[] = array(
+                    'id'        => (int) $p->ID,
+                    'title'     => (string) $p->post_title,
+                    'type'      => 'post',
+                    'status'    => 'publish',
+                    'protected' => $prot,
+                    'words'     => $words,
+                );
+                if ( ! $prot ) {
+                    $eligible[] = $p;
+                }
             }
-            $prot  = '' !== (string) $p->post_password;
-            $plain = html_entity_decode( wp_strip_all_tags( strip_shortcodes( (string) $p->post_content ) ), ENT_QUOTES, 'UTF-8' );
-            $words = (int) preg_match_all( '/[\p{L}\p{N}\p{M}]+/u', $plain );
-            $items[] = array(
-                'id'        => (int) $p->ID,
-                'title'     => (string) $p->post_title,
-                'type'      => 'post',
-                'status'    => 'publish',
-                'protected' => $prot,
-                'words'     => $words,
-            );
-            if ( ! $prot ) {
-                $eligible[] = $p;
+            $fetched = count( (array) $posts );
+            ++$paged;
+            if ( $paged > $max_pages && $fetched === $per_page ) {
+                $truncated = true;
+                break;
             }
+        } while ( $fetched === $per_page );
+        if ( $total_found > count( $items ) ) {
+            $truncated = true;
         }
-        return array( 'posts' => $eligible, 'items' => $items );
+        return array(
+            'posts'       => $eligible,
+            'items'       => $items,
+            'total_found' => max( $total_found, count( $items ) ),
+            'truncated'   => $truncated,
+        );
     }
 
     /**
@@ -724,7 +751,7 @@ class UASK_Readiness_Audit {
             <div>
               <h2 style="margin:0 0 6px;">
                 <?php
-                    echo esc_html( $audit['decision'] );
+                    echo esc_html( $r3 ? $r3['decision'] : $audit['decision'] );
                 ?>
               </h2>
               <p style="margin:0;color:#475569;">

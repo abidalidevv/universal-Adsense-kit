@@ -913,10 +913,12 @@ class UASK_Content_Ops {
         $host    = sanitize_file_name( (string) wp_parse_url( home_url(), PHP_URL_HOST ) );
 
         if ( 'md' === $fmt ) {
+            $eff_score = isset( $audit['readiness_v3']['score_capped'] ) ? (int) $audit['readiness_v3']['score_capped'] : (int) $audit['score'];
+            $eff_dec   = isset( $audit['readiness_v3']['decision'] ) ? (string) $audit['readiness_v3']['decision'] : (string) $audit['decision'];
             $lines = array(
                 "# AdSense Readiness Audit — {$host}",
                 'Date: ' . gmdate( 'Y-m-d H:i:s' ) . ' UTC',
-                "Kit checks {$audit['score']}% ({$audit['passed']}/{$audit['total']}). {$audit['decision']}",
+                "Capped readiness {$eff_score}% (raw kit checks {$audit['score']}%, {$audit['passed']}/{$audit['total']}). {$eff_dec}",
                 "Coverage {$audit['coverage']['pages']}/{$audit['coverage']['public']} public URLs reached.",
                 '',
             );
@@ -970,7 +972,9 @@ class UASK_Content_Ops {
         }
         $count = count( $inventory );
         $avg = $count ? (string) round( $words / $count ) : 'not measured';
-        $lines[] = '## ' . $audit['decision'];
+        $eff_dec = isset( $audit['readiness_v3']['decision'] ) ? (string) $audit['readiness_v3']['decision'] : (string) $audit['decision'];
+        $eff_sc  = isset( $audit['readiness_v3']['score_capped'] ) ? (int) $audit['readiness_v3']['score_capped'] : (int) $audit['score'];
+        $lines[] = "## {$eff_dec} ({$eff_sc}% capped)";
         $lines[] = "Published articles {$audit['published']}. Inspected {$count}. Protected posts and pages excluded {$audit['coverage']['excluded']}.";
         $lines[] = "Average words across {$count} inspected articles · {$avg}. Tables observed · {$tables}.";
         $lines[] = "Public pages reached {$audit['coverage']['pages']}/{$audit['coverage']['public']}.";

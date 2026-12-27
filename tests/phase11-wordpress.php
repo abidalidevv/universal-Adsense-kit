@@ -18,7 +18,7 @@ if ( ! defined( 'DB_NAME' ) || 'uaskp11' !== DB_NAME || 'lab_' !== $table_prefix
     exit( 2 );
 }
 wp_set_current_user( 1 );
-assert( '3.2.2' === UASK_VERSION && class_exists( 'UASK_Independence_Tools' ) );
+assert( '3.2.3' === UASK_VERSION && class_exists( 'UASK_Independence_Tools' ) );
 
 // 1. Live dependency inspection classifies independent-theme (external fixture) & full-tools (AdVantage Press) cleanly.
 $dep = UASK_Independence_Tools::measure_dependencies();
@@ -48,7 +48,23 @@ assert( is_wp_error( UASK_Independence_Tools::sanitize_imported_signature( array
 assert( is_wp_error( UASK_Independence_Tools::sanitize_imported_signature( array( 'domain_label' => 'evil.test', 'email' => 'a@b.test' ) ) ) );
 $clean_imp = UASK_Independence_Tools::sanitize_imported_signature( $live_sig );
 assert( is_array( $clean_imp ) && $clean_imp['design_signature'] === $live_sig['design_signature'] );
-echo "PASS P11-02 sanitized offline multi-site signature comparison & privacy guard verified\n";
+// Scale test: 51, 100, 150 unique signatures + cross-batch clone detection (site #1 and site #150!).
+foreach ( array( 51, 100, 150 ) as $n ) {
+    $sigs = array();
+    for ( $k = 1; $k <= $n; $k++ ) {
+        $sigs[] = UASK_Independence_Tools::build_site_signature( array(
+            'domain' => "p11-{$k}.example.test",
+            'design' => array( 'design_skin' => ( 1 === $k || $n === $k ) ? 'shared-clone-skin' : 'skin-' . $k, 'palette' => 'pal-' . ( ( 1 === $k || $n === $k ) ? 'clone' : $k ) ),
+            'titles' => array( "site {$k} guide", "site {$k} notes" ),
+            'media_hashes' => array( str_pad( dechex( $k ), 16, 'b' ) ),
+        ) );
+    }
+    $sigs[] = $sigs[0]; // duplicate self-comparison check
+    $cmp_n = UASK_Independence_Tools::compare_local_signatures( $sigs, 25 );
+    assert( $n === $cmp_n['sites_compared'] && 1 === $cmp_n['duplicates_skipped'] && (int) ( $n * ( $n - 1 ) / 2 ) === $cmp_n['pairs_checked'] );
+    assert( 1 === count( $cmp_n['design_clones'] ) && false !== strpos( $cmp_n['design_clones'][0]['pair'], "p11-{$n}.example.test" ) );
+}
+echo "PASS P11-02 sanitized offline multi-site signature comparison (incl. 51/100/150 cross-batch & dedup) verified\n";
 
 // 3. Stage 1=11, Stage 2=26, MU_RUNTIME_BYTES=84245, locked admin.css intact.
 assert( 11 === count( UASK_Cleanup::stage1_paths() ) && 26 === count( UASK_Cleanup::stage2_paths() ) );
