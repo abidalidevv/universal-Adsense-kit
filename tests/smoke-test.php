@@ -5,7 +5,7 @@
 
 $root = dirname( __DIR__ );
 define( 'ABSPATH', $root . '/' );
-define( 'UASK_VERSION', '3.2.7' );
+define( 'UASK_VERSION', '3.2.8' );
 define( 'UASK_PATH', $root . '/src/plugin/universal-adsense-kit/' );
 define( 'UASK_URL', 'https://example.test/wp-content/plugins/universal-adsense-kit/' );
 define( 'OBJECT', 'OBJECT' );
@@ -727,13 +727,13 @@ $acss_src = file_get_contents( $root . '/src/plugin/universal-adsense-kit/assets
 $cln_src  = file_get_contents( $root . '/src/plugin/universal-adsense-kit/includes/class-cleanup.php' );
 assert( false !== strpos( $dh_src, 'uask_deep_health_action' ) && false !== strpos( $dh_src, 'uask_bg_deepscan_tick' ) && false !== strpos( $dh_src, 'uask-deep-health' ) && false !== strpos( $cln_src, "'includes/class-deep-health.php'" ), 'DeepScan Health module or Stage 2 cleanup path missing' );
 assert( false !== strpos( $acss_src, '.uask-aw-page' ) && false !== strpos( $acss_src, '.uask-scan-page' ) && false !== strpos( $acss_src, '.uask-seo-page' ) && false !== strpos( $acss_src, '.uask-api-settings-page' ) && false !== strpos( $acss_src, '.uask-audit-tools-card' ) && false !== strpos( $acss_src, '.uask-cleanup-card' ) && false !== strpos( $acss_src, '.uask-health-page' ), 'Scoped CSS fixes for Article Writer, Scanner, API Settings, SEO, Audit/Cleanup cards, or DeepScan Health missing' );
-assert( false !== strpos( file_get_contents( $root . '/documentation.html' ), 'data:image/png;base64,' ) && false !== strpos( file_get_contents( $root . '/dist/SETUP-GUIDE-ROMAN-URDU.html' ), 'data:image/png;base64,' ), 'Documentation screenshots missing' );
-assert( false === strpos( $main_php_src, "strpos( \$uask_req_uri, 'wp-admin' )" ) && false !== strpos( $main_php_src, 'https://abidalidev.com' ) && false !== strpos( $main_php_src, 'https://github.com/abidalidevv/universal-Adsense-kit' ) && false !== strpos( $main_php_src, "define( 'UASK_VERSION', '3.2.7' )" ), 'Frontend wp-admin false-trigger fix or v3.2.4 abidalidev.com/GitHub metadata missing' );
+assert( false !== strpos( file_get_contents( $root . '/../GUIDE.html' ), 'data:image/png;base64,' ) && false !== strpos( file_get_contents( $root . '/dist/GUIDE.html' ), 'data:image/png;base64,' ), 'Documentation screenshots missing' );
+assert( false === strpos( $main_php_src, "strpos( \$uask_req_uri, 'wp-admin' )" ) && false !== strpos( $main_php_src, 'https://abidalidev.com' ) && false !== strpos( $main_php_src, 'https://github.com/abidalidevv/universal-Adsense-kit' ) && false !== strpos( $main_php_src, "define( 'UASK_VERSION', '3.2.8' )" ), 'Frontend wp-admin false-trigger fix or v3.2.4 abidalidev.com/GitHub metadata missing' );
 assert( false !== strpos( $cln_src, 'uask_bg_deepscan_tick' ) && false !== strpos( $cln_src, 'uask_404_log' ) && false !== strpos( $cln_src, 'uask_api_settings' ), 'Stage 2/3 orphan cron or option cleanup missing' );
 assert( false !== strpos( $seo_src, 'uask_clear_404_log' ) && false !== strpos( $seo_src, 'uask_404_wlock' ) && false !== strpos( $seo_src, 'phpmyadmin' ) && false !== strpos( $seo_src, 'small logos/screenshots skipped' ) && false !== strpos( $seo_src, '$orig_sz <= 102400' ), '404 clear/throttle, scanner probe filter, or small-image WebP skip missing' );
 assert( false !== strpos( $wiz_src, 'LiteSpeed Host Detected' ) && false !== strpos( $audit_src, "\$depth_ok ? 'pass' : 'advisory'" ), 'LiteSpeed auto-detect default or 15-article ADVISORY check missing' );
 assert( false !== strpos( $main_php_src, 'function get_parent_menu_slug()' ) && false !== strpos( $aw_src, 'get_parent_menu_slug' ) && false !== strpos( $scan_php, 'get_parent_menu_slug' ) && false !== strpos( $set_php, 'get_parent_menu_slug' ) && false !== strpos( $cops_src, 'get_parent_menu_slug' ) && false !== strpos( $dh_src, 'get_parent_menu_slug' ), 'Dynamic Stage 1 submenu slug helper missing across admin modules' );
-assert( false !== strpos( $seo_src, 'function settings_page_url(' ) && false !== strpos( $dh_src, 'UASK_Audit_Evidence::advance' ) && false !== strpos( file_get_contents( $root . '/src/theme/advantage-press/functions.php' ), "define( 'AP_THEME_VERSION', '3.2.7' )" ), 'Stage 3 settings_page_url(), DeepScan cached parity, or AP_THEME_VERSION 3.2.4 missing' );
+assert( false !== strpos( $seo_src, 'function settings_page_url(' ) && false !== strpos( $dh_src, 'UASK_Audit_Evidence::advance' ) && false !== strpos( file_get_contents( $root . '/src/theme/advantage-press/functions.php' ), "define( 'AP_THEME_VERSION', '3.2.8' )" ), 'Stage 3 settings_page_url(), DeepScan cached parity, or AP_THEME_VERSION 3.2.4 missing' );
 
 $long_html = '';
 for ( $h = 1; $h <= 100; $h++ ) {

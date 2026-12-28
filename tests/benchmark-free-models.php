@@ -19,7 +19,7 @@ if ( 'cli' !== PHP_SAPI ) {
 
 define( 'ABSPATH', dirname( __DIR__ ) . '/' );
 define( 'UASK_PATH', ABSPATH . 'src/plugin/universal-adsense-kit/' );
-define( 'UASK_VERSION', '3.2.7' );
+define( 'UASK_VERSION', '3.2.8' );
 
 class WP_Error {
     public $code;

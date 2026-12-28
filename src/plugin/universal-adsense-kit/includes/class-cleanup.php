@@ -59,6 +59,7 @@ class UASK_Cleanup {
         return array(
             'includes/class-readiness-audit.php',
             'includes/class-deep-health.php',
+            'includes/class-update-check.php',
             'includes/class-audit-probes.php',
             'includes/class-audit-evidence.php',
             'includes/class-precheck-crawler.php',
@@ -179,7 +180,8 @@ class UASK_Cleanup {
         }
         $remove = array( 'uask_setup_complete', 'uask_deepscan_state', 'uask_deepscan_report', 'uask_writer_pending',
             'uask_api_settings', 'uask_detector_endpoint', 'uask_autopilot_cfg', 'uask_audit_confirmations', 'uask_audit_revision',
-            'uask_editorial_profile', 'uask_topic_plan', 'uask_trust_facts', 'uask_trust_disclosure_sig', 'uask_watermark_settings', 'uask_rejection_log', 'uask_owner_strategy_exceptions' );
+            'uask_editorial_profile', 'uask_topic_plan', 'uask_trust_facts', 'uask_trust_disclosure_sig', 'uask_watermark_settings', 'uask_rejection_log', 'uask_owner_strategy_exceptions',
+            'uask_pre_update_snapshot', 'uask_last_version', 'uask_update_notice_dismissed' );
         if ( $full_uninstall ) {
             $remove[] = 'uask_indexnow_log';
             $remove[] = 'uask_404_log';
@@ -189,7 +191,7 @@ class UASK_Cleanup {
             self::remove_option( $key );
         }
         foreach ( array( 'uask_activation_redirect', 'uask_deepscan_lock', 'uask_ext_net_probe', 'uask_mp_probe',
-            'uask_bot_parity_probe', 'uask_inbound_link_lookup', 'uask_ads_txt_probe' ) as $key ) {
+            'uask_bot_parity_probe', 'uask_inbound_link_lookup', 'uask_ads_txt_probe', 'uask_uc_last_result' ) as $key ) {
             delete_transient( $key );
         }
         delete_post_meta_by_key( '_uask_writer_session' );

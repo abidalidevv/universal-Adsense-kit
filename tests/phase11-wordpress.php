@@ -18,7 +18,7 @@ if ( ! defined( 'DB_NAME' ) || 'uaskp11' !== DB_NAME || 'lab_' !== $table_prefix
     exit( 2 );
 }
 wp_set_current_user( 1 );
-assert( '3.2.7' === UASK_VERSION && class_exists( 'UASK_Independence_Tools' ) );
+assert( '3.2.8' === UASK_VERSION && class_exists( 'UASK_Independence_Tools' ) );
 
 // 1. Live dependency inspection classifies independent-theme (external fixture) & full-tools (AdVantage Press) cleanly.
 $dep = UASK_Independence_Tools::measure_dependencies();
@@ -67,7 +67,7 @@ foreach ( array( 51, 100, 150 ) as $n ) {
 echo "PASS P11-02 sanitized offline multi-site signature comparison (incl. 51/100/150 cross-batch & dedup) verified\n";
 
 // 3. Stage 1=11, Stage 2=26, MU_RUNTIME_BYTES=85380, locked admin.css intact.
-assert( 11 === count( UASK_Cleanup::stage1_paths() ) && 26 === count( UASK_Cleanup::stage2_paths() ) );
+assert( 11 === count( UASK_Cleanup::stage1_paths() ) && 27 === count( UASK_Cleanup::stage2_paths() ) );
 assert( '6c07ca1298090f95fa546cb03cfc41bf39f026da536491d8effa97cce21c56d2' === hash_file( 'sha256', UASK_PATH . 'assets/admin.css' ) );
 $mu = UASK_Cleanup::build_mu_runtime_code();
 assert( is_string( $mu ) && 85380 === strlen( $mu ) && strlen( $mu ) < 90000 );

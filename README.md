@@ -1,39 +1,98 @@
-# Universal AdSense Kit v3.2.7
+# Universal AdSense Kit `v3.2.8`
 
-Production-hardened WordPress plugin & bundled **AdVantage Press** theme (`v3.2.7`) for editorial sites, technical SEO, multilingual publishing (10 languages + RTL), privacy-first Google AdSense readiness audits, safe 3-stage cleanup, and independent 6-operator workflows.
+![Version](https://img.shields.io/badge/version-3.2.8-2563eb)
+![WordPress](https://img.shields.io/badge/WordPress-6.0%2B-21759b)
+![PHP](https://img.shields.io/badge/PHP-7.4%2B%20%7C%208.x-777bb4)
+![MU Runtime](https://img.shields.io/badge/MU%20Runtime-85.4%20KB-16a34a)
+![License](https://img.shields.io/badge/author-abidalidev.com-0f172a)
 
-- **Plugin & Theme Version:** `3.2.7` (`UASK_VERSION = '3.2.7'`, `AP_THEME_VERSION = '3.2.7'`)
-- **Minimum Declared Requirements:** WordPress `6.0+`, PHP `7.4+` (tested locally on PHP `8.3.37` + WordPress `7.1.5` + MariaDB `10.4.32`)
-- **MU Runtime Size:** `84,245` bytes (under `90,000` strict threshold / `102,400` hard cap)
-- **Author:** Abid Ali ([abidalidev.com](https://abidalidev.com)) · [GitHub](https://github.com/abidalidevv/universal-Adsense-kit)
+Production-hardened **WordPress plugin + bundled AdVantage Press theme (`v3.2.8`)** for clean editorial websites, technical SEO/AIO/GEO (`/llms.txt` + JSON-LD), 10-language + RTL publishing, privacy-first Google AdSense readiness auditing, free-tier multi-AI drafting with fact protection, reversible domain watermarks & accessible charts, safe 3-stage cleanup, and independent 6-operator workflows.
 
-## Hard Safety Locks (Preserved on Every Release)
+> **Complete visual guide (Roman Urdu + screenshots):** Open [`GUIDE.html`](GUIDE.html) in any browser.  
+> **Staging checklist, 6-operator SOP, release history & test report:** See [`development/dist/OPERATIONS-GUIDE.md`](development/dist/OPERATIONS-GUIDE.md).
 
-- `UASK_AI_Writer::default_api_keys()` intentionally empty (zero bundled credentials).
-- `cookie_notice = 0`, `use_google_cmp = 1` (Official Google AdSense CMP only).
-- `show_hero = 0`, `auto_webp_upload = 0`, `auto_image_alt = 0` by default.
-- `15`-article depth check stays `ADVISORY`; owner strategy (`30`–`42` eligible posts × `>= 1,400` words) is reported separately.
-- Hard `100%` readiness cap blocks false `100%` when critical findings, stale/unknown checks, or incomplete coverage exist.
-- Optional AI API keys are stored only in WordPress DB options — never copied to browser storage or public HTML.
+---
 
-## Core Architecture (Stage-Separated)
+## Key Features
 
-| Layer | Files |
+| Module | What It Includes |
 |---|---|
-| **Core Runtime (Stage 3 MU compatible)** | `universal-adsense-kit.php`, `class-adsense-seo.php`, `class-languages.php`, `class-indexing.php`, `class-contact-form.php`, `class-cleanup.php`, `class-cleanup-files.php`, `class-cleanup-review.php` |
-| **Stage 1 Setup & Starters (`11` entries)** | `class-setup-wizard.php`, `class-autopilot.php`, `class-branding-generator.php`, `class-niche-blueprints.php`, `class-theme-installer.php`, `class-hybrid-starters.php` (5 accessible zero-JS/vanilla tools incl. 180L garden bed & electricity calculator), `data-icons.php`, `bundled/advantage-press.zip`, `assets/admin.js` |
-| **Stage 2 Audit, Editorial, AI & Tools (`26` entries)** | `class-ai-writer.php`, `class-ai-settings.php`, `class-ai-scanner.php`, `class-article-writer.php`, `class-contribution.php`, `class-post-quality-metabox.php`, `class-similarity.php`, `data-niche-profiles.php`, `class-site-profile.php`, `class-topic-planner.php`, `class-trust-pages.php`, `class-media-tools.php`, `class-readiness-audit.php`, `class-readiness-report.php`, `class-maintenance-planner.php`, `class-independence-tools.php`, `class-audit-probes.php`, `class-audit-evidence.php`, `class-precheck-crawler.php`, `class-content-ops.php`, `class-deep-health.php` |
-| **Bundled Theme (`advantage-press`)** | 16 WCAG AA palettes, 9 zero-CDN system font stacks (incl. local Urdu/Arabic Naskh fallback), 15 headers, 12 footers, 6 skins, 6 single-article layouts, 5 archive layouts, 4 reading widths, 4 type scales, zero-JS `.uask-chart` styles |
+| **6-Step Setup Wizard** | Site Brief, SVG Brand Logo Generator, Design Engine (`16` AA palettes, `9` zero-CDN font stacks, `15` headers, `12` footers, `6` skins), Localized Topics (`117/117` lang×niche sets), Trust Pages & AI Copy, Safe Launch (`LiteSpeed Cache` / `FluentSMTP` / optional `Site Kit`) |
+| **AI Article Writer (`$0` Stack)** | Context-aware drafting (`Domain`, `Niche`, `Region`, `Author`), `3+` real Owner Facts floor, up to `50` secondary/PASF keywords, dynamic `Q0` year (`2027`), `8–10` FAQs, localized TOC, `Clean Em-Dashes`, `[VERIFY]`/`[ADD YOUR OWN]` publish lock, idempotent draft save + refresh recovery, failover `cerebras → groq → openrouter → gemini`, **one shared `25s` deadline** |
+| **AI Scanner & Humanizer** | Offline Stylometry, `4` free Browser ONNX RoBERTa models, optional Google Colab 3-Model API (`uask-ai-detector/`), chunked rewriter with number/price/date/URL/polarity protection |
+| **Original Contribution Checker** | `Q01–Q60` adaptive editorial bank in Gutenberg & Classic Editor (`Check Now`), duplicate/stale/unit checks, integrated directly into AdSense Readiness scoring |
+| **Media, Watermark & Charts** | Reversible domain watermark (`Preview` / `Apply` / `Regenerate` / `Undo` with HTTP `409` live-reference lock), restricted stock blocking, atomic metadata, precision accessible Chart Builder (`0.004`, `1,400`, `<details><table>`) |
+| **Technical SEO, AIO & GEO** | `/ads.txt`, `/llms.txt` (`30` recent posts), `robots.txt`, JSON-LD (`Organization`, `WebSite`, `BlogPosting`, `BreadcrumbList`, optional `FAQPage`), OpenGraph/Twitter Cards, `noindex` thin/author archives, `301` orphan attachments, IndexNow + WebSub, opt-in Auto-WebP (`>100 KB → ≤1200px`, `100 KB` target) & Auto-ALT |
+| **AdSense Readiness & DeepScan** | `30–42` articles × `≥1,400` words strategy (`15`-article check strictly `ADVISORY`), P3 contribution enforcement, valid `N/A` handling, hard false-`100%` caps, WP-Cron background DeepScan, Content Ops staggered publishing & merge with verified rollback snapshots |
+| **Temporary `Update Check`** | Scans sites upgraded from old versions (theme mismatch, legacy MU, missing SEO/CMP/Design v3 keys, trust pages, leftover `[VERIFY]`, Site Kit coexistence, orphan cron), snapshot-backed 1-click fixes & safe-delete guarantee (auto-removed in Stage 2) |
+| **3-Stage Safe Cleanup** | Stage 1 (Wizard/Blueprints: `11` paths) → Stage 2 (Lean Runtime: `27` paths, keeps Contact Form/Inbox & runtime) → Stage 3 (Standalone `uask-runtime.php` MU plugin: **`85,380` B**), plus config snapshot export/restore & offline multi-site signature comparison (P11) |
+
+---
+
+## Hard Safety Locks (Enforced on Every Build)
+
+- `UASK_AI_Writer::default_api_keys()` is **empty** — zero API keys bundled in code, ZIPs, or Git.
+- `cookie_notice = 0`, `use_google_cmp = 1` (Official Google AdSense CMP only — no duplicate banners).
+- `show_hero = 0`, `auto_webp_upload = 0`, `auto_image_alt = 0`, `enable_faq_schema = 0` by default.
+- `15`-article depth check stays strictly `ADVISORY`.
+- Hard `100%` readiness cap blocks misleading scores whenever critical/stale/unknown/missing-evidence issues exist.
+- `assets/admin.css` SHA-256 locked (`6c07ca1298090f95fa546cb03cfc41bf39f026da536491d8effa97cce21c56d2`).
+
+---
+
+## Quick Start
+
+1. Download **`FINAL-v3.2.8/01-install-wordpress/universal-adsense-kit-v2.zip`** (theme bundled inside) or `development/dist/universal-adsense-kit-v2.zip`.
+2. In WordPress: **Plugins → Add New → Upload Plugin → Activate** (requires WP `6.0+`, PHP `7.4+`).
+3. Follow all **6 Setup Wizard steps** (or open [`GUIDE.html`](GUIDE.html) for screenshots and every option).
+4. Add your own free AI keys in **Universal Kit → AI & Detector APIs**.
+5. Optional: host [`development/uask-ai-detector/`](development/uask-ai-detector/) on Google Colab / FastAPI for the 3-Model AI Detector (`Desklib v1.01` + `RADAR-Vicuna-7B` + `CoAI RoBERTa v2`).
+
+---
+
+## Repository Structure
+
+```text
+├── FINAL-v3.2.8/           # Ready-to-use verified staging/team package (SHA256SUMS.txt)
+├── GUIDE.html              # Complete Roman Urdu visual documentation (5 screenshots)
+├── README.md               # Project overview & quick start (this file)
+├── .gitignore              # Git ignore rules (kept at root for Git)
+└── development/            # All source, tests, build, dist, Colab & archive data
+    ├── src/                # Plugin & bundled AdVantage Press theme source (v3.2.8)
+    ├── tests/              # Smoke, multilingual, fault-injection & WP test suites
+    ├── dist/               # Latest ZIP, GUIDE.html & OPERATIONS-GUIDE.md
+    ├── uask-ai-detector/   # Optional Google Colab / FastAPI 3-Model AI Detector
+    ├── version-control/    # Archived older versions (v2.0 → v3.2.6) + Git bundles
+    └── build-zips.php      # Run: php development/build-zips.php
+```
+
+---
 
 ## Build & Local Verification
 
 ```powershell
-php -l build-zips.php
-php build-zips.php
-php -n -d zend.assertions=1 -d assert.exception=1 tests/ml-no-mbstring.php
-php -d zend.assertions=1 -d assert.exception=1 tests/smoke-test.php
+php -l development/build-zips.php
+php development/build-zips.php
+php -n -d zend.assertions=1 -d assert.exception=1 development/tests/ml-no-mbstring.php
+php -d zend.assertions=1 -d assert.exception=1 development/tests/smoke-test.php
+php -d zend.assertions=1 -d assert.exception=1 development/tests/v327-reliability.php
 ```
 
-See [roadmap.md](roadmap.md) and [dist/UPDATE-REPORT-v3.2.7.md](dist/UPDATE-REPORT-v3.2.7.md) for the full requirement-by-requirement audit matrix, SHA-256 hashes, and remaining live-hosting test items.
+**Verified `v3.2.8` Release Artifacts**
 
-> **Important:** Local automated checks cannot predict Google AdSense approval decisions. Always run a real staging site test before deploying to live domains.
+| Artifact | Size | SHA-256 |
+|---|---|---|
+| `dist/universal-adsense-kit-v2.zip` | `536,444` B | `83e02ca28fe466e3fe0ed1e2ed12be831deb547fcab703200d4b5ab599f6f4cb` |
+| `bundled/advantage-press.zip` | `59,225` B | `f31afa3107c1ca9ee43fc3346647eea86dcbdbe9cd476609ac5344d3059ca1db` |
+| `uask-runtime.php` (Stage 3 MU) | `85,380` B | `5ec6c1d4c139914e353c23ece9bd7f8b017ecf8aad9313c935ce01ae8bfe6257` |
+
+- **MU Headroom:** `4,620` B under strict `90,000` B · `17,020` B under hard `102,400` B (`Stage 1: 11`, `Stage 2: 27`).
+- **Verification:** `72/72` PHP · `5/5` JS · `PHP 7.4` **static token audit** `51/51` (`0` issues — actual PHP `7.4` runtime pending staging) · `14/14` WordPress + MariaDB suites · `18/18` Chrome E2E · Classic Editor E2E (`0` page errors).
+
+---
+
+## Author & Links
+
+- **Author:** Abid Ali — [abidalidev.com](https://abidalidev.com)
+- **GitHub:** [abidalidevv/universal-Adsense-kit](https://github.com/abidalidevv/universal-Adsense-kit)
+- **Disclaimer:** Local automated checks measure technical readiness only and cannot guarantee Google AdSense approval. Always run a real staging site check ([`development/dist/OPERATIONS-GUIDE.md`](development/dist/OPERATIONS-GUIDE.md)) before rolling out to live domains.

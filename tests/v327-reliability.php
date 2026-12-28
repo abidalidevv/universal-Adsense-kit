@@ -8,7 +8,7 @@ if ( 'cli' !== PHP_SAPI ) {
 }
 define( 'ABSPATH', dirname( __DIR__ ) . '/' );
 define( 'UASK_PATH', ABSPATH . 'src/plugin/universal-adsense-kit/' );
-define( 'UASK_VERSION', '3.2.7' );
+define( 'UASK_VERSION', '3.2.8' );
 define( 'MINUTE_IN_SECONDS', 60 );
 define( 'HOUR_IN_SECONDS', 3600 );
 define( 'DAY_IN_SECONDS', 86400 );

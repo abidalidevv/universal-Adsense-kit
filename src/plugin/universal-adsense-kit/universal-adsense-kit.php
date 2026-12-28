@@ -3,7 +3,7 @@
  * Plugin Name: Universal AdSense & Site Setup Kit
  * Plugin URI: https://github.com/abidalidevv/universal-Adsense-kit
  * Description: All-in-one WordPress setup kit for niche content & AdSense-ready sites. Includes staged post-setup cleanup so setup blueprints and bundled archives can be removed once configuration is finished.
- * Version: 3.2.7
+ * Version: 3.2.8
  * Author: Abid Ali
  * Author URI: https://abidalidev.com
  * Requires at least: 6.0
@@ -18,7 +18,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 }
 
 if ( ! defined( 'UASK_VERSION' ) ) {
-    define( 'UASK_VERSION', '3.2.7' );
+    define( 'UASK_VERSION', '3.2.8' );
 }
 define( 'UASK_FILE', __FILE__ );
 define( 'UASK_PATH', plugin_dir_path( __FILE__ ) );
@@ -124,6 +124,7 @@ $uask_optional_modules = $uask_load_admin ? array(
     'includes/class-hybrid-starters.php',
     'includes/class-readiness-audit.php',
     'includes/class-deep-health.php',
+    'includes/class-update-check.php',
     'includes/class-setup-wizard.php',
 ) : array();
 foreach ( $uask_optional_modules as $uask_rel ) {
@@ -207,6 +208,9 @@ if ( class_exists( 'UASK_Contribution' ) && class_exists( 'UASK_Post_Quality_Met
         if ( class_exists( 'UASK_Deep_Health' ) ) {
             UASK_Deep_Health::init();
         }
+        if ( class_exists( 'UASK_Update_Check' ) ) {
+            UASK_Update_Check::init();
+        }
         if ( class_exists( 'UASK_Similarity' ) ) {
             UASK_Similarity::init();
         }
@@ -242,6 +246,7 @@ if ( class_exists( 'UASK_Contribution' ) && class_exists( 'UASK_Post_Quality_Met
      * Flush rewrite rules on deactivation.
      */
     public static function deactivate() {
+        wp_clear_scheduled_hook( 'uask_bg_deepscan_tick' );
         flush_rewrite_rules();
     }
 
@@ -454,6 +459,9 @@ if ( class_exists( 'UASK_Contribution' ) && class_exists( 'UASK_Post_Quality_Met
         }
         if ( class_exists( 'UASK_Readiness_Audit' ) ) {
             $added[] = '<a href="' . esc_url( admin_url( 'admin.php?page=uask-audit' ) ) . '">' . esc_html__( 'AdSense Audit', 'universal-adsense-kit' ) . '</a>';
+        }
+        if ( class_exists( 'UASK_Update_Check' ) ) {
+            $added[] = '<a href="' . esc_url( admin_url( 'admin.php?page=uask-update-check' ) ) . '">' . esc_html__( 'Update Check', 'universal-adsense-kit' ) . '</a>';
         }
         $added[] = '<a href="' . esc_url( admin_url( 'admin.php?page=uask-settings' ) ) . '">' . esc_html__( 'Settings & Cleanup', 'universal-adsense-kit' ) . '</a>';
         return array_merge( $added, $links );
